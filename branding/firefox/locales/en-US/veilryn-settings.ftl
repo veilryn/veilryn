@@ -1,0 +1,201 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+## Settings > Veilryn (content/veilryn-settings.mjs)
+
+pane-veilryn-title = Veilryn
+    .title = { pane-veilryn-title }
+
+veilryn-pane-header =
+    .heading = Veilryn
+
+## Look
+
+veilryn-look-group =
+    .label = Look
+
+veilryn-accent =
+    .label = Accent colour
+
+veilryn-accent-silver =
+    .label = Silver
+veilryn-accent-crimson =
+    .label = Crimson
+veilryn-accent-cyan =
+    .label = Cyan
+veilryn-accent-violet =
+    .label = Violet
+veilryn-accent-amber =
+    .label = Amber
+veilryn-accent-white =
+    .label = White
+
+veilryn-compact =
+    .label = Compact mode
+    .description = Smaller tabs, address bar and spacing.
+
+veilryn-square-tabs =
+    .label = Square tabs
+    .description = Plain rectangular tabs instead of cut corners.
+
+veilryn-font =
+    .label = Use the Veilryn font
+    .description = Chakra Petch for menus, tabs and Veilryn's pages. Websites keep their own fonts.
+
+## Fingerprinting
+
+veilryn-fingerprinting-group =
+    .label = Fingerprinting
+
+veilryn-fingerprinting =
+    .label = resistFingerprinting
+    .description = Firefox's full resist-fingerprinting mode: hides details that identify your device, such as timezone (shown as UTC), screen size, fonts and hardware. Some sites show the wrong time or ask you to confirm English pages. When off, Veilryn's lighter fingerprinting protection still applies.
+
+veilryn-hide-dark-mode =
+    .label = Hide dark mode from websites
+    .description = Websites always see light mode. Harder to fingerprint, but sites will not follow your dark theme.
+
+veilryn-block-canvas-extraction =
+    .label = Block canvas image reading
+    .description = Sites get random noise instead of images read back from a canvas until you allow them. Strongest canvas protection, but images you upload on many chat and social sites arrive scrambled. When off, canvas readouts still get subtle per-session noise.
+
+veilryn-letterboxing =
+    .label = Letterboxing
+    .description = Adds margins around web pages so sites only see a few common window sizes.
+
+## Privacy profile
+
+veilryn-profile-group =
+    .label = Privacy profile
+    .description = A profile sets fingerprinting, WebRTC, referrer, tracking and cookie protections together. Change any of them yourself and the profile shows as custom; save it as a preset to switch back to it later.
+
+veilryn-profile =
+    .label = Profile
+veilryn-profile-balanced =
+    .label = Balanced: strong privacy, few broken sites (recommended)
+veilryn-profile-strict =
+    .label = Strict: adds letterboxing, stricter WebRTC and trimmed referrers
+veilryn-profile-preset =
+    .label = { $name } (your preset)
+veilryn-profile-unsaved =
+    .label = Custom (not saved)
+
+veilryn-profile-save =
+    .label = Save current settings as a preset…
+veilryn-profile-delete =
+    .label = Delete this preset
+
+## Network privacy
+
+veilryn-network-group =
+    .label = Network privacy
+    .description = Levels for protections Firefox already has. Stricter levels can break some sites.
+
+veilryn-bounce-tracking =
+    .label = Bounce tracking protection
+    .description = Some links pass you through a tracker's site for a moment ("bounce") so it can set a cookie. Veilryn regularly clears data from sites that only ever do that.
+
+veilryn-webrtc =
+    .label = Video and voice calls (WebRTC)
+    .description = Which of your network addresses websites can learn during calls. Your local IP addresses are always hidden.
+veilryn-webrtc-standard =
+    .label = Standard: every network route
+veilryn-webrtc-enhanced =
+    .label = Enhanced: only your main network route (doesn't bypass a VPN)
+veilryn-webrtc-strict =
+    .label = Strict: also stays on your proxy if you use one (may break some calls)
+veilryn-webrtc-custom =
+    .label = Custom (changed in about:config)
+
+veilryn-referrer =
+    .label = Referrer sent to other sites
+    .description = The address of the page you came from, when you follow a link or a page loads something from another site.
+veilryn-referrer-standard =
+    .label = Standard: only the site's address, as most browsers do
+veilryn-referrer-trim =
+    .label = Always only the site's address, even if a site asks for more
+veilryn-referrer-strict =
+    .label = Nothing to other sites (can break some logins and payments)
+veilryn-referrer-custom =
+    .label = Custom (changed in about:config)
+
+## Website Cleanup (privacy panel: Forget This Site)
+
+veilryn-cleanup-group =
+    .label = Forget This Site
+    .description = What the privacy panel's Forget This Site selects to begin with. You can change it each time. Saved logins are never selected in advance.
+
+veilryn-cleanup-cookies =
+    .label = Cookies
+veilryn-cleanup-storage =
+    .label = Website storage
+    .description = Local and session storage, IndexedDB, Cache Storage and service workers.
+veilryn-cleanup-history =
+    .label = Browsing history
+veilryn-cleanup-cache =
+    .label = Cached website data
+veilryn-cleanup-permissions =
+    .label = Site permissions
+
+veilryn-cleanup-scope =
+    .label = Forget
+veilryn-cleanup-scope-site =
+    .label = The whole website, with its subdomains
+veilryn-cleanup-scope-origin =
+    .label = Only the exact origin (scheme, host and port)
+
+## Cookie and Consent Management (privacy panel)
+
+veilryn-consent-group =
+    .label = Cookie and Consent Management
+    .description = Answers supported cookie consent banners with your choices, using Consent-O-Matic's rules bundled with Veilryn. Pages are handled on this device; nothing is sent anywhere. Strictly necessary cookies are always accepted.
+
+veilryn-consent-enabled =
+    .label = Automatic Consent Management
+veilryn-consent-status =
+    .label = Show Consent Management Status
+    .description = The privacy panel shows what happened with the current site's banner.
+veilryn-consent-functional =
+    .label = Accept functional cookies
+veilryn-consent-analytics =
+    .label = Accept analytics
+veilryn-consent-advertising =
+    .label = Accept advertising and marketing
+veilryn-consent-personalization =
+    .label = Accept personalization
+veilryn-consent-social =
+    .label = Accept social media and third-party integrations
+
+## Developer
+
+## Updates
+
+veilryn-updates-group =
+    .label = Updates
+
+# $version: this build's version, e.g. 160.0.1-1
+veilryn-update-check =
+    .label = Tell me when a new version of Veilryn is out
+    .description = You have Veilryn { $version }. Veilryn never updates itself; when this is on, it asks GitHub (where Veilryn is published) about once a day whether there's a newer release and shows a download link. GitHub sees your IP address, nothing else.
+
+veilryn-update-check-now =
+    .label = Check now
+
+veilryn-developer-group =
+    .label = Developer
+
+veilryn-browser-toolbox =
+    .label = Allow the Browser Toolbox
+    .description = Lets developer tools inspect the browser itself (Ctrl+Alt+Shift+I). Leave off unless you need it.
+
+## Links
+
+veilryn-links-group =
+    .label = Useful links
+
+veilryn-about-config =
+    .label = All advanced settings (about:config)
+
+veilryn-profile-folder =
+    .label = Open profile folder

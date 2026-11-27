@@ -1,0 +1,557 @@
+/* =====================================================================
+   VEILRYN — userChrome.css prototype (first visual pass)
+   Target: LibreWolf 157 with Firefox "Nova" UI (browser.nova.enabled = true)
+   Backup of the previous file: userChrome.backup-2026-11-23.css
+
+   WHY THERE IS SOME !important
+   userChrome.css is a "user" stylesheet. In the CSS cascade, the browser's
+   own styles beat user styles unless the user style is !important. Your
+   active theme also writes colours directly onto the window. So:
+     - Section 1 (Veilryn variables) needs no !important: nobody else
+       uses these names.
+     - Section 2 (Firefox token overrides) and rules that replace a style
+       Firefox already sets need !important, or they are silently ignored.
+   ===================================================================== */
+
+/* Browser windows only. Loaded as a global user sheet in Veilryn builds,
+   so without this the token overrides below would also reach websites. */
+@-moz-document url-prefix("chrome://") {
+
+
+/* =====================================================================
+   1. VEILRYN DESIGN SYSTEM
+   Change values here; everything below reads from these variables.
+   ===================================================================== */
+:root {
+  /* Palette (monochrome default) */
+  --veil-bg-main:        #000000;
+  --veil-bg-primary:     #0A0A0B;
+  --veil-bg-toolbar:     #101012;
+  --veil-bg-panel:       #141416;
+  --veil-bg-elevated:    #1C1C1F;
+  --veil-border:         #29292E;
+  --veil-graphite:       #38383E;
+  --veil-text-secondary: #A0A0A5;
+  --veil-text-primary:   #E6E6E8;
+
+  /* Accent: the ONE value to change for a custom accent colour later. */
+  --veil-accent:         #777980;
+  --veil-accent-strong:  #B5B6BB;   /* brighter variant for "on"/selected states */
+  --veil-accent-soft:    color-mix(in srgb, var(--veil-accent) 22%, transparent);
+
+  /* Interaction surfaces */
+  --veil-hover:          color-mix(in srgb, var(--veil-text-primary) 7%, transparent);
+  --veil-pressed:        color-mix(in srgb, var(--veil-text-primary) 12%, transparent);
+
+  /* Subtle gradients (no glow) */
+  --veil-gradient-toolbox: linear-gradient(180deg, #0E0E10 0%, var(--veil-bg-primary) 100%);
+  --veil-gradient-active-tab: linear-gradient(180deg, #232327 0%, var(--veil-bg-elevated) 100%);
+
+  /* Shape: small radii + chamfered (cut) corners, echoing the logo's facets */
+  --veil-radius-sm: 3px;
+  --veil-radius-md: 5px;
+  --veil-chamfer:   7px;
+
+  /* Spacing and density */
+  --veil-space-1: 2px;
+  --veil-space-2: 4px;
+  --veil-space-3: 6px;
+  --veil-space-4: 8px;
+  --veil-tab-height: 30px;
+  --veil-tab-min-width: 90px;
+  --veil-tab-max-width: 200px;
+  --veil-urlbar-height: 30px;
+  --veil-font-size-ui: 12px;
+  --veil-toolbarbutton-padding: 6px;   /* space around each toolbar icon */
+  --veil-toolbarbutton-gap: 1px;       /* gap between toolbar buttons */
+  --veil-sidebar-icon-size: 30px;      /* sidebar rail button size */
+  --veil-sidebar-rail-padding: 4px;    /* rail padding left/right */
+
+  /* Motion */
+  --veil-transition: 120ms ease-out;
+}
+
+
+/* =====================================================================
+   1b. ACCENT PRESETS (switch without editing CSS)
+   Chosen in Settings > Veilryn, or in about:config as the string pref
+   veilryn.accent: silver (default), crimson, cyan, violet, amber, white.
+   Changes apply instantly.
+   Custom colour: edit --veil-accent / --veil-accent-strong in Section 1.
+   The same presets live in userContent.css, so Settings matches.
+   ===================================================================== */
+@media -moz-pref("veilryn.accent", "crimson") { :root { --veil-accent: #B23A4E; --veil-accent-strong: #D45468; } }
+@media -moz-pref("veilryn.accent", "cyan")    { :root { --veil-accent: #3E8E9C; --veil-accent-strong: #5FB8C7; } }
+@media -moz-pref("veilryn.accent", "violet")  { :root { --veil-accent: #7A62B8; --veil-accent-strong: #9C86DA; } }
+@media -moz-pref("veilryn.accent", "amber")   { :root { --veil-accent: #A87E35; --veil-accent-strong: #D2A452; } }
+@media -moz-pref("veilryn.accent", "white")   { :root { --veil-accent: #C9CACE; --veil-accent-strong: #E6E6E8; } }
+
+
+/* =====================================================================
+   1c. LAYOUT SWITCHES (Settings > Veilryn, or boolean prefs in about:config)
+   veilryn.density.compact  smaller tabs, address bar and icon spacing
+   veilryn.tabs.square      plain rectangular tabs (no cut corners)
+   ===================================================================== */
+@media -moz-pref("veilryn.density.compact") {
+  :root {
+    --veil-tab-height: 26px;
+    --veil-tab-min-width: 72px;
+    --veil-tab-max-width: 180px;
+    --veil-urlbar-height: 26px;
+    --veil-font-size-ui: 11px;
+    --veil-toolbarbutton-padding: 4px;
+    --veil-sidebar-icon-size: 26px;
+    --veil-sidebar-rail-padding: 3px;
+  }
+}
+
+@media -moz-pref("veilryn.tabs.square") {
+  :root {
+    --veil-chamfer: 0px;
+  }
+}
+
+
+/* =====================================================================
+   2. FIREFOX TOKEN OVERRIDES
+   Firefox's own CSS reads these variables. Overriding them once restyles
+   many components (toolbars, menus, sidebar, buttons) without fragile
+   per-element rules. !important is needed: see the header.
+   ===================================================================== */
+:root {
+  color-scheme: dark !important;
+
+  /* Window and toolbars */
+  --toolbox-background-color:          var(--veil-bg-primary) !important;
+  --toolbox-background-color-inactive: var(--veil-bg-main) !important;
+  --toolbox-text-color:                var(--veil-text-primary) !important;
+  --toolbox-text-color-inactive:       var(--veil-text-secondary) !important;
+  --toolbox-background-image:          var(--veil-gradient-toolbox) !important;
+  --toolbar-background-color:          var(--veil-bg-toolbar) !important;
+  --toolbar-text-color:                var(--veil-text-primary) !important;
+  --tabs-navbar-separator-color:       var(--veil-border) !important;
+  --chrome-content-separator-color:    var(--veil-border) !important;
+  --content-area-shadow:               none !important;
+
+  /* Toolbar buttons */
+  --toolbarbutton-icon-fill:              var(--veil-text-secondary) !important;
+  --toolbarbutton-border-radius:          var(--veil-radius-sm) !important;
+  --toolbarbutton-background-color-hover: var(--veil-hover) !important;
+  --toolbarbutton-background-color-active: var(--veil-pressed) !important;
+  --toolbarseparator-color:               var(--veil-border) !important;
+  --toolbarbutton-padding-inner:          var(--veil-toolbarbutton-padding) !important;
+  --toolbarbutton-padding-outer:          var(--veil-toolbarbutton-gap) !important;
+
+  /* Address bar ("toolbar field") */
+  --toolbar-field-background-color:       var(--veil-bg-main) !important;
+  --toolbar-field-text-color:             var(--veil-text-primary) !important;
+  --toolbar-field-border-color:           var(--veil-border) !important;
+  --toolbar-field-background-color-focus: var(--veil-bg-main) !important;
+  --toolbar-field-text-color-focus:       var(--veil-text-primary) !important;
+  --toolbar-field-border-color-focus:     var(--veil-accent) !important;
+  --urlbar-border-radius:                 var(--veil-radius-md) !important;
+
+  /* Tabs */
+  --tab-min-height:                  var(--veil-tab-height) !important;
+  --tab-border-radius:               0px !important;
+  --tab-background-color-hover:      var(--veil-hover) !important;
+  --tab-background-color-selected:   var(--veil-bg-elevated) !important;
+  --tab-border-color:                transparent !important;
+  --tab-border-color-hover:          transparent !important;
+  --tab-border-color-selected:       transparent !important;
+  --tab-box-shadow-selected:         none !important;
+  --tab-text-color:                  var(--veil-text-secondary) !important;
+  --tab-text-color-hover:            var(--veil-text-primary) !important;
+  --tab-text-color-selected:         var(--veil-text-primary) !important;
+
+  /* Generic buttons (also used inside the sidebar's shadow DOM) */
+  --button-border-radius:                   var(--veil-radius-sm) !important;
+  --button-background-color-ghost-hover:    var(--veil-hover) !important;
+  --button-background-color-ghost-active:   var(--veil-pressed) !important;
+  --button-background-color-ghost-selected: var(--veil-accent-soft) !important;
+  --button-text-color-ghost:                var(--veil-text-secondary) !important;
+  --button-text-color-ghost-hover:          var(--veil-text-primary) !important;
+  --button-text-color-ghost-selected:       var(--veil-text-primary) !important;
+
+  /* Sidebar */
+  --sidebar-launcher-button-padding-inline: var(--veil-sidebar-rail-padding) !important;
+  --sidebar-background-color: var(--veil-bg-panel) !important;
+  --sidebar-text-color:       var(--veil-text-primary) !important;
+  --sidebar-border-color:     var(--veil-border) !important;
+
+  /* General text, lists, focus rings */
+  --text-color:                      var(--veil-text-primary) !important;
+  --text-color-deemphasized:         var(--veil-text-secondary) !important;
+  --border-color:                    var(--veil-border) !important;
+  --background-color-list-item-hover: var(--veil-hover) !important;
+  /* Lighter than the accent so keyboard focus stays clearly visible */
+  --focus-outline-color:             var(--veil-text-secondary) !important;
+
+  /* Status backgrounds (notification bars): dark, with only a faint tint;
+     the coloured icon still tells info / warning / error apart. */
+  --background-color-information: var(--veil-bg-panel) !important;
+  --background-color-warning:     #1E1A12 !important;
+  --background-color-critical:    #1F1214 !important;
+  --background-color-success:     #121A15 !important;
+}
+
+/* Address-bar results dropdown */
+:root, .urlbar {
+  --urlbarview-background-color-hover:    var(--veil-hover) !important;
+  --urlbarview-background-color-selected: var(--veil-accent-soft) !important;
+  --urlbarview-text-color-selected:       var(--veil-text-primary) !important;
+  --urlbarview-text-color-secondary:      var(--veil-text-secondary) !important;
+  --urlbarview-text-color-action:         var(--veil-text-secondary) !important;
+  --urlbarview-separator-color:           var(--veil-border) !important;
+}
+
+/* Panel/menu tokens are re-declared by Firefox on each popup element,
+   so they must be overridden on those elements too, not only on :root. */
+:root, menupopup, panel {
+  --panel-background-color:     var(--veil-bg-panel) !important;
+  --panel-text-color:           var(--veil-text-primary) !important;
+  --panel-border-color:         var(--veil-border) !important;
+  --panel-border-radius:        var(--veil-radius-md) !important;
+  --panel-separator-color:      var(--veil-border) !important;
+  --panel-menuitem-border-radius: var(--veil-radius-sm) !important;
+  --menuitem-border-radius:     var(--veil-radius-sm) !important;
+}
+
+
+/* =====================================================================
+   3. MAIN BACKGROUND AND TOOLBOX
+   ===================================================================== */
+#navigator-toolbox {
+  background-color: var(--veil-bg-primary) !important;
+  border-bottom: 1px solid var(--veil-border) !important;
+}
+
+/* Tab strip sits on the darkest layer; nav bar is one step lighter. */
+#TabsToolbar {
+  background-color: transparent !important;
+}
+
+#nav-bar {
+  background-color: var(--veil-bg-toolbar) !important;
+  border-top: 1px solid var(--veil-border) !important;
+}
+
+
+/* =====================================================================
+   4. TABS (horizontal tab bar and vertical tabs in the sidebar)
+   Shared look first; the accent line runs along the bottom of horizontal
+   tabs and down the leading edge of vertical ones.
+   ===================================================================== */
+#tabbrowser-tabs[orient="horizontal"] {
+  --tab-min-width: var(--veil-tab-min-width) !important;
+  --tab-max-width: var(--veil-tab-max-width) !important;
+
+  .tabbrowser-tab {
+    padding-inline: 1px !important;
+  }
+}
+
+#tabbrowser-tabs[orient="vertical"] {
+  .tab-background:is([selected], [multiselected]) {
+    box-shadow: inset 2px 0 0 var(--veil-accent) !important;
+  }
+
+  .tab-background[multiselected]:not([selected]) {
+    box-shadow: inset 2px 0 0 var(--veil-graphite) !important;
+  }
+
+  &:dir(rtl) .tab-background:is([selected], [multiselected]) {
+    box-shadow: inset -2px 0 0 var(--veil-accent) !important;
+  }
+}
+
+#tabbrowser-tabs {
+  .tabbrowser-tab {
+    font-size: var(--veil-font-size-ui);
+  }
+
+  /* Chamfered shape: top-right and bottom-left corners are cut. */
+  .tab-background {
+    border-radius: 0 !important;
+    clip-path: polygon(
+      0 0,
+      calc(100% - var(--veil-chamfer)) 0,
+      100% var(--veil-chamfer),
+      100% 100%,
+      var(--veil-chamfer) 100%,
+      0 calc(100% - var(--veil-chamfer))
+    );
+    transition: background-color var(--veil-transition);
+  }
+
+  /* Active tab: lifted surface + thin accent line. Replaces Nova's
+     gradient border and outline. */
+  .tab-background:is([selected], [multiselected]) {
+    background: var(--veil-gradient-active-tab) !important;
+    border-color: transparent !important;
+    outline-color: transparent !important;
+  }
+
+  /* Bottom accent line for horizontal tabs (the vertical rule is above). */
+  &[orient="horizontal"] .tab-background:is([selected], [multiselected]) {
+    box-shadow: inset 0 -2px 0 var(--veil-accent) !important;
+  }
+
+  /* Multi-selected (not active) tabs: dimmer marker. */
+  &[orient="horizontal"] .tab-background[multiselected]:not([selected]) {
+    box-shadow: inset 0 -2px 0 var(--veil-graphite) !important;
+  }
+
+  .tabbrowser-tab:not([selected]) .tab-label {
+    color: var(--veil-text-secondary);
+  }
+
+  .tabbrowser-tab:hover .tab-label {
+    color: var(--veil-text-primary);
+  }
+
+  .tab-close-button {
+    border-radius: var(--veil-radius-sm) !important;
+  }
+}
+
+/* New-tab "+" button: square, quiet. */
+#tabs-newtab-button,
+#new-tab-button {
+  --toolbarbutton-border-radius: var(--veil-radius-sm);
+}
+
+
+/* =====================================================================
+   5. NAVIGATION TOOLBAR AND ADDRESS BAR
+   ===================================================================== */
+#nav-bar {
+  padding-block: var(--veil-space-1) !important;
+}
+
+#nav-bar .toolbarbutton-1 > .toolbarbutton-icon,
+#nav-bar .toolbarbutton-1 > .toolbarbutton-badge-stack {
+  transition: background-color var(--veil-transition);
+}
+
+/* Address bar */
+#urlbar {
+  --urlbar-height: var(--veil-urlbar-height);
+  font-size: 13px;
+}
+
+#urlbar:not([focused]) .urlbar-input {
+  color: var(--veil-text-secondary);
+}
+
+/* Focused: accent-coloured 1px border via the token above, no glow. */
+#urlbar[focused] {
+  --focus-outline-width: 1px;
+}
+
+/* Identity/permission pill inside the address bar */
+#identity-box {
+  border-radius: var(--veil-radius-sm) !important;
+}
+
+
+/* =====================================================================
+   6. LEFT SIDEBAR (Firefox's built-in sidebar, restyled)
+   <sidebar-main> renders its buttons inside a shadow DOM. CSS can't reach
+   inside it, but variables DO inherit into it, so those are set here.
+   ===================================================================== */
+sidebar-main {
+  background-color: var(--veil-bg-primary) !important;
+  border-inline-end: 1px solid var(--veil-border);
+  --button-size-icon: var(--veil-sidebar-icon-size);
+  --border-radius-medium: var(--veil-radius-sm);
+}
+
+/* The open panel (bookmarks, history, etc.) */
+#sidebar {
+  border-radius: var(--veil-radius-md) !important;
+  outline-color: var(--veil-border) !important;
+  box-shadow: none !important;
+}
+
+#sidebar-box {
+  background-color: transparent !important;
+}
+
+/* The resize handle: graphite instead of the blue focus colour. */
+.sidebar-splitter:hover {
+  background-color: var(--veil-graphite) !important;
+}
+
+
+/* =====================================================================
+   7. MAIN MENU, CONTEXT MENUS, DROPDOWNS AND PANELS
+   ===================================================================== */
+menupopup,
+panel {
+  --panel-padding: var(--veil-space-2);
+}
+
+/* Right-click and dropdown menus (menupopup) */
+menupopup :is(menu, menuitem)[_moz-menuactive]:not([disabled]) {
+  background-color: var(--veil-hover) !important;
+  color: var(--veil-text-primary) !important;
+}
+
+menupopup menuseparator {
+  border-color: var(--veil-border) !important;
+}
+
+/* Main (hamburger) menu, downloads, bookmarks, extensions panels */
+.subviewbutton:not([disabled]):hover,
+panelview .toolbarbutton-1:not([disabled]):hover {
+  background-color: var(--veil-hover) !important;
+}
+
+.subviewbutton:not([disabled]):hover:active,
+panelview .toolbarbutton-1:not([disabled]):hover:active {
+  background-color: var(--veil-pressed) !important;
+}
+
+toolbarseparator {
+  border-color: var(--veil-border) !important;
+}
+
+/* The hamburger button: accent-tinted when its menu is open. */
+#PanelUI-menu-button[open] > .toolbarbutton-badge-stack {
+  background-color: var(--veil-accent-soft) !important;
+}
+
+
+/* =====================================================================
+   7b. VEILRYN BRAND MENU (main menu at the start of the tab row)
+   #PanelUI-button belongs to #nav-bar and Firefox's code expects it
+   there, so it isn't moved in the DOM. #nav-bar is position: relative,
+   so the button is placed just above it (bottom: 100%), i.e. in the tab
+   row, sized to Firefox's own tab-row height (--tabstrip-min-height).
+   The tab row's built-in "pre-tabs" gap is kept at the button's width,
+   also when maximized, so the tabs start after it. The menu opens and
+   works the same; keyboard Tab order is unchanged.
+   Fallbacks to the nav bar's far left: vertical tabs (no tab row), and
+   while the classic menu bar (Alt) is showing above the tab row.
+   ===================================================================== */
+:root {
+  --veil-brand-width: 40px;
+}
+
+#PanelUI-button {
+  order: -1;
+  margin-inline: var(--veil-space-1) var(--veil-space-3);
+  padding-inline-end: var(--veil-space-3);
+  border-inline-end: 1px solid var(--veil-border);
+}
+
+@media not -moz-pref("sidebar.verticalTabs") {
+  #navigator-toolbox:not(:has(#toolbar-menubar:not([inactive]))) {
+    & #TabsToolbar .titlebar-spacer[type="pre-tabs"] {
+      display: flex !important;
+      width: var(--veil-brand-width) !important;
+      border-inline-end: none !important;
+    }
+
+    & #PanelUI-button {
+      position: absolute;
+      inset-block-end: 100%;
+      inset-inline-start: 0;
+      z-index: 2;
+      width: var(--veil-brand-width);
+      height: var(--tabstrip-min-height);
+      margin: 0;
+      padding: 0;
+      border: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+  }
+}
+
+/* The Veilryn logo's V, traced from the logo geometry: light outer arm
+   faces, darker inner faces, light diamond at the tip. Shades are lifted
+   from the logo's greys so it stands out on the #101012 toolbar.
+   (%23 = "#" inside a data URL.) */
+#PanelUI-menu-button {
+  list-style-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path fill='%23B5B6BB' d='M.5 3h3.69l.51.66.72 5.65zM15.5 3h-3.6l-.51.66-.76 5.65zM8.02 8.83l1.48 2.05-1.48 2.06-1.46-2.06z'/><path fill='%235A5B61' d='M4.19 3l3.83 4.66v1.17L6.56 10.88 5.42 9.31 4.7 3.66zM11.9 3L8.02 7.66v1.17l1.48 2.05 1.13-1.57.76-5.65z'/></svg>") !important;
+}
+
+#PanelUI-menu-button > .toolbarbutton-badge-stack > .toolbarbutton-icon {
+  transition: filter var(--veil-transition);
+}
+
+#PanelUI-menu-button:is(:hover, [open]) > .toolbarbutton-badge-stack > .toolbarbutton-icon {
+  filter: brightness(1.25);
+}
+
+
+/* =====================================================================
+   7c. FIND BAR, TOOLTIPS, NOTIFICATION BARS
+   ===================================================================== */
+/* Find bar (Ctrl+F) */
+findbar {
+  background-color: var(--veil-bg-toolbar) !important;
+  border-top: 1px solid var(--veil-border) !important;
+}
+
+.findbar-textbox {
+  border-radius: var(--veil-radius-sm) !important;
+}
+
+/* Tooltips: Windows draws these natively unless appearance is reset. */
+tooltip {
+  appearance: none !important;
+  background-color: var(--veil-bg-elevated) !important;
+  color: var(--veil-text-primary) !important;
+  border: 1px solid var(--veil-border) !important;
+  border-radius: var(--veil-radius-sm) !important;
+  padding: var(--veil-space-2) var(--veil-space-3) !important;
+}
+
+/* Notification bars ("pop-ups blocked", permission notices, etc.) */
+notification-message,
+moz-message-bar {
+  --message-bar-border-color: var(--veil-border) !important;
+  --message-bar-border-radius: var(--veil-radius-md) !important;
+  --message-bar-text-color: var(--veil-text-primary) !important;
+  --background-color-information: var(--veil-bg-panel) !important;
+  --background-color-warning:     #1E1A12 !important;
+  --background-color-critical:    #1F1214 !important;
+  --background-color-success:     #121A15 !important;
+}
+
+
+/* =====================================================================
+   8. ACCESSIBILITY: reduced motion
+   ===================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --veil-transition: 0ms linear;
+  }
+}
+} /* end of chrome:// scope */
+
+
+/* =====================================================================
+   9. FONT: Chakra Petch (SIL OFL 1.1, fonts/OFL.txt), bundled with the browser.
+   Browser windows and dialogs only; devtools (chrome://devtools/) keep their
+   own fonts so code stays monospace. Firefox resets the font on many
+   elements (font: menu / message-box), hence the universal selector.
+   Off switch: veilryn.font.chakra = false (Settings > Veilryn).
+   ===================================================================== */
+@-moz-document url-prefix("chrome://browser/"), url-prefix("chrome://global/") {
+@font-face { font-family: "Veilryn Chakra Petch"; font-weight: 300; src: url("chrome://branding/content/fonts/ChakraPetch-Light.ttf"); }
+@font-face { font-family: "Veilryn Chakra Petch"; font-weight: 400; src: url("chrome://branding/content/fonts/ChakraPetch-Regular.ttf"); }
+@font-face { font-family: "Veilryn Chakra Petch"; font-weight: 500; src: url("chrome://branding/content/fonts/ChakraPetch-Medium.ttf"); }
+@font-face { font-family: "Veilryn Chakra Petch"; font-weight: 600; src: url("chrome://branding/content/fonts/ChakraPetch-SemiBold.ttf"); }
+@font-face { font-family: "Veilryn Chakra Petch"; font-weight: 700; src: url("chrome://branding/content/fonts/ChakraPetch-Bold.ttf"); }
+@media -moz-pref("veilryn.font.chakra") {
+  /* The privacy panel sets its own fonts (privacy/panel/panel.css). */
+  :root, *:not(code, pre, kbd, samp, tt, .monospace, [class*="mono"], .vp-root, .vp-root *) {
+    font-family: "Veilryn Chakra Petch", system-ui, sans-serif !important;
+  }
+}
+}

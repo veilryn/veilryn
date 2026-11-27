@@ -1,0 +1,6 @@
+/* From Consent-O-Matic's content.scss (MIT, see engine/LICENSE): banners the
+ * engine hides while it works on them. Veilryn uses only this rule; the
+ * on-page progress overlay styles aren't needed. */
+.ConsentOMatic-CMP-Hider {
+  opacity: 0 !important;
+}

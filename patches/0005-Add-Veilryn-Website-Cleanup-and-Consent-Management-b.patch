@@ -1,0 +1,40 @@
+From f9bf4d5802beb406fb60e5bb63291bc708053978 Mon Sep 17 00:00:00 2001
+From: Veilryn <veilryn@users.noreply.github.com>
+Date: Thu, 26 Nov 2026 00:00:00 +0000
+Subject: [PATCH] Add Veilryn Website Cleanup and Consent Management
+ (browser/extensions/veilryn-consent, copied in by consent/build.ps1; Settings
+ > Veilryn groups)
+
+---
+ browser/components/preferences/preferences.js | 2 ++
+ browser/extensions/moz.build                  | 1 +
+ 2 files changed, 3 insertions(+)
+
+diff --git a/browser/components/preferences/preferences.js b/browser/components/preferences/preferences.js
+index 53f29efc87..3c689009d4 100644
+--- a/browser/components/preferences/preferences.js
++++ b/browser/components/preferences/preferences.js
+@@ -261,6 +261,8 @@ const CONFIG_PANES = Object.freeze({
+     groupIds: [
+       "veilrynLook",
+       "veilrynFingerprintingGroup",
++      "veilrynCleanupGroup",
++      "veilrynConsentGroup",
+       "veilrynDeveloper",
+       "veilrynLinksGroup",
+     ],
+diff --git a/browser/extensions/moz.build b/browser/extensions/moz.build
+index 01d5d660f0..1dd2deb0be 100644
+--- a/browser/extensions/moz.build
++++ b/browser/extensions/moz.build
+@@ -11,6 +11,7 @@ DIRS += [
+     "newtab",
+     # Veilryn: junction to darkmode/ in the Veilryn repo.
+     "veilryn-dark-mode",
++    "veilryn-consent",
+ ]
+ 
+ JAR_MANIFESTS += ["jar.mn"]
+-- 
+2.56.0.windows.3
+

@@ -1,0 +1,17 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+DIRS += ["content", "locales"]
+
+DIST_SUBDIR = "browser"
+export("DIST_SUBDIR")
+
+include("../branding-common.mozbuild")
+FirefoxBranding()
+
+# Veilryn privacy defaults (browser/defaults/preferences/).
+JS_PREFERENCE_FILES += ["pref/00-veilryn-privacy.js"]
+
+# uBlock Origin and DuckDuckGo, installed as <install dir>/distribution/policies.json.
+FINAL_TARGET_FILES[".."].distribution += ["distribution/policies.json"]

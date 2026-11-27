@@ -1,0 +1,8 @@
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<!-- Veilryn V for the Settings nav; context-fill matches Firefox's other icons. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="context-fill" fill-opacity="context-fill-opacity">
+  <path d="M.5 3h3.69l.51.66.72 5.65zM15.5 3h-3.6l-.51.66-.76 5.65zM8.02 8.83l1.48 2.05-1.48 2.06-1.46-2.06z"/>
+  <path opacity=".55" d="M4.19 3l3.83 4.66v1.17L6.56 10.88 5.42 9.31 4.7 3.66zM11.9 3L8.02 7.66v1.17l1.48 2.05 1.13-1.57.76-5.65z"/>
+</svg>

@@ -1,0 +1,384 @@
+/* =====================================================================
+   VEILRYN — userContent.css (styles web-content pages, not the toolbar)
+   Scope: only the new-tab / home page. Normal websites are untouched.
+   Like userChrome.css, Firefox's own styles win unless a rule is
+   !important, so token overrides use it.
+   ===================================================================== */
+
+/* ---------------------------------------------------------------------
+   0. Veilryn palette — shared by every section in this file.
+   Scoped to the pages below: on websites, a page could read these
+   variables and tell that (and how) the browser is themed.
+   shortcut: duplicated from veilryn-chrome.css (separate files can't
+   share variables); keep both in sync.
+   --------------------------------------------------------------------- */
+@-moz-document url("about:newtab"), url("about:home"),
+               url-prefix("about:preferences"), url-prefix("about:settings"),
+               url-prefix("about:addons"),
+               url-prefix("chrome://browser/content/preferences/"),
+               url-prefix("about:config"), url-prefix("about:downloads"),
+               url-prefix("about:neterror"), url-prefix("about:certerror"),
+               url-prefix("about:privatebrowsing"), url-prefix("about:support"),
+               url-prefix("about:profiles"), url-prefix("about:logins"),
+               url-prefix("about:protections") {
+:root {
+  --veil-bg-main:        #000000;
+  --veil-bg-primary:     #0A0A0B;
+  --veil-bg-panel:       #141416;
+  --veil-bg-elevated:    #1C1C1F;
+  --veil-border:         #29292E;
+  --veil-graphite:       #38383E;
+  --veil-text-secondary: #A0A0A5;
+  --veil-text-primary:   #E6E6E8;
+  --veil-accent:         #777980;
+  /* Brighter accent for "on" states (toggles, checkboxes, selected nav),
+     matching the light facets of the logo. */
+  --veil-accent-strong:  #B5B6BB;
+  --veil-hover:          color-mix(in srgb, #E6E6E8 7%, transparent);
+  --veil-pressed:        color-mix(in srgb, #E6E6E8 12%, transparent);
+  --veil-radius-sm:      3px;
+  --veil-radius-md:      5px;
+}
+
+/* Accent presets — same about:config switches as userChrome.css (1b). */
+@media -moz-pref("veilryn.accent", "crimson") { :root { --veil-accent: #B23A4E; --veil-accent-strong: #D45468; } }
+@media -moz-pref("veilryn.accent", "cyan")    { :root { --veil-accent: #3E8E9C; --veil-accent-strong: #5FB8C7; } }
+@media -moz-pref("veilryn.accent", "violet")  { :root { --veil-accent: #7A62B8; --veil-accent-strong: #9C86DA; } }
+@media -moz-pref("veilryn.accent", "amber")   { :root { --veil-accent: #A87E35; --veil-accent-strong: #D2A452; } }
+@media -moz-pref("veilryn.accent", "white")   { :root { --veil-accent: #C9CACE; --veil-accent-strong: #E6E6E8; } }
+} /* end of palette scope */
+
+@-moz-document url("about:newtab"), url("about:home") {
+
+  /* -------------------------------------------------------------------
+     2. Firefox new-tab tokens
+     ------------------------------------------------------------------- */
+  :root {
+    color-scheme: dark !important;
+
+    --newtab-background-color:           var(--veil-bg-primary) !important;
+    --newtab-background-color-secondary: var(--veil-bg-panel) !important;
+    --newtab-text-primary-color:         var(--veil-text-primary) !important;
+    --newtab-wordmark-color:             var(--veil-text-primary) !important;
+    --newtab-background-card:            var(--veil-bg-panel) !important;
+    --background-color-box:              var(--veil-bg-panel) !important;
+
+    /* Search box (it is the same "moz-urlbar" component as the address bar) */
+    --toolbar-field-background-color:       var(--veil-bg-panel) !important;
+    --toolbar-field-background-color-focus: var(--veil-bg-panel) !important;
+    --toolbar-field-border-color:           var(--veil-border) !important;
+    --toolbar-field-border-color-focus:     var(--veil-accent) !important;
+    --toolbar-field-text-color:             var(--veil-text-primary) !important;
+    --toolbar-field-text-color-focus:       var(--veil-text-primary) !important;
+
+    /* "Primary" buttons, e.g. the purple customize (pencil) button */
+    --button-background-color-primary:        var(--veil-graphite) !important;
+    --button-background-color-primary-hover:  #45454C !important;
+    --button-background-color-primary-active: #505058 !important;
+    --button-border-color-primary:            var(--veil-border) !important;
+    --button-text-color-primary:              var(--veil-text-primary) !important;
+    --button-text-color-primary-hover:        var(--veil-text-primary) !important;
+    --button-text-color-primary-active:       var(--veil-text-primary) !important;
+    --button-border-radius:                   var(--veil-radius-sm) !important;
+
+    --focus-outline-color: var(--veil-text-secondary) !important;
+  }
+
+  body {
+    background-color: var(--veil-bg-primary) !important;
+  }
+
+  /* -------------------------------------------------------------------
+     3. Veilryn logo + wordmark (replaces LibreWolf's)
+     ------------------------------------------------------------------- */
+  .logo-and-wordmark .logo {
+    /* Same logo-traced V as the brand menu button; colours: %23 = "#" */
+    background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path fill='%23B5B6BB' d='M.5 3h3.69l.51.66.72 5.65zM15.5 3h-3.6l-.51.66-.76 5.65zM8.02 8.83l1.48 2.05-1.48 2.06-1.46-2.06z'/><path fill='%235A5B61' d='M4.19 3l3.83 4.66v1.17L6.56 10.88 5.42 9.31 4.7 3.66zM11.9 3L8.02 7.66v1.17l1.48 2.05 1.13-1.57.76-5.65z'/></svg>")
+      no-repeat center / 56px !important;
+  }
+
+  .logo-and-wordmark .wordmark {
+    background: none !important;
+    width: auto !important;
+    display: inline-flex !important;
+    align-items: center;
+  }
+
+  .logo-and-wordmark .wordmark::after {
+    content: "VEILRYN";
+    color: var(--veil-text-primary);
+    font-size: 30px;
+    font-weight: 300;
+    letter-spacing: 0.35em;
+  }
+
+  /* -------------------------------------------------------------------
+     4. Search box: squarer, graphite border, accent border on focus
+     ------------------------------------------------------------------- */
+  .search-inner-wrapper moz-urlbar {
+    --urlbar-height: 44px !important;
+    --urlbar-border-radius: var(--veil-radius-md) !important;
+    --urlbar-background-border-radius: var(--veil-radius-md) !important;
+    --urlbarview-border-radius: var(--veil-radius-md) !important;
+  }
+
+  .search-inner-wrapper .urlbar-background {
+    border-radius: var(--veil-radius-md) !important;
+  }
+
+  /* -------------------------------------------------------------------
+     5. Shortcut tiles and the customize button
+     ------------------------------------------------------------------- */
+  .top-site-outer .tile {
+    background-color: var(--veil-bg-panel) !important;
+    border-radius: var(--veil-radius-md) !important;
+    box-shadow: 0 0 0 1px var(--veil-border) !important;
+  }
+
+  .top-site-outer:hover .tile {
+    background-color: var(--veil-bg-elevated) !important;
+  }
+
+  .top-site-outer .title {
+    color: var(--veil-text-secondary) !important;
+  }
+
+  .personalize-button {
+    border-radius: var(--veil-radius-sm) !important;
+    box-shadow: 0 0 0 1px var(--veil-border) !important;
+  }
+}
+
+
+/* =====================================================================
+   SETTINGS (about:preferences) AND ADD-ONS (about:addons)
+   Both pages are built from Firefox's design-system components
+   (moz-page-nav, moz-toggle, moz-card, moz-select, ...). Each component
+   re-declares its tokens on itself, so the overrides are applied to the
+   component elements as well as :root. This also covers the small
+   dialogs that open inside Settings (chrome://browser/content/preferences/).
+   ===================================================================== */
+@-moz-document url-prefix("about:preferences"), url-prefix("about:settings"),
+               url-prefix("about:addons"),
+               url-prefix("chrome://browser/content/preferences/"),
+               /* Other built-in pages that use the same design tokens */
+               url-prefix("about:config"), url-prefix("about:downloads"),
+               url-prefix("about:neterror"), url-prefix("about:certerror"),
+               url-prefix("about:privatebrowsing"), url-prefix("about:support"),
+               url-prefix("about:profiles"), url-prefix("about:logins"),
+               url-prefix("about:protections") {
+
+  /* -------------------------------------------------------------------
+     1. Tokens
+     ------------------------------------------------------------------- */
+  :root,
+  moz-page-nav, moz-page-nav-button, moz-card, moz-toggle, moz-select,
+  moz-checkbox, moz-radio, moz-fieldset, moz-button, moz-input-search,
+  moz-input-text, moz-box-group, moz-box-item, moz-box-button,
+  moz-box-link, moz-message-bar, setting-group, setting-control,
+  categories-box, addon-card {
+    color-scheme: dark !important;
+
+    /* Surfaces and text */
+    --background-color-canvas:  var(--veil-bg-primary) !important;
+    --background-color-box:     var(--veil-bg-panel) !important;
+    --text-color:               var(--veil-text-primary) !important;
+    --text-color-deemphasized:  var(--veil-text-secondary) !important;
+    --border-color:             var(--veil-border) !important;
+    --border-color-deemphasized: #1F1F23 !important;
+    --border-color-interactive:        var(--veil-graphite) !important;
+    --border-color-interactive-hover:  #4A4A51 !important;
+    --border-color-interactive-active: var(--veil-accent) !important;
+
+    /* Monochrome accent (Firefox's blue/violet is replaced) */
+    --color-accent-primary:          var(--veil-accent-strong) !important;
+    --color-accent-primary-hover:    #C9CACE !important;
+    --color-accent-primary-active:   #D6D7DA !important;
+    --color-accent-primary-selected: var(--veil-accent-strong) !important;
+    --link-color:         var(--veil-accent-strong) !important;
+    --link-color-hover:   var(--veil-text-primary) !important;
+    --link-color-active:  var(--veil-text-primary) !important;
+    --link-color-visited: var(--veil-accent-strong) !important;
+    --focus-outline-color: var(--veil-text-secondary) !important;
+
+    /* Shape: small radii instead of pills */
+    --border-radius-small:  var(--veil-radius-sm) !important;
+    --border-radius-medium: var(--veil-radius-md) !important;
+    --border-radius-large:  6px !important;
+    --button-border-radius: var(--veil-radius-sm) !important;
+    --box-border-radius:    var(--veil-radius-md) !important;
+    --box-border-color:     var(--veil-border) !important;
+
+    /* Buttons */
+    --button-background-color:        var(--veil-bg-elevated) !important;
+    --button-background-color-hover:  #26262A !important;
+    --button-background-color-active: #2E2E33 !important;
+    --button-border-color:            var(--veil-border) !important;
+    --button-text-color:              var(--veil-text-primary) !important;
+    --button-background-color-primary:        var(--veil-accent-strong) !important;
+    --button-background-color-primary-hover:  #C9CACE !important;
+    --button-background-color-primary-active: #D6D7DA !important;
+    --button-border-color-primary:            transparent !important;
+    --button-text-color-primary:              var(--veil-bg-primary) !important;
+    --button-text-color-primary-hover:        var(--veil-bg-primary) !important;
+    --button-text-color-primary-active:       var(--veil-bg-primary) !important;
+    --button-background-color-ghost-hover:    var(--veil-hover) !important;
+    --button-background-color-ghost-active:   var(--veil-pressed) !important;
+
+    /* Cards (setting groups, add-on cards) */
+    --card-background-color: var(--veil-bg-panel) !important;
+    --card-border-color:     var(--veil-border) !important;
+    --card-border-radius:    var(--veil-radius-md) !important;
+    --card-box-shadow:       none !important;
+
+    /* Text inputs and search fields */
+    --input-text-background-color: var(--veil-bg-main) !important;
+    --input-text-border-color:     var(--veil-border) !important;
+    --input-border-color:          var(--veil-border) !important;
+    --input-text-border-radius:    var(--veil-radius-sm) !important;
+    --input-search-border-radius:  var(--veil-radius-sm) !important;
+
+    /* Left category navigation: thin silver bar marks the current page */
+    --page-nav-button-border-radius:             var(--veil-radius-sm) !important;
+    --page-nav-button-border-radius-focused:     var(--veil-radius-sm) !important;
+    --page-nav-button-text-color:                var(--veil-text-secondary) !important;
+    --page-nav-button-text-color-hover:          var(--veil-text-primary) !important;
+    --page-nav-button-text-color-selected:       var(--veil-text-primary) !important;
+    --page-nav-button-background-color-hover:    var(--veil-hover) !important;
+    --page-nav-button-background-color-selected: var(--veil-hover) !important;
+    --page-nav-button-indicator-background-color: var(--veil-accent-strong) !important;
+    --page-nav-button-indicator-width:           3px !important;
+
+    /* Toggles: dark track when off, silver track with dark knob when on */
+    --toggle-background-color:               var(--veil-bg-main) !important;
+    --toggle-border-color:                   var(--veil-graphite) !important;
+    --toggle-dot-background-color:           var(--veil-text-secondary) !important;
+    --toggle-background-color-pressed:       var(--veil-accent-strong) !important;
+    --toggle-background-color-pressed-hover: #C9CACE !important;
+    --toggle-dot-background-color-on-pressed: var(--veil-bg-primary) !important;
+
+    /* Tables and lists (about:config, about:support, downloads) */
+    --table-background-color:                var(--veil-bg-panel) !important;
+    --table-border-color:                    var(--veil-border) !important;
+    --table-header-background-color:         var(--veil-bg-elevated) !important;
+    --table-header-text-color:               var(--veil-text-primary) !important;
+    --table-row-background-color:            var(--veil-bg-panel) !important;
+    --table-row-background-color-alternate:  #18181B !important;
+    --background-color-list-item-hover:      var(--veil-hover) !important;
+    --text-color-list-item-hover:            var(--veil-text-primary) !important;
+
+    /* Status boxes (error pages, warnings): dark with a faint tint */
+    --background-color-information: var(--veil-bg-panel) !important;
+    --background-color-warning:     #1E1A12 !important;
+    --background-color-critical:    #1F1214 !important;
+    --background-color-success:     #121A15 !important;
+  }
+
+  /* -------------------------------------------------------------------
+     2. Page structure
+     ------------------------------------------------------------------- */
+  body {
+    background-color: var(--veil-bg-primary) !important;
+  }
+
+  /* Page titles: lighter weight, slight tracking, for a cleaner, technical look */
+  h1 {
+    font-weight: 300 !important;
+    letter-spacing: 0.03em;
+  }
+
+  /* Add-ons page: left column on the darkest layer with a divider */
+  #sidebar {
+    background-color: var(--veil-bg-main) !important;
+    border-inline-end: 1px solid var(--veil-border);
+  }
+
+  .addon.card:hover {
+    border-color: var(--veil-graphite) !important;
+  }
+}
+
+
+/* =====================================================================
+   PRIVATE WINDOW PAGE (about:privatebrowsing)
+   Colours come from the shared block above; this replaces Firefox's
+   purple artwork with the Veilryn mark.
+   ===================================================================== */
+@-moz-document url-prefix("about:privatebrowsing") {
+  /* Firefox's fox-tail illustration */
+  body::before {
+    display: none !important;
+  }
+
+  .logo {
+    background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path fill='%23B5B6BB' d='M.5 3h3.69l.51.66.72 5.65zM15.5 3h-3.6l-.51.66-.76 5.65zM8.02 8.83l1.48 2.05-1.48 2.06-1.46-2.06z'/><path fill='%235A5B61' d='M4.19 3l3.83 4.66v1.17L6.56 10.88 5.42 9.31 4.7 3.66zM11.9 3L8.02 7.66v1.17l1.48 2.05 1.13-1.57.76-5.65z'/></svg>")
+      no-repeat center / contain !important;
+  }
+
+  .wordmark {
+    background: none !important;
+    width: auto !important;
+    display: inline-flex !important;
+    align-items: center;
+  }
+
+  .wordmark::after {
+    content: "VEILRYN  ·  PRIVATE";
+    white-space: pre;
+    color: var(--veil-text-primary);
+    font-size: 24px;
+    font-weight: 300;
+    letter-spacing: 0.3em;
+  }
+
+  /* Search box */
+  content-search-handoff-ui {
+    --content-search-handoff-ui-background-color: var(--veil-bg-panel) !important;
+    --content-search-handoff-ui-color: var(--veil-text-primary) !important;
+    --content-search-handoff-ui-caret-color: var(--veil-text-primary) !important;
+    --content-search-handoff-ui-unfocused-border-color: var(--veil-border) !important;
+    --content-search-handoff-ui-fakefocus-border-color: var(--veil-accent) !important;
+    --content-search-handoff-ui-fakefocus-box-shadow-inner: var(--veil-accent) !important;
+    --content-search-handoff-ui-fakefocus-box-shadow-outer: transparent !important;
+  }
+
+  /* Info box and banners */
+  .info,
+  .search-banner,
+  .promo {
+    background-color: var(--veil-bg-panel) !important;
+    color: var(--veil-text-primary) !important;
+    border: 1px solid var(--veil-border);
+    border-radius: var(--veil-radius-md);
+  }
+
+  .info-border {
+    background: transparent !important;
+  }
+}
+
+
+/* ---------------------------------------------------------------------
+   FONT: Chakra Petch on Veilryn's built-in pages (same list as above).
+   Declared inside the scope so websites can't detect the bundled font.
+   --------------------------------------------------------------------- */
+@-moz-document url("about:newtab"), url("about:home"),
+               url-prefix("about:preferences"), url-prefix("about:settings"),
+               url-prefix("about:addons"),
+               url-prefix("chrome://browser/content/preferences/"),
+               url-prefix("about:config"), url-prefix("about:downloads"),
+               url-prefix("about:neterror"), url-prefix("about:certerror"),
+               url-prefix("about:privatebrowsing"), url-prefix("about:support"),
+               url-prefix("about:profiles"), url-prefix("about:logins"),
+               url-prefix("about:protections") {
+@font-face { font-family: "Veilryn Chakra Petch"; font-weight: 300; src: url("chrome://branding/content/fonts/ChakraPetch-Light.ttf"); }
+@font-face { font-family: "Veilryn Chakra Petch"; font-weight: 400; src: url("chrome://branding/content/fonts/ChakraPetch-Regular.ttf"); }
+@font-face { font-family: "Veilryn Chakra Petch"; font-weight: 500; src: url("chrome://branding/content/fonts/ChakraPetch-Medium.ttf"); }
+@font-face { font-family: "Veilryn Chakra Petch"; font-weight: 600; src: url("chrome://branding/content/fonts/ChakraPetch-SemiBold.ttf"); }
+@font-face { font-family: "Veilryn Chakra Petch"; font-weight: 700; src: url("chrome://branding/content/fonts/ChakraPetch-Bold.ttf"); }
+@media -moz-pref("veilryn.font.chakra") {
+  :root, *:not(code, pre, kbd, samp, tt, .monospace, [class*="mono"]) {
+    font-family: "Veilryn Chakra Petch", system-ui, sans-serif !important;
+  }
+}
+}

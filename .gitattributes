@@ -1,0 +1,4 @@
+# Read by the Firefox build's Unix shell: CRLF would break it.
+branding/firefox/** text=auto eol=lf
+build/mozconfig-artifact text eol=lf
+patches/*.patch -text

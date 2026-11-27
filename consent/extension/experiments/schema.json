@@ -1,0 +1,36 @@
+[
+  {
+    "namespace": "veilrynConsent",
+    "description": "Veilryn's Cookie & Consent Management settings and status, kept by the browser's privacy panel. Only this built-in add-on can use it.",
+    "functions": [
+      {
+        "name": "getSettings",
+        "type": "function",
+        "description": "Consent settings for a tab's top-level page: { active, reason, consentTypes, url }.",
+        "async": true,
+        "parameters": [
+          { "name": "url", "type": "string", "maxLength": 8192 },
+          { "name": "isPrivate", "type": "boolean", "optional": true }
+        ]
+      },
+      {
+        "name": "reportStatus",
+        "type": "function",
+        "description": "Reports what the consent engine did in one frame of a tab.",
+        "async": true,
+        "parameters": [
+          { "name": "tabId", "type": "integer", "minimum": 0 },
+          {
+            "name": "report",
+            "type": "object",
+            "properties": {
+              "state": { "type": "string", "enum": ["searching", "none", "handled", "needs", "error", "off", "site-off"] },
+              "cmp": { "type": "string", "maxLength": 100 },
+              "top": { "type": "boolean" }
+            }
+          }
+        ]
+      }
+    ]
+  }
+]

@@ -1,0 +1,25 @@
+[package]
+name = "privacy-core"
+version = "0.1.0"
+edition = "2021"
+description = "Veilryn Privacy Panel core: every decision the panel makes, compiled to WebAssembly for the browser-side hub."
+license = "MPL-2.0"
+publish = false
+
+[lib]
+# cdylib: the WebAssembly module the hub loads; rlib: lets `cargo test` run natively.
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+# JSON in and out of the hub, Firefox's content-blocking log and policies.json.
+serde_json = "1"
+# ClearURLs' rules are JavaScript regexes without lookaround; regex-lite runs them
+# with ASCII semantics like JS, and stays small once compiled to JavaScript.
+regex-lite = "0.1"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

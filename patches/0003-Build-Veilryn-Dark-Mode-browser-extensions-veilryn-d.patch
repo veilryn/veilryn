@@ -1,0 +1,26 @@
+From 56b4f6f8446beca8a66316e78318d8cc9a1964b7 Mon Sep 17 00:00:00 2001
+From: Veilryn <veilryn@users.noreply.github.com>
+Date: Thu, 26 Nov 2026 00:00:00 +0000
+Subject: [PATCH 3/4] Build Veilryn Dark Mode
+ (browser/extensions/veilryn-dark-mode, copied in by darkmode/build.ps1)
+
+---
+ browser/extensions/moz.build | 2 ++
+ 1 file changed, 2 insertions(+)
+
+diff --git a/browser/extensions/moz.build b/browser/extensions/moz.build
+index 780cf23b9c..01d5d660f0 100644
+--- a/browser/extensions/moz.build
++++ b/browser/extensions/moz.build
+@@ -9,6 +9,8 @@ DIRS += [
+     "pictureinpicture",
+     "search-detection",
+     "newtab",
++    # Veilryn: junction to darkmode/ in the Veilryn repo.
++    "veilryn-dark-mode",
+ ]
+ 
+ JAR_MANIFESTS += ["jar.mn"]
+-- 
+2.56.0.windows.3
+

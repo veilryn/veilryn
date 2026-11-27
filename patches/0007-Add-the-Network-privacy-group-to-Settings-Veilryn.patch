@@ -1,0 +1,24 @@
+From 2c56f6f290fc2cab3385e7a6005b26c9b72872b5 Mon Sep 17 00:00:00 2001
+From: Veilryn <veilryn@users.noreply.github.com>
+Date: Thu, 26 Nov 2026 00:00:00 +0000
+Subject: [PATCH 7/7] Add the Network privacy group to Settings > Veilryn
+
+---
+ browser/components/preferences/preferences.js | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/browser/components/preferences/preferences.js b/browser/components/preferences/preferences.js
+index 3c689009d4..085f2ca132 100644
+--- a/browser/components/preferences/preferences.js
++++ b/browser/components/preferences/preferences.js
+@@ -261,6 +261,7 @@ const CONFIG_PANES = Object.freeze({
+     groupIds: [
+       "veilrynLook",
+       "veilrynFingerprintingGroup",
++      "veilrynNetworkGroup",
+       "veilrynCleanupGroup",
+       "veilrynConsentGroup",
+       "veilrynDeveloper",
+-- 
+2.56.0.windows.3
+

@@ -1,0 +1,35 @@
+{
+  "manifest_version": 2,
+  "name": "Veilryn Cookie and Consent Management",
+  "description": "Answers cookie consent banners with your choices. Consent engine and rules from Consent-O-Matic (MIT, CAVI, Aarhus University); not an official Consent-O-Matic project.",
+  "version": "1.0.0",
+  "browser_specific_settings": {
+    "gecko": { "id": "consent@veilryn" }
+  },
+  "incognito": "spanning",
+  "permissions": ["tabs"],
+  "background": {
+    "scripts": ["background.js"]
+  },
+  "experiment_apis": {
+    "veilrynConsent": {
+      "schema": "experiments/schema.json",
+      "parent": {
+        "scopes": ["addon_parent"],
+        "script": "experiments/api.js",
+        "paths": [["veilrynConsent"]]
+      }
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content.js"],
+      "css": ["content.css"],
+      "run_at": "document_start",
+      "all_frames": true,
+      "match_about_blank": true
+    }
+  ],
+  "web_accessible_resources": ["engine/*.js"]
+}

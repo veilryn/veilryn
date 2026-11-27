@@ -1,0 +1,7 @@
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<!-- shortcut: live text in Segoe UI, replace with outlined letter paths once a final wordmark exists -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 372 99">
+  <text x="186" y="72" text-anchor="middle" fill="context-fill" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="70" font-weight="300" letter-spacing="10">VEILRYN</text>
+</svg>

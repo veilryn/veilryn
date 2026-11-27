@@ -1,0 +1,18 @@
+[package]
+name = "veilryn-dark-mode"
+version = "0.1.0"
+edition = "2021"
+description = "Veilryn Dark Mode engine. Contains code ported from Dark Reader (MIT, see LICENSE-darkreader)."
+license = "MIT"
+publish = false
+
+[lib]
+# cdylib: the WebAssembly module the extension loads; rlib: lets `cargo test` run natively.
+crate-type = ["cdylib", "rlib"]
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

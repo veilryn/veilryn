@@ -1,0 +1,35 @@
+# Veilryn - Firefox artifact build (Windows)
+#
+# Artifact mode downloads Mozilla's prebuilt C++/Rust binaries and only
+# builds the front-end (JS, CSS, XHTML, branding) locally. That is all
+# the surface-UI work needs, and it takes minutes instead of hours.
+#
+# Copy to the root of the Firefox source tree as "mozconfig".
+
+ac_add_options --enable-artifact-builds
+
+# Veilryn names and icons. browser/branding/veilryn is a junction to
+# branding/firefox in the Veilryn repo (setup: see build/README.md).
+ac_add_options --with-branding=browser/branding/veilryn
+
+# Internal app name (application.ini Name, about:support, Windows integration).
+# Also puts the default profile folder at %APPDATA%\Mozilla\Veilryn instead
+# of Firefox's.
+ac_add_options --with-app-basename=Veilryn
+# The program name would otherwise default to "veilryn", but artifact builds
+# run Mozilla's prebuilt firefox.exe, whose compiled code expects "firefox".
+# A full build can drop this line to get veilryn.exe.
+ac_add_options --with-app-name=firefox
+
+# The source is a release tarball (no git history), so name the exact
+# revision whose prebuilt binaries to fetch. Take it from the tarball's
+# sourcestamp.txt (last path segment of the URL) and update it per release.
+# This one is Firefox 160.0.1.
+mk_add_options "export MOZ_ARTIFACT_REVISION=b1145b0710192f716be5f59f5b2dfeed650d5294"
+
+# Keep build output in its own folder so it's easy to wipe.
+mk_add_options MOZ_OBJDIR=@TOPSRCDIR@/obj-artifact
+
+# 16 GB RAM: cap parallel jobs at 8 of the 24 threads. Artifact builds
+# compile almost nothing, but packaging/preprocessing still fans out.
+mk_add_options MOZ_PARALLEL_BUILD=8

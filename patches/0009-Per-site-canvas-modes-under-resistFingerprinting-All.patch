@@ -1,0 +1,84 @@
+From 02ed8e0458b144703fb81f28a0420eb5dcb46603 Mon Sep 17 00:00:00 2001
+From: Veilryn <veilryn@users.noreply.github.com>
+Date: Thu, 26 Nov 2026 00:00:00 +0000
+Subject: [PATCH] Per-site canvas modes under resistFingerprinting; Allow with
+ noise on the canvas prompt
+
+A site's entry in privacy.fingerprintingProtection.granularOverrides now decides the three canvas-blocking rules under RFP too (Veilryn writes these from the privacy panel). The canvas prompt's main answer becomes Allow with noise; real data and Block stay as secondary answers. Private windows keep Firefox's two answers.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ .../CanvasPermissionPromptHelper.sys.mjs      | 23 ++++++++++++++++---
+ .../resistfingerprinting/nsRFPService.cpp     | 13 +++++++++++
+ 2 files changed, 33 insertions(+), 3 deletions(-)
+
+diff --git a/browser/modules/CanvasPermissionPromptHelper.sys.mjs b/browser/modules/CanvasPermissionPromptHelper.sys.mjs
+index 0bbbb3d25b..c7875c8db5 100644
+--- a/browser/modules/CanvasPermissionPromptHelper.sys.mjs
++++ b/browser/modules/CanvasPermissionPromptHelper.sys.mjs
+@@ -53,9 +53,15 @@ export let CanvasPermissionPromptHelper = {
+       );
+     }
+ 
+-    let mainAction = {
+-      label: gNavigatorBundle.getString("canvas.allow2"),
+-      accessKey: gNavigatorBundle.getString("canvas.allow2.accesskey"),
++    // Veilryn: "Allow with noise" is the recommended answer: the site can use
++    // canvas and its readouts get faint per-site noise, so its fingerprint
++    // doesn't match across sites. Real, unmodified data is a separate choice.
++    // Private windows keep Firefox's two session-only answers (noise would be
++    // saved in a pref).
++    let isPrivate = PrivateBrowsingUtils.isWindowPrivate(window);
++    let allowReal = {
++      label: isPrivate ? gNavigatorBundle.getString("canvas.allow2") : "Allow real data (weakens protection)",
++      accessKey: isPrivate ? gNavigatorBundle.getString("canvas.allow2.accesskey") : "R",
+       callback(state) {
+         setCanvasPermission(
+           Ci.nsIPermissionManager.ALLOW_ACTION,
+@@ -63,8 +69,19 @@ export let CanvasPermissionPromptHelper = {
+         );
+       },
+     };
++    let allowNoise = {
++      label: "Allow with noise",
++      accessKey: "A",
++      callback() {
++        ChromeUtils.importESModule("resource:///modules/VeilrynPrivacy.sys.mjs")
++          .VeilrynPrivacy.setCanvasModeFor(principal, "noise");
++        browser.reload();
++      },
++    };
++    let mainAction = isPrivate ? allowReal : allowNoise;
+ 
+     let secondaryActions = [
++      ...(isPrivate ? [] : [allowReal]),
+       {
+         label: gNavigatorBundle.getString("canvas.block"),
+         accessKey: gNavigatorBundle.getString("canvas.block.accesskey"),
+diff --git a/toolkit/components/resistfingerprinting/nsRFPService.cpp b/toolkit/components/resistfingerprinting/nsRFPService.cpp
+index 891c2b1bea..7c3fe20418 100644
+--- a/toolkit/components/resistfingerprinting/nsRFPService.cpp
++++ b/toolkit/components/resistfingerprinting/nsRFPService.cpp
+@@ -370,6 +370,19 @@ bool nsRFPService::IsRFPEnabledFor(
+     return false;
+   }
+ 
++  // Veilryn: a site's own canvas choice (an entry in
++  // privacy.fingerprintingProtection.granularOverrides, written by Veilryn
++  // with all three canvas-blocking rules spelled out) also applies under RFP,
++  // before the global blockCanvasExtraction switch below. That gives per-site
++  // "allow with noise" and "block" while RFP is on.
++  if (mode == FingerprintingProtectionType::RFP &&
++      aOverriddenFingerprintingSettings &&
++      (aTarget == RFPTarget::CanvasImageExtractionPrompt ||
++       aTarget == RFPTarget::CanvasExtractionBeforeUserInputIsBlocked ||
++       aTarget == RFPTarget::CanvasExtractionFromThirdPartiesIsBlocked)) {
++    return aOverriddenFingerprintingSettings.ref().contains(aTarget);
++  }
++
+   if (Maybe<bool> result =
+           HandleExceptionalRFPTargets(aTarget, aIsPrivateMode, mode)) {
+     return *result;
+-- 
+2.56.0.windows.3
+

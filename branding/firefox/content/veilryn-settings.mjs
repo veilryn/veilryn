@@ -1,0 +1,517 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this file,
+ * You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+// Settings > Veilryn. Registered as the "veilryn" pane by patches/0002.
+// Strings: locales/en-US/veilryn-settings.ftl (branding/veilryn-settings.ftl).
+
+import { Preferences } from "chrome://global/content/preferences/Preferences.mjs";
+import { SettingGroupManager } from "chrome://browser/content/preferences/config/SettingGroupManager.mjs";
+
+const FPP_OVERRIDES = "privacy.fingerprintingProtection.overrides";
+const DARK_MODE_TARGET = "-CSSPrefersColorScheme";
+
+// Some of these are also registered by Firefox's own panes, and adding one
+// twice throws, so only add the missing ones.
+Preferences.addAll(
+  [
+    { id: "veilryn.accent", type: "string" },
+    { id: "veilryn.density.compact", type: "bool" },
+    { id: "veilryn.tabs.square", type: "bool" },
+    { id: "veilryn.font.chakra", type: "bool" },
+    { id: "privacy.fingerprintingProtection", type: "bool" },
+    { id: "privacy.resistFingerprinting", type: "bool" },
+    { id: "privacy.resistFingerprinting.veilryn.blockCanvasExtraction", type: "bool" },
+    { id: FPP_OVERRIDES, type: "string" },
+    { id: "privacy.resistFingerprinting.letterboxing", type: "bool" },
+    { id: "devtools.chrome.enabled", type: "bool" },
+    { id: "veilryn.cleanup.defaults", type: "string" },
+    { id: "veilryn.cleanup.scope", type: "string" },
+    { id: "veilryn.consent.enabled", type: "bool" },
+    { id: "veilryn.consent.showStatus", type: "bool" },
+    { id: "veilryn.consent.categories", type: "string" },
+    { id: "privacy.bounceTrackingProtection.mode", type: "int" },
+    { id: "media.peerconnection.ice.default_address_only", type: "bool" },
+    { id: "network.http.referer.XOriginPolicy", type: "int" },
+  ].filter(p => !Preferences.get(p.id))
+);
+
+// --- Network privacy (Firefox's own protections, given simple levels) ----------
+// Bounce tracking: Firefox's mode 1 = on, 0 = off (2/3 are diagnostics).
+Preferences.addSetting({
+  id: "veilrynBounceTracking",
+  pref: "privacy.bounceTrackingProtection.mode",
+  get: mode => mode == 1,
+  set: on => (on ? 1 : 0),
+});
+
+// WebRTC: which network addresses calls may use. Firefox already hides local
+// IPs behind mDNS names; "enhanced" keeps calls on the default route (no VPN
+// bypass), "strict" also drops local candidates and stays on a proxy if set.
+const WEBRTC_PREFS = {
+  standard: { default_address_only: false, no_host: false, proxy_only_if_behind_proxy: false },
+  enhanced: { default_address_only: true, no_host: false, proxy_only_if_behind_proxy: false },
+  strict: { default_address_only: true, no_host: true, proxy_only_if_behind_proxy: true },
+};
+const icePref = name => `media.peerconnection.ice.${name}`;
+Preferences.addSetting({
+  id: "veilrynWebRTC",
+  pref: icePref("default_address_only"),
+  get() {
+    let level = Object.keys(WEBRTC_PREFS).find(l =>
+      Object.entries(WEBRTC_PREFS[l]).every(([n, v]) => Services.prefs.getBoolPref(icePref(n), false) == v));
+    return level || "custom";
+  },
+  set(level) {
+    for (let [n, v] of Object.entries(WEBRTC_PREFS[level] || {})) {
+      Services.prefs.setBoolPref(icePref(n), v);
+    }
+    return Services.prefs.getBoolPref(icePref("default_address_only"));
+  },
+});
+
+// Referrers sent to other sites. Firefox's default already sends only the
+// origin cross-site (strict-origin-when-cross-origin), and Veilryn stops sites
+// from relaxing that. XOriginTrimmingPolicy 2 enforces origin-only; XOriginPolicy 1
+// sends nothing to other sites (some logins and payments break).
+const REFERRER = {
+  standard: { "network.http.referer.XOriginTrimmingPolicy": 0, "network.http.referer.XOriginPolicy": 0 },
+  trim: { "network.http.referer.XOriginTrimmingPolicy": 2, "network.http.referer.XOriginPolicy": 0 },
+  strict: { "network.http.referer.XOriginTrimmingPolicy": 2, "network.http.referer.XOriginPolicy": 1 },
+};
+Preferences.addSetting({
+  id: "veilrynReferrer",
+  pref: "network.http.referer.XOriginPolicy",
+  get() {
+    let level = Object.keys(REFERRER).find(l =>
+      Object.entries(REFERRER[l]).every(([p, v]) => Services.prefs.getIntPref(p, 0) == v));
+    return level || "custom";
+  },
+  set(level) {
+    for (let [p, v] of Object.entries(REFERRER[level] || {})) {
+      Services.prefs.setIntPref(p, v);
+    }
+    return Services.prefs.getIntPref("network.http.referer.XOriginPolicy", 0);
+  },
+});
+
+// The privacy panel's Rust core parses and validates these JSON prefs, so the
+// panel and this page always agree on defaults.
+const { VeilrynPrivacy } = ChromeUtils.importESModule("resource:///modules/VeilrynPrivacy.sys.mjs");
+
+// --- Privacy profile -------------------------------------------------------------
+// Balanced / Strict / the user's saved presets. Which one is active is detected
+// from the real prefs (privacy/core/src/profiles.rs), never stored, so it can't
+// claim a profile that isn't in effect. Switching lists every change first.
+const PROFILE_CUSTOM = "veilryn.profiles.custom";
+const profileList = () =>
+  VeilrynPrivacy.core("profilesList", { custom: Services.prefs.getStringPref(PROFILE_CUSTOM, "[]") });
+
+function profileCurrent(table) {
+  let current = {};
+  for (let { pref, kind } of table) {
+    try {
+      current[pref] = kind == "bool" ? Services.prefs.getBoolPref(pref)
+        : kind == "int" ? Services.prefs.getIntPref(pref)
+        : Services.prefs.getStringPref(pref);
+    } catch (e) {} // no value: never matches a profile
+  }
+  return current;
+}
+
+function profileDetect() {
+  let { prefs } = profileList();
+  return VeilrynPrivacy.core("profileDetect", {
+    current: profileCurrent(prefs),
+    custom: Services.prefs.getStringPref(PROFILE_CUSTOM, "[]"),
+  });
+}
+
+const showValue = v => (v === true ? "on" : v === false ? "off" : v === null ? "not set" : String(v));
+
+/** Sets each pref; a value equal to Veilryn's default resets the pref instead,
+ *  so future default changes still reach it. */
+function applyPrefs(changes) {
+  let defaults = Services.prefs.getDefaultBranch("");
+  for (let { pref, to } of changes) {
+    let isDefault = false;
+    try {
+      let d = typeof to == "boolean" ? defaults.getBoolPref(pref)
+        : typeof to == "number" ? defaults.getIntPref(pref) : defaults.getStringPref(pref);
+      isDefault = d === to;
+    } catch (e) {}
+    if (isDefault) {
+      Services.prefs.clearUserPref(pref);
+    } else if (typeof to == "boolean") {
+      Services.prefs.setBoolPref(pref, to);
+    } else if (typeof to == "number") {
+      Services.prefs.setIntPref(pref, to);
+    } else {
+      Services.prefs.setStringPref(pref, to);
+    }
+  }
+}
+
+Preferences.addSetting({
+  id: "veilrynProfile",
+  setup(emitChange) {
+    let prefs = [...profileList().prefs.map(p => p.pref), PROFILE_CUSTOM];
+    for (let p of prefs) {
+      Services.prefs.addObserver(p, emitChange);
+    }
+    return () => prefs.forEach(p => Services.prefs.removeObserver(p, emitChange));
+  },
+  get: () => profileDetect(),
+  set(id, deps, setting) {
+    let win = Services.wm.getMostRecentWindow("navigator:browser");
+    let list = profileList();
+    let custom = Services.prefs.getStringPref(PROFILE_CUSTOM, "[]");
+    let diff = VeilrynPrivacy.core("profileDiff", { current: profileCurrent(list.prefs), id, custom });
+    let label = list.profiles.find(p => p.id == id)?.label || id;
+    if (diff.changes.length) {
+      let lines = diff.changes.map(c => `• ${c.label}: ${showValue(c.from)} → ${showValue(c.to)}`).join("\n");
+      let text = `Switching to "${label}" changes:\n\n${lines}${diff.warning ? `\n\n${diff.warning}` : ""}\n\nYour site exceptions stay as they are.`;
+      let ps = Services.prompt;
+      let choice = ps.confirmEx(win, "Change privacy profile", text,
+        ps.BUTTON_POS_0 * ps.BUTTON_TITLE_IS_STRING + ps.BUTTON_POS_1 * ps.BUTTON_TITLE_CANCEL,
+        "Apply", null, null, null, {});
+      if (choice == 0) {
+        applyPrefs(diff.changes);
+      } else {
+        // Cancelled: nothing changed, so the control wouldn't re-render; put the
+        // selector back to the profile that's really in effect.
+        let select = document.getElementById("veilrynProfile");
+        if (select) {
+          select.value = profileDetect();
+        }
+      }
+    }
+    setting.onChange(); // show the real result
+  },
+  getControlConfig(config) {
+    let current = profileDetect();
+    let options = profileList().profiles.map(p => p.builtin
+      ? { value: p.id, l10nId: `veilryn-profile-${p.id}` }
+      : { value: p.id, l10nId: "veilryn-profile-preset", l10nArgs: { name: p.label } });
+    if (current == "custom") {
+      options.push({ value: "custom", l10nId: "veilryn-profile-unsaved", disabled: true });
+    }
+    return { ...config, options };
+  },
+});
+
+Preferences.addSetting({
+  id: "veilrynProfileSave",
+  onUserClick() {
+    // Window-modal, like the profile switch: a prompt parented to the Settings
+    // page itself closes without returning the typed name.
+    let win = Services.wm.getMostRecentWindow("navigator:browser");
+    let name = { value: "" };
+    if (!Services.prompt.prompt(win, "Save privacy preset", "Name for a preset with your current privacy settings:", name, null, { value: false })) {
+      return;
+    }
+    try {
+      let list = profileList();
+      let text = VeilrynPrivacy.core("profileSave", {
+        custom: Services.prefs.getStringPref(PROFILE_CUSTOM, "[]"),
+        name: name.value,
+        current: profileCurrent(list.prefs),
+      });
+      Services.prefs.setStringPref(PROFILE_CUSTOM, text);
+    } catch (e) {
+      Services.prompt.alert(win, "Save privacy preset", String(e.message).replace(/^privacy core: /, ""));
+    }
+  },
+});
+
+Preferences.addSetting({
+  id: "veilrynProfileDelete",
+  deps: ["veilrynProfile"],
+  visible: deps => String(deps.veilrynProfile.value).startsWith("custom:"),
+  onUserClick(event, deps) {
+    let name = String(deps.veilrynProfile.value).slice("custom:".length);
+    let win = Services.wm.getMostRecentWindow("navigator:browser");
+    if (Services.prompt.confirm(win, "Delete privacy preset", `Delete the preset "${name}"? Your current settings stay as they are.`)) {
+      Services.prefs.setStringPref(PROFILE_CUSTOM, VeilrynPrivacy.core("profileDelete", {
+        custom: Services.prefs.getStringPref(PROFILE_CUSTOM, "[]"),
+        name,
+      }));
+    }
+  },
+});
+
+// --- Website Cleanup defaults ---------------------------------------------------
+for (let id of ["cookies", "storage", "history", "cache", "permissions"]) {
+  Preferences.addSetting({
+    id: `veilrynCleanup-${id}`,
+    pref: "veilryn.cleanup.defaults",
+    get(json) {
+      return VeilrynPrivacy.core("cleanupDefaults", { saved: String(json ?? "") })[id];
+    },
+    set(on) {
+      let d = VeilrynPrivacy.core("cleanupDefaults", { saved: Services.prefs.getStringPref("veilryn.cleanup.defaults", "") });
+      d[id] = on;
+      delete d.logins; // never pre-selected
+      return JSON.stringify(d);
+    },
+  });
+}
+Preferences.addSetting({ id: "veilrynCleanupScope", pref: "veilryn.cleanup.scope" });
+
+// --- Cookie and Consent Management ----------------------------------------------
+Preferences.addSetting({ id: "veilrynConsentEnabled", pref: "veilryn.consent.enabled" });
+Preferences.addSetting({
+  id: "veilrynConsentStatus",
+  pref: "veilryn.consent.showStatus",
+  deps: ["veilrynConsentEnabled"],
+  disabled: deps => !deps.veilrynConsentEnabled.value,
+});
+for (let id of ["functional", "analytics", "advertising", "personalization", "social"]) {
+  Preferences.addSetting({
+    id: `veilrynConsent-${id}`,
+    pref: "veilryn.consent.categories",
+    deps: ["veilrynConsentEnabled"],
+    get(json) {
+      let saved = {};
+      try {
+        saved = JSON.parse(json || "{}");
+      } catch (e) {}
+      return VeilrynPrivacy.core("consentCategories", { categories: saved })[id];
+    },
+    set(on) {
+      VeilrynPrivacy.setConsentCategory(id, on);
+      return Services.prefs.getStringPref("veilryn.consent.categories", "{}");
+    },
+    disabled: deps => !deps.veilrynConsentEnabled.value,
+  });
+}
+
+// --- Look ---------------------------------------------------------------------
+Preferences.addSetting({ id: "veilrynAccent", pref: "veilryn.accent" });
+Preferences.addSetting({ id: "veilrynCompact", pref: "veilryn.density.compact" });
+Preferences.addSetting({ id: "veilrynSquareTabs", pref: "veilryn.tabs.square" });
+Preferences.addSetting({ id: "veilrynFont", pref: "veilryn.font.chakra" });
+
+// --- Fingerprinting -----------------------------------------------------------
+// The real privacy.resistFingerprinting. Firefox's fingerprinting protection
+// (privacy.fingerprintingProtection, with Veilryn's overrides) stays on
+// underneath, so turning this off still leaves that protection active.
+Preferences.addSetting({
+  id: "veilrynFingerprinting",
+  pref: "privacy.resistFingerprinting",
+  set(enabled) {
+    // Keep private windows in step with normal ones.
+    Services.prefs.setBoolPref("privacy.resistFingerprinting.pbmode", enabled);
+    return enabled;
+  },
+});
+
+// RFP's canvas image blocking: images read back from a canvas become random
+// data until a site is allowed (Veilryn's Gecko patch makes this its own
+// switch; nsRFPService::HandleExceptionalRFPTargets). On by default (full RFP
+// canvas protection); turning it off stops uploads resized through a canvas
+// from being scrambled, while readouts keep pixel noise.
+Preferences.addSetting({
+  id: "veilrynBlockCanvasExtraction",
+  pref: "privacy.resistFingerprinting.veilryn.blockCanvasExtraction",
+  deps: ["veilrynFingerprinting"],
+  disabled: deps => !deps.veilrynFingerprinting.value,
+});
+
+// Checked = websites are told "light mode" whatever the system uses (the
+// CSSPrefersColorScheme protection). Veilryn's default lets sites see dark
+// mode, which the overrides list expresses as "-CSSPrefersColorScheme". It
+// applies with or without RFP (Veilryn's Gecko patch makes RFP follow it).
+Preferences.addSetting({
+  id: "veilrynHideDarkMode",
+  pref: FPP_OVERRIDES,
+  get(overrides) {
+    return !String(overrides ?? "").split(",").includes(DARK_MODE_TARGET);
+  },
+  set(hide) {
+    let parts = Services.prefs
+      .getStringPref(FPP_OVERRIDES, "")
+      .split(",")
+      .filter(p => p && p != DARK_MODE_TARGET);
+    if (!hide) {
+      parts.push(DARK_MODE_TARGET);
+    }
+    return parts.join(",");
+  },
+});
+
+Preferences.addSetting({
+  id: "veilrynLetterboxing",
+  pref: "privacy.resistFingerprinting.letterboxing",
+});
+
+// --- Developer ----------------------------------------------------------------
+Preferences.addSetting({ id: "veilrynBrowserToolbox", pref: "devtools.chrome.enabled" });
+
+// --- Updates ------------------------------------------------------------------
+// Veilryn doesn't update itself; this only says when a newer version is out.
+const { VeilrynUpdates } = ChromeUtils.importESModule("resource:///modules/VeilrynUpdates.sys.mjs");
+Preferences.addSetting({
+  id: "veilrynUpdateCheck",
+  pref: "veilryn.update.check",
+  getControlConfig: config => ({ ...config, l10nArgs: { version: VeilrynUpdates.version } }),
+});
+Preferences.addSetting({
+  id: "veilrynUpdateCheckNow",
+  async onUserClick() {
+    let win = Services.wm.getMostRecentWindow("navigator:browser");
+    let message;
+    try {
+      let r = await VeilrynUpdates.check();
+      message = r.newer
+        ? `Veilryn ${r.version} is available. Use Download in the bar at the top of the browser window.`
+        : `You have the latest version (${VeilrynUpdates.version}).`;
+    } catch (e) {
+      message = String(e.message).replace(/^privacy core: /, "");
+    }
+    Services.prompt.alert(win, "Veilryn updates", message);
+  },
+});
+
+// --- Links --------------------------------------------------------------------
+Preferences.addSetting({ id: "veilrynLinks" });
+Preferences.addSetting({ id: "veilrynAboutConfig" });
+Preferences.addSetting({
+  id: "veilrynProfileFolder",
+  onUserClick: () => Services.dirsvc.get("ProfD", Ci.nsIFile).reveal(),
+});
+
+SettingGroupManager.registerGroups({
+  veilrynLook: {
+    l10nId: "veilryn-look-group",
+    headingLevel: 2,
+    items: [
+      {
+        id: "veilrynAccent",
+        l10nId: "veilryn-accent",
+        control: "moz-select",
+        options: ["silver", "crimson", "cyan", "violet", "amber", "white"].map(
+          value => ({ value, l10nId: `veilryn-accent-${value}` })
+        ),
+      },
+      { id: "veilrynCompact", l10nId: "veilryn-compact" },
+      { id: "veilrynSquareTabs", l10nId: "veilryn-square-tabs" },
+      { id: "veilrynFont", l10nId: "veilryn-font" },
+    ],
+  },
+  veilrynFingerprintingGroup: {
+    l10nId: "veilryn-fingerprinting-group",
+    headingLevel: 2,
+    items: [
+      {
+        id: "veilrynFingerprinting",
+        l10nId: "veilryn-fingerprinting",
+        items: [
+          { id: "veilrynHideDarkMode", l10nId: "veilryn-hide-dark-mode" },
+          { id: "veilrynBlockCanvasExtraction", l10nId: "veilryn-block-canvas-extraction" },
+        ],
+      },
+      { id: "veilrynLetterboxing", l10nId: "veilryn-letterboxing" },
+    ],
+  },
+  veilrynProfileGroup: {
+    l10nId: "veilryn-profile-group",
+    headingLevel: 2,
+    items: [
+      { id: "veilrynProfile", l10nId: "veilryn-profile", control: "moz-select", options: [] },
+      { id: "veilrynProfileSave", l10nId: "veilryn-profile-save", control: "moz-button" },
+      { id: "veilrynProfileDelete", l10nId: "veilryn-profile-delete", control: "moz-button" },
+    ],
+  },
+  veilrynNetworkGroup: {
+    l10nId: "veilryn-network-group",
+    headingLevel: 2,
+    items: [
+      { id: "veilrynBounceTracking", l10nId: "veilryn-bounce-tracking" },
+      {
+        id: "veilrynWebRTC",
+        l10nId: "veilryn-webrtc",
+        control: "moz-select",
+        options: ["standard", "enhanced", "strict", "custom"].map(value => ({ value, l10nId: `veilryn-webrtc-${value}` })),
+      },
+      {
+        id: "veilrynReferrer",
+        l10nId: "veilryn-referrer",
+        control: "moz-select",
+        options: ["standard", "trim", "strict", "custom"].map(value => ({ value, l10nId: `veilryn-referrer-${value}` })),
+      },
+    ],
+  },
+  veilrynCleanupGroup: {
+    l10nId: "veilryn-cleanup-group",
+    headingLevel: 2,
+    items: [
+      ...["cookies", "storage", "history", "cache", "permissions"].map(id => ({
+        id: `veilrynCleanup-${id}`,
+        l10nId: `veilryn-cleanup-${id}`,
+      })),
+      {
+        id: "veilrynCleanupScope",
+        l10nId: "veilryn-cleanup-scope",
+        control: "moz-select",
+        options: [
+          { value: "site", l10nId: "veilryn-cleanup-scope-site" },
+          { value: "origin", l10nId: "veilryn-cleanup-scope-origin" },
+        ],
+      },
+    ],
+  },
+  veilrynConsentGroup: {
+    l10nId: "veilryn-consent-group",
+    headingLevel: 2,
+    items: [
+      {
+        id: "veilrynConsentEnabled",
+        l10nId: "veilryn-consent-enabled",
+        items: [
+          { id: "veilrynConsentStatus", l10nId: "veilryn-consent-status" },
+          ...["functional", "analytics", "advertising", "personalization", "social"].map(id => ({
+            id: `veilrynConsent-${id}`,
+            l10nId: `veilryn-consent-${id}`,
+          })),
+        ],
+      },
+    ],
+  },
+  veilrynUpdatesGroup: {
+    l10nId: "veilryn-updates-group",
+    headingLevel: 2,
+    items: [
+      { id: "veilrynUpdateCheck", l10nId: "veilryn-update-check" },
+      { id: "veilrynUpdateCheckNow", l10nId: "veilryn-update-check-now", control: "moz-button" },
+    ],
+  },
+  veilrynDeveloper: {
+    l10nId: "veilryn-developer-group",
+    headingLevel: 2,
+    items: [{ id: "veilrynBrowserToolbox", l10nId: "veilryn-browser-toolbox" }],
+  },
+  veilrynLinksGroup: {
+    l10nId: "veilryn-links-group",
+    headingLevel: 2,
+    items: [
+      {
+        id: "veilrynLinks",
+        control: "moz-box-group",
+        items: [
+          {
+            id: "veilrynAboutConfig",
+            l10nId: "veilryn-about-config",
+            control: "moz-box-link",
+            controlAttrs: { href: "about:config" },
+          },
+          {
+            id: "veilrynProfileFolder",
+            l10nId: "veilryn-profile-folder",
+            control: "moz-box-button",
+          },
+        ],
+      },
+    ],
+  },
+});

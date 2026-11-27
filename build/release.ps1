@@ -1,0 +1,71 @@
+# Makes a Veilryn release from the full build (C:\mozilla-source\mach-full.cmd):
+#   release\<version>\Veilryn-<version>-setup.exe      Windows installer
+#   release\<version>\Veilryn-<version>-portable.zip   runs from any folder
+#   release\<version>\SHA256SUMS.txt
+# then prints the command that publishes them on GitHub Releases
+# (github.com/veilryn/veilryn; not run here: publishing is a separate step).
+#
+# Version: <Firefox version>-<veilryn.release> (branding/firefox/pref/firefox-branding.js).
+# Bump veilryn.release before each release of the same Firefox; set it back to 1
+# after moving to a new Firefox version.
+#
+# Use: powershell -File build\release.ps1 [-SkipBuild]
+param([switch]$SkipBuild)
+$ErrorActionPreference = 'Stop'
+$repo = Split-Path $PSScriptRoot
+$src = 'C:\mozilla-source\firefox-160.0.1'
+$dist = "$src\obj-full\dist"
+$mach = 'C:\mozilla-source\mach-full.cmd'
+
+$ff = (Get-Content "$src\browser\config\version_display.txt" -Raw).Trim()
+$m = Select-String -Path "$repo\branding\firefox\pref\firefox-branding.js" -Pattern 'pref\("veilryn\.release",\s*(\d+)\)'
+if (-not $m) { throw 'veilryn.release not found in firefox-branding.js' }
+$version = "$ff-$($m.Matches[0].Groups[1].Value)"
+"Veilryn $version"
+
+if (-not $SkipBuild) {
+    # The installer step is what Mozilla's `installer` make rule runs
+    # (toolkit/mozapps/installer/windows/nsis/makensis.mk); setup.exe comes from the build.
+    $installer = "repackage installer -o obj-full/dist/install/sea/firefox-$ff.en-US.win64.installer.exe" +
+        " --package-name firefox --package obj-full/dist/firefox-$ff.en-US.win64.zip" +
+        ' --tag browser/installer/windows/app.tag --setupexe obj-full/browser/installer/windows/instgen/setup.exe' +
+        ' --sfx-stub other-licenses/7zstub/firefox/7zSD.Win32.sfx'
+    foreach ($step in @('build', 'package', $installer)) {
+        "mach $($step.Split(' ')[0..1] -join ' ')..."
+        cmd /c "$mach $step" | Out-Null
+        if ($LASTEXITCODE) { throw "mach $step failed (exit $LASTEXITCODE)" }
+    }
+}
+
+$zip = Get-Item "$dist\firefox-$ff.en-US.win64.zip"
+$setup = Get-Item "$dist\install\sea\firefox-$ff.en-US.win64.installer.exe"
+$out = "$repo\release\$version"
+if (Test-Path $out) { Remove-Item -Recurse -Force $out }
+New-Item -ItemType Directory $out | Out-Null
+
+Copy-Item $setup.FullName "$out\Veilryn-$version-setup.exe"
+
+# Portable: the packaged app in Veilryn\, plus a launcher that keeps the
+# profile next to it (Profile\) instead of in the user's AppData.
+$tmp = Join-Path ([IO.Path]::GetTempPath()) "veilryn-portable-$version"
+if (Test-Path $tmp) { Remove-Item -Recurse -Force $tmp }
+Expand-Archive $zip.FullName $tmp
+Rename-Item "$tmp\firefox" 'Veilryn'
+[IO.File]::WriteAllLines("$tmp\Veilryn Portable.cmd", @(
+    '@echo off',
+    'rem Runs Veilryn with its profile in the Profile folder next to this file.',
+    'if not exist "%~dp0Profile" mkdir "%~dp0Profile"',
+    'start "" "%~dp0Veilryn\firefox.exe" -profile "%~dp0Profile" -no-remote %*'))
+Compress-Archive -Path "$tmp\*" -DestinationPath "$out\Veilryn-$version-portable.zip" -CompressionLevel Optimal
+Remove-Item -Recurse -Force $tmp
+
+$sums = Get-ChildItem $out -File | ForEach-Object {
+    "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower())  $($_.Name)"
+}
+[IO.File]::WriteAllLines("$out\SHA256SUMS.txt", $sums)
+Get-ChildItem $out | ForEach-Object { '{0,-40} {1,8:N1} MB' -f $_.Name, ($_.Length / 1MB) }
+
+''
+"To publish (GitHub CLI, signed in as a member of the veilryn organization;"
+"tag and push the commit you built first):"
+"  gh release create v$version `"$out\*`" --repo veilryn/veilryn --title `"Veilryn $version`" --notes `"Based on Firefox $ff.`""

@@ -1,0 +1,62 @@
+From 94c24ad47137ca1af5c9ef67eb2d8e45e78b539c Mon Sep 17 00:00:00 2001
+From: Veilryn <veilryn@users.noreply.github.com>
+Date: Thu, 26 Nov 2026 00:00:00 +0000
+Subject: [PATCH 2/4] Add Settings > Veilryn pane (config and strings live in
+ the branding folder)
+
+---
+ browser/components/preferences/preferences.js    | 12 ++++++++++++
+ browser/components/preferences/preferences.xhtml |  7 +++++++
+ 2 files changed, 19 insertions(+)
+
+diff --git a/browser/components/preferences/preferences.js b/browser/components/preferences/preferences.js
+index df1663c5a7..53f29efc87 100644
+--- a/browser/components/preferences/preferences.js
++++ b/browser/components/preferences/preferences.js
+@@ -254,6 +254,18 @@ var gCurrentHistoryEntryId = null;
+  * @type {Record<string, SettingPaneConfig>}
+  */
+ const CONFIG_PANES = Object.freeze({
++  // Veilryn: page, settings and strings live in the branding folder.
++  veilryn: {
++    l10nId: "veilryn-pane-header",
++    iconSrc: "chrome://branding/content/veilryn-settings-icon.svg",
++    groupIds: [
++      "veilrynLook",
++      "veilrynFingerprintingGroup",
++      "veilrynDeveloper",
++      "veilrynLinksGroup",
++    ],
++    module: "chrome://branding/content/veilryn-settings.mjs",
++  },
+   about: {
+     l10nId: "about-firefox-header",
+     iconSrc: "chrome://browser/skin/sidebar/firefox.svg",
+diff --git a/browser/components/preferences/preferences.xhtml b/browser/components/preferences/preferences.xhtml
+index 8e0c6483d6..14ff1005c5 100644
+--- a/browser/components/preferences/preferences.xhtml
++++ b/browser/components/preferences/preferences.xhtml
+@@ -41,6 +41,7 @@
+   <link rel="stylesheet" href="chrome://browser/content/ipprotection/vpn-site-rules-list.css" />
+ 
+   <link rel="localization" href="branding/brand.ftl"/>
++<link rel="localization" href="branding/veilryn-settings.ftl"/>
+   <link rel="localization" href="browser/browser.ftl"/>
+     <!-- Used by fontbuilder.js -->
+   <link rel="localization" href="browser/preferences/fonts.ftl"/>
+@@ -144,6 +145,12 @@
+         iconsrc="chrome://browser/skin/preferences/category-privacy-security.svg"
+         data-l10n-id="pane-privacy-title3">
+       </html:moz-page-nav-button>
++      <!-- Veilryn: Settings > Veilryn (chrome://branding/content/veilryn-settings.mjs) -->
++      <html:moz-page-nav-button id="category-veilryn"
++        view="paneVeilryn"
++        iconsrc="chrome://branding/content/veilryn-settings-icon.svg"
++        data-l10n-id="pane-veilryn-title">
++      </html:moz-page-nav-button>
+       <html:moz-page-nav-button id="category-passwords-autofill"
+         view="panePasswordsAutofill"
+         iconsrc="chrome://browser/skin/login.svg"
+-- 
+2.56.0.windows.3
+

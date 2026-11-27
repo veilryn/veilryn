@@ -1,0 +1,32 @@
+# Veilryn - full compiled Firefox build (Windows)
+#
+# Compiles Gecko's C++ and Rust locally. Needed for changes inside the
+# browser engine (e.g. the resist-fingerprinting canvas toggle in
+# toolkit/components/resistfingerprinting). Slower than the artifact build
+# (mozconfig-artifact): first build ~1.5-3 hours here, incremental rebuilds
+# minutes to an hour.
+#
+# Use: set MOZCONFIG to this file's copy in the Firefox source root
+# (mozconfig-full), or run C:\mozilla-source\mach-full.cmd.
+
+# Veilryn names and icons (same as the artifact build).
+ac_add_options --with-branding=browser/branding/veilryn
+ac_add_options --with-app-basename=Veilryn
+# Keep the program name "firefox" for now so profiles, scripts and the
+# Windows integration stay identical between the two builds.
+ac_add_options --with-app-name=firefox
+
+# Release-style, no debugging symbols in the optimised code path.
+ac_add_options --enable-optimize
+ac_add_options --disable-debug
+ac_add_options --disable-tests
+
+# Veilryn sends no crash reports: compile the crash reporter out entirely.
+ac_add_options --disable-crashreporter
+
+# Separate output folder: the artifact build (obj-artifact) keeps working.
+mk_add_options MOZ_OBJDIR=@TOPSRCDIR@/obj-full
+
+# 16 GB RAM: 8 parallel jobs of 24 threads. Linking xul.dll and the large
+# Rust crates are the memory peaks; no LTO (it would need far more RAM).
+mk_add_options MOZ_PARALLEL_BUILD=8

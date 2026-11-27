@@ -1,0 +1,26 @@
+[
+  {
+    "namespace": "veilrynDarkMode",
+    "description": "Veilryn's dark mode settings, decided by the browser's privacy core (manual per-site choices, Automatic Dark Mode, filter adjustments). Only this built-in add-on can use it.",
+    "functions": [
+      {
+        "name": "getSettings",
+        "type": "function",
+        "description": "Dark mode settings for a page: { enabled, forced, source, theme: { brightness, contrast, grayscale, sepia } }.",
+        "async": true,
+        "parameters": [
+          { "name": "url", "type": "string", "maxLength": 8192, "description": "The tab's top-level page address." },
+          { "name": "isPrivate", "type": "boolean", "optional": true, "description": "The tab is in a private window: its per-site choices are memory-only." }
+        ]
+      }
+    ],
+    "events": [
+      {
+        "name": "onChanged",
+        "type": "function",
+        "description": "Fired when any dark mode setting changes (or the system colour scheme does).",
+        "parameters": []
+      }
+    ]
+  }
+]

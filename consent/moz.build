@@ -1,0 +1,8 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+# Veilryn Cookie and Consent Management, packaged as a built-in add-on.
+# build.ps1 copies this folder into the Firefox tree as
+# browser/extensions/veilryn-consent.
+JAR_MANIFESTS += ["jar.mn"]
