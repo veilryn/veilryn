@@ -353,31 +353,37 @@ export const VeilrynTorMode = {
 // Normal Veilryn: "Tor network: off"; clicking opens (or focuses) the Tor-mode
 // instance. Tor-mode instance: connecting (with progress) / connected /
 // failed, from TorConnect; "connected" only once tor reports bootstrap 100%
-// ("Done": a circuit is open). Neutral icon (three linked relays), not the
-// Tor onion logo (trademark; docs/tor-mode-plan.md section 10).
+// ("Done": a circuit is open). The icon is a monochrome redraw of Tor Browser's
+// half-solid circle with rings, at the owner's request. It is the Tor Project's
+// mark, so get their permission before a public release (docs/tor-mode-plan.md
+// section 10). Normal window: dim; Tor mode connecting/idle: dim; connected:
+// black on a light pill; failed: dashed outline.
 
 const BUTTON_ID = "veilryn-tor-button";
 const TOR_PROFILE_DIR = "veilryn-tor";
-const ICON =
+// Author sheets from a data: URI can't use -moz-context-properties, so each
+// state gets its own icon with the colour baked in.
+const icon = color =>
   "data:image/svg+xml," +
   encodeURIComponent(
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="context-fill">' +
-      '<circle cx="2.5" cy="8" r="2"/><circle cx="8" cy="3.5" r="2"/><circle cx="13.5" cy="8" r="2"/>' +
-      '<path d="M3.6 6.9 6.9 4.6M9.1 4.6l3.3 2.3" stroke="context-fill" stroke-width="1.2" fill="none"/>' +
-      '<path d="M3 12.5h10" stroke="context-fill" stroke-width="1.2" opacity=".5"/></svg>'
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="${color}" fill-rule="evenodd">` +
+      '<path d="M8 1.1a6.9 6.9 0 0 0 0 13.8z"/>' + // solid half
+      '<path d="M8 1.1a6.9 6.9 0 1 1 0 13.8 6.9 6.9 0 0 1 0-13.8zM8 2.2a5.8 5.8 0 1 0 0 11.6A5.8 5.8 0 0 0 8 2.2z"/>' + // outer ring
+      '<path d="M9 3.6A4.4 4.4 0 0 1 9 12.4v-1.1A3.3 3.3 0 0 0 9 4.7zM9 6A2 2 0 0 1 9 10V8.9A.9.9 0 0 0 9 7.1z"/></svg>'
   );
 const SHEET =
   "data:text/css," +
   encodeURIComponent(`
   #${BUTTON_ID} { display: flex !important; order: 1; gap: 4px; padding-inline: 6px !important; align-items: center;
     width: auto !important; min-width: max-content !important; }
-  #${BUTTON_ID} > .urlbar-icon { list-style-image: url("${ICON}"); }
+  #${BUTTON_ID} > .urlbar-icon { list-style-image: url("${icon("#E5E5E8")}"); width: 16px; height: 16px; }
   #${BUTTON_ID} > label { margin: 0; font-size: 10px; font-weight: 700; letter-spacing: .08em; }
   #${BUTTON_ID}[torstate="off"] > label { display: none; }
+  #${BUTTON_ID}[torstate="off"] > .urlbar-icon { list-style-image: url("${icon("#85858B")}"); }
   #${BUTTON_ID}[torstate="connecting"] > .urlbar-icon,
-  #${BUTTON_ID}[torstate="idle"] > .urlbar-icon { opacity: .55; }
+  #${BUTTON_ID}[torstate="idle"] > .urlbar-icon { list-style-image: url("${icon("#B5B5BA")}"); }
   #${BUTTON_ID}[torstate="connected"] { background: #E5E5E8 !important; color: #000 !important; }
-  #${BUTTON_ID}[torstate="connected"] > .urlbar-icon { fill: #000 !important; }
+  #${BUTTON_ID}[torstate="connected"] > .urlbar-icon { list-style-image: url("${icon("#000000")}"); }
   #${BUTTON_ID}[torstate="failed"] { outline: 1px dashed currentColor; outline-offset: -2px; }
   /* Every Tor-mode window: a light bar across the top, so it can't pass for a normal window. */
   :root[veilryn-tormode] #navigator-toolbox { border-top: 2px solid #E5E5E8 !important; }
@@ -474,13 +480,9 @@ Object.assign(VeilrynTorMode, {
     button.setAttribute("tooltiptext", tip);
     button.setAttribute("aria-label", tip);
     button.querySelector("label").setAttribute("value", label);
-    // The circuit button exists only in Tor-mode windows, shown only while connected.
-    const circuitButton = doc.getElementById(CIRCUIT_BUTTON_ID);
-    if (circuitButton) {
-      circuitButton.hidden = state !== "connected";
-      if (circuitButton.hidden) {
-        doc.getElementById(CIRCUIT_PANEL_ID)?.hidePopup();
-      }
+    // Tor mode, connected: the panel is anchored to this button; close it if the connection goes.
+    if (state !== "connected") {
+      doc.getElementById(CIRCUIT_PANEL_ID)?.hidePopup();
     }
   },
 
@@ -494,12 +496,7 @@ Object.assign(VeilrynTorMode, {
     if (state === "idle" && this._started && lazy.TorConnect.canBeginNormalBootstrap) {
       lazy.TorConnect.beginBootstrapping();
     } else if (state === "connected") {
-      const close = prompt.confirmEx(win, "Close Tor mode",
-        "Close every Tor-mode window? Tor-mode browsing data is not kept.",
-        prompt.STD_YES_NO_BUTTONS, null, null, null, null, {}) === 0;
-      if (close) {
-        Services.startup.quit(Ci.nsIAppStartup.eAttemptQuit);
-      }
+      this._toggleCircuitPanel(win);
     } else if (state === "failed") {
       const flags = prompt.BUTTON_POS_0 * prompt.BUTTON_TITLE_IS_STRING +
         prompt.BUTTON_POS_1 * prompt.BUTTON_TITLE_IS_STRING + prompt.BUTTON_POS_2 * prompt.BUTTON_TITLE_CANCEL;
@@ -552,32 +549,38 @@ Object.assign(VeilrynTorMode, {
 // tor's consensus (ns/id) and the country from tor's GeoIP file
 // (ip-to-country). Anything tor didn't report is shown as unavailable.
 
-const CIRCUIT_BUTTON_ID = "veilryn-tor-circuit-button";
 const CIRCUIT_PANEL_ID = "veilryn-tor-circuit-panel";
-const CIRCUIT_ICON =
-  "data:image/svg+xml," +
-  encodeURIComponent(
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="context-fill" stroke-width="1.3">' +
-      '<circle cx="2.8" cy="12.5" r="1.8"/><circle cx="8" cy="3.5" r="1.8"/><circle cx="13.2" cy="12.5" r="1.8"/>' +
-      '<path d="M3.8 10.9 7 5.1M9 5.1l3.2 5.8"/></svg>'
-  );
 const CIRCUIT_SHEET =
   "data:text/css," +
   encodeURIComponent(`
-  #${CIRCUIT_BUTTON_ID} { order: 1; }
-  #${CIRCUIT_BUTTON_ID} > .urlbar-icon { list-style-image: url("${CIRCUIT_ICON}"); }
-  #${CIRCUIT_BUTTON_ID}[hidden] { display: none !important; }
   panel#${CIRCUIT_PANEL_ID} { --panel-background: transparent; --panel-border-color: transparent;
     --panel-shadow: none; --panel-padding: 0; }
-  #${CIRCUIT_PANEL_ID} .vt-relay { display: grid; grid-template-columns: 18px 1fr; gap: 2px 10px; padding: 9px 0; }
-  #${CIRCUIT_PANEL_ID} .vt-relay + .vt-relay { border-top: 1px solid #26262A; }
-  #${CIRCUIT_PANEL_ID} .vt-step { grid-row: span 5; width: 18px; height: 18px; display: flex; align-items: center;
-    justify-content: center; border: 1px solid #57575D; font-size: 10px; color: #E5E5E8; }
-  #${CIRCUIT_PANEL_ID} .vt-relay:last-child .vt-step { background: #FFF; color: #000; border-color: #FFF; }
-  #${CIRCUIT_PANEL_ID} .vt-name { font-size: 12px; color: #E5E5E8; }
-  #${CIRCUIT_PANEL_ID} .vt-line { font-size: 11px; color: #B5B5BA; overflow-wrap: anywhere; -moz-user-select: text; }
-  #${CIRCUIT_PANEL_ID} .vt-line b { color: #85858B; font-weight: 400; margin-inline-end: 6px; }
-  #${CIRCUIT_PANEL_ID} .vt-site { font-size: 14px; color: #FFF; overflow-wrap: anywhere; }
+  /* The rail: you, guard, middle, exit, site. One 1px line; diamonds centred on it (x = 7.5px) and on
+     each title line (7px padding + half of the 16px line); a pulse of constant speed runs down it. */
+  #${CIRCUIT_PANEL_ID} .vt-rail { position: relative; isolation: isolate; padding-inline-start: 26px; margin: 4px 0 12px; }
+  #${CIRCUIT_PANEL_ID} .vt-rail::before, #${CIRCUIT_PANEL_ID} .vt-rail::after { content: ""; position: absolute;
+    left: 7px; top: 15px; bottom: 10px; width: 1px; z-index: 0; }
+  #${CIRCUIT_PANEL_ID} .vt-rail::before { background: #414146; }
+  #${CIRCUIT_PANEL_ID} .vt-rail::after {
+    background: linear-gradient(180deg, transparent 0 33.33%, #FFF 44%, #FFF 50%, transparent 61% 100%) 0 0 / 100% 300% no-repeat;
+    animation: vt-pulse 2.4s linear infinite; }
+  @keyframes vt-pulse { from { background-position: 0 100%; } to { background-position: 0 0%; } }
+  @media (prefers-reduced-motion: reduce) { #${CIRCUIT_PANEL_ID} .vt-rail::after { animation: none; } }
+  #${CIRCUIT_PANEL_ID} .vt-node { position: relative; padding: 7px 0 9px; }
+  #${CIRCUIT_PANEL_ID} .vt-node + .vt-node { border-top: 1px solid #1D1D20; }
+  #${CIRCUIT_PANEL_ID} .vt-node::before { content: ""; position: absolute; z-index: 1; left: -22px; top: 11.5px; width: 7px; height: 7px;
+    box-sizing: border-box; background: #0B0B0D; border: 1px solid #85858B; transform: rotate(45deg); }
+  #${CIRCUIT_PANEL_ID} .vt-end::before { background: #FFF; border-color: #FFF; }
+  #${CIRCUIT_PANEL_ID} .vt-end { padding-bottom: 2px; }
+  #${CIRCUIT_PANEL_ID} .vt-name { display: block; font-size: 12px; line-height: 16px; letter-spacing: .06em; color: #E5E5E8; overflow-wrap: anywhere; }
+  #${CIRCUIT_PANEL_ID} .vt-end .vt-name { color: #FFF; }
+  #${CIRCUIT_PANEL_ID} .vt-line { display: block; margin: 1px 0; font-size: 11px; color: #B5B5BA; overflow-wrap: anywhere; -moz-user-select: text; }
+  #${CIRCUIT_PANEL_ID} .vt-line b { display: inline-block; width: 74px; color: #85858B; font-weight: 400; }
+  #${CIRCUIT_PANEL_ID} .vt-flag { display: inline-block; margin: 0 4px 2px 0; padding: 1px 5px; border: 1px solid #303034;
+    font-size: 9px; letter-spacing: .08em; text-transform: uppercase; color: #B5B5BA; }
+  #${CIRCUIT_PANEL_ID} .vt-actions { display: flex; gap: 8px; }
+  #${CIRCUIT_PANEL_ID} .vt-actions > * { flex: 1; }
+  #${CIRCUIT_PANEL_ID} .vt-close { width: 100%; margin-top: 8px; }
 `);
 
 const HTML_NS = "http://www.w3.org/1999/xhtml";
@@ -638,23 +641,6 @@ Object.assign(VeilrynTorMode, {
     const win = doc.defaultView;
     win.windowUtils.loadSheetUsingURIString(CIRCUIT_SHEET, win.windowUtils.AUTHOR_SHEET);
 
-    const button = doc.createXULElement("hbox");
-    button.id = CIRCUIT_BUTTON_ID;
-    button.className = "urlbar-page-action";
-    button.setAttribute("role", "button");
-    button.setAttribute("tooltiptext", "This site's Tor circuit");
-    button.setAttribute("aria-label", "This site's Tor circuit");
-    button.setAttribute("aria-haspopup", "dialog");
-    const image = doc.createXULElement("image");
-    image.className = "urlbar-icon";
-    button.append(image);
-    button.hidden = true;
-    const open = () => this._openCircuitPanel(win);
-    button.addEventListener("click", e => e.button === 0 && open());
-    button.addEventListener("keypress", e => (e.key === "Enter" || e.key === " ") && open());
-    // Immediately beside the Tor button.
-    doc.getElementById(BUTTON_ID).before(button);
-
     const panel = doc.createXULElement("panel");
     panel.id = CIRCUIT_PANEL_ID;
     panel.setAttribute("type", "arrow");
@@ -678,9 +664,15 @@ Object.assign(VeilrynTorMode, {
     this._addMenuItems(win);
   },
 
-  _openCircuitPanel(win) {
+  /** Clicking the Tor button (connected) opens or closes the circuit panel under it. */
+  _toggleCircuitPanel(win) {
     const doc = win.document;
-    doc.getElementById(CIRCUIT_PANEL_ID).openPopup(doc.getElementById(CIRCUIT_BUTTON_ID), "bottomright topright", 0, 0, false);
+    const panel = doc.getElementById(CIRCUIT_PANEL_ID);
+    if (panel.state === "open" || panel.state === "showing") {
+      panel.hidePopup();
+    } else {
+      panel.openPopup(doc.getElementById(BUTTON_ID), "bottomright topright", 0, 0, false);
+    }
   },
 
   _renderCircuit(win) {
@@ -704,50 +696,68 @@ Object.assign(VeilrynTorMode, {
       }
       return i === 0 ? "Guard" : i === n - 1 ? (domain.endsWith(".onion") ? "Relay" : "Exit") : "Middle";
     };
-    const relays = circuit.map((node, i) => h(doc, "div", { class: "vt-relay" },
-      h(doc, "span", { class: "vt-step vp-display", text: String(i + 1) }),
-      h(doc, "span", { class: "vt-name vp-display" },
-        `${roleOf(node, i, circuit.length)} · ${node.nickname ?? (node.bridgeType !== null ? "(bridge)" : "Nickname unavailable")}`),
-      h(doc, "span", { class: "vt-line" }, h(doc, "b", { text: "Fingerprint" }), formatFingerprint(node.fingerprint)),
-      h(doc, "span", { class: "vt-line" }, h(doc, "b", { text: "IP" }), node.ipAddrs?.length ? node.ipAddrs.join(", ") : "Unavailable"),
-      h(doc, "span", { class: "vt-line" }, h(doc, "b", { text: "Country" }), regionName(node.regionCode)),
-      h(doc, "span", { class: "vt-line" }, h(doc, "b", { text: "Flags" }), node.flags?.length ? node.flags.join(" ") : "Unavailable"),
+    const node = (label, ...lines) => h(doc, "div", { class: "vt-node" },
+      h(doc, "span", { class: "vt-name vp-display", text: label }), ...lines);
+    const line = (key, value) => h(doc, "span", { class: "vt-line" }, h(doc, "b", { text: key }), value);
+    const relays = circuit.map((n, i) => node(
+      `${roleOf(n, i, circuit.length)} · ${n.nickname ?? (n.bridgeType !== null ? "(bridge)" : "Nickname unavailable")}`,
+      line("Fingerprint", formatFingerprint(n.fingerprint)),
+      line("IP", n.ipAddrs?.length ? n.ipAddrs.join(", ") : "Unavailable"),
+      line("Country", regionName(n.regionCode)),
+      line("Flags", n.flags?.length
+        ? h(doc, "span", {}, ...n.flags.map(f => h(doc, "span", { class: "vt-flag", text: f })))
+        : "Unavailable"),
     ));
+    // Endpoints: you at the top, the site after the exit (or the onion service's rendezvous).
+    const you = node("You");
+    you.classList.add("vt-end");
+    const site = node(domain || uri?.spec || "This page");
+    site.classList.add("vt-end");
 
     const status = !isWeb ? "This page doesn't use the network."
       : !this._bootstrapped ? "Not connected to the Tor network: no circuit."
       : !circuit.length ? "No circuit recorded for this site yet. It appears once the site loads something over Tor."
       : `The circuit tor reported for this site's latest connection (${circuit.length} relays${circuits.length > 1 ? `; this site uses ${circuits.length} circuits together, showing the first` : ""}). Tor may close it later; reopen this panel to see the current one.`;
 
-    const newCircuit = h(doc, "button", {
-      class: "vp-btn vp-btn-inverse vp-display",
-      disabled: !(isWeb && this._bootstrapped) || null,
-      text: "New circuit for this site",
-    });
-    newCircuit.addEventListener("click", () => {
-      this.newCircuit(win);
+    const button = (text, onClick, { disabled = false, extra = "" } = {}) => {
+      const b = h(doc, "button", { class: `vp-btn vp-display ${extra}`.trim(), disabled: disabled || null, text });
+      b.addEventListener("click", onClick);
+      return b;
+    };
+    const newCircuit = button("New circuit", () => {
       panel.hidePopup();
-    });
-    const newIdentity = h(doc, "button", { class: "vp-btn vp-display", text: "New Identity" });
-    newIdentity.addEventListener("click", () => {
+      this.newCircuit(win);
+    }, { disabled: !(isWeb && this._bootstrapped) });
+    const newIdentity = button("New identity", () => {
       panel.hidePopup();
       this.newIdentity(win);
     });
+    const closeMode = button("Close Tor mode", () => {
+      panel.hidePopup();
+      const prompt = Services.prompt;
+      if (prompt.confirmEx(win, "Close Tor mode",
+        "Close every Tor-mode window? Tor-mode browsing data is not kept.",
+        prompt.STD_YES_NO_BUTTONS, null, null, null, null, {}) === 0) {
+        Services.startup.quit(Ci.nsIAppStartup.eAttemptQuit);
+      }
+    }, { extra: "vt-close" });
 
     const content = h(doc, "div", { class: "vp-root" },
       h(doc, "div", { class: "vp-column vp-frame" },
         h(doc, "div", { class: "vp-scroll" },
           h(doc, "section", { class: "vp-sec", "aria-label": "This site's Tor circuit" },
             h(doc, "span", { class: "vp-cap", text: "Tor circuit" }),
-            h(doc, "span", { class: "vt-site vp-display", text: domain || uri?.spec || "" }),
+            relays.length
+              ? h(doc, "div", { class: "vt-rail" }, you, ...relays, site)
+              : null,
             h(doc, "span", { class: "vp-note", text: status }),
           ),
-          relays.length ? h(doc, "section", { class: "vp-sec" }, ...relays) : null,
           h(doc, "section", { class: "vp-sec" },
-            newCircuit,
-            h(doc, "span", { class: "vp-note", text: "Changes the relays this site uses and reloads it. Other sites keep theirs. It does not clear cookies, site data or logins: if you're signed in, the site still knows it's you. For that, use New Identity." }),
+            h(doc, "span", { class: "vp-cap", text: "Reset" }),
+            h(doc, "div", { class: "vt-actions" }, newCircuit, newIdentity),
+            h(doc, "span", { class: "vp-note", text: "New circuit changes the relays this site uses and reloads it; other sites keep theirs, and cookies and logins stay. New identity closes every Tor window and tab, clears cookies, site data and sign-ins, and uses new circuits everywhere. Neither removes what sites already learned." }),
+            closeMode,
           ),
-          h(doc, "section", { class: "vp-sec" }, newIdentity),
         ),
       ),
     );

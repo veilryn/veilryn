@@ -487,8 +487,8 @@ connected only to tor's local ports (0 other connections); tor exits with the
 browser. Also done and verified in real windows: SAFECOOKIE control-port
 authentication (Veilryn addition; tor is proven to be ours), automatic SOCKS
 port, a request gate that cancels any request not going through tor's verified
-SOCKS port or made before bootstrap, circuit panel (real relays, nickname, flags,
-country; conflux noted), New Circuit for This Site (panel, site-information
+SOCKS port or made before bootstrap, circuit panel (opened by clicking the Tor button while connected; a rail from You through guard, middle and exit to the site; real relays, nickname, flags,
+country; conflux noted; New circuit, New identity and Close Tor mode inside it), New Circuit for This Site (panel, site-information
 panel, main menu; all three relays changed), and New Identity (Tor Browser's
 steps and order, with a confirmation: 2 windows/5 cookies before, 1 window/0
 cookies after, new relays, still connected). Opening Tor mode from a normal
