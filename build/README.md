@@ -100,7 +100,14 @@ No internet is needed to build once the toolchain is installed.
 
 `darkmode/` is a built-in add-on whose engine is Rust compiled to
 WebAssembly (code ported from Dark Reader, MIT; see
-`darkmode/LICENSE-darkreader`). It needs Rust's wasm target once:
+`darkmode/LICENSE-darkreader`). It works like Dark Reader's Dynamic mode:
+the content script reads every stylesheet, inline colour and shadow root,
+and the engine replaces each colour by role (background, text, border),
+including gradients, shadows, CSS variables and the colour patterns of
+Bootstrap, Tailwind and shadcn/ui; photos are never touched. Dark Reader's
+per-site fixes (`extension/dynamic-theme-fixes.config`) are parsed once by
+the background page. Text drawn directly on a large light photo keeps the
+page's own dark colour (a Veilryn addition). It needs Rust's wasm target once:
 
 ```powershell
 rustup target add wasm32-unknown-unknown
