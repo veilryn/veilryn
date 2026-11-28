@@ -68,6 +68,7 @@ git -C C:\mozilla-source\firefox-160.0.1 format-patch main..veilryn -o C:\Projec
 | `0007-Add-the-Network-privacy-group…` | Lists the Network privacy group (bounce tracking, WebRTC, referrer levels) in Settings > Veilryn |
 | `0009-Per-site-canvas-modes-under-resistFingerprinting…` | **Engine (C++) + front end, needs the full build.** Under `privacy.resistFingerprinting`, a site's entry in `privacy.fingerprintingProtection.granularOverrides` decides the three canvas-blocking rules (Veilryn writes these from the privacy panel's canvas card). The canvas prompt's main answer becomes *Allow with noise*; *Allow real data* and *Block* stay as secondary answers; private windows keep Firefox's two answers. `nsRFPService::IsRFPEnabledFor` + `CanvasPermissionPromptHelper.sys.mjs`. |
 | `0010-Updates-group-and-release-packaging` | Lists the Updates group in Settings > Veilryn, and adds `00-veilryn-privacy.js` and `distribution/policies.json` to the package manifest so release packages include them (Mozilla only packages `distribution/` in its own builds). Saved from the working tree (`git diff`); apply with `git apply`. |
+| `0011-Register-Veilryn-s-Tor-mode-in-the-build` | Registers Tor mode in the build: Tor Browser's tor launcher, its strings, TorSettings/TorConnect/Moat/BridgeDB/DomainFrontedRequests, `pt_config.json`, `moat_countries.json`, and Veilryn's `browser/components/veilryn-tor`. The files are copied in by `tor\build.ps1` (see `tor/README.md`). Also run `build\tor-bundle.ps1` once to fetch and verify the tor client. |
 
 ## Full compiled build
 

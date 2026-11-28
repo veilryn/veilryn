@@ -1,0 +1,91 @@
+From 6b2aff03d4b37a35fa03ce903d1611c8f4805cef Mon Sep 17 00:00:00 2001
+From: Veilryn <veilryn@users.noreply.github.com>
+Date: Sat, 28 Nov 2026 17:50:36 +0000
+Subject: [PATCH] Register Veilryn's Tor mode in the build
+
+Adds Tor Browser's tor launcher (toolkit/components/tor-launcher), its strings (toolkit/torbutton), TorSettings, TorConnect, Moat, BridgeDB and DomainFrontedRequests (toolkit/modules), pt_config.json and moat_countries.json (toolkit/content), and Veilryn's Tor-mode component (browser/components/veilryn-tor). The files themselves are copied in by tor/build.ps1 in the Veilryn repository.
+---
+ browser/components/moz.build | 2 ++
+ toolkit/components/moz.build | 2 ++
+ toolkit/content/jar.mn       | 4 ++++
+ toolkit/modules/moz.build    | 9 +++++++++
+ toolkit/moz.build            | 2 ++
+ 5 files changed, 19 insertions(+)
+
+diff --git a/browser/components/moz.build b/browser/components/moz.build
+index bcd4581bb8..483f4b41c1 100644
+--- a/browser/components/moz.build
++++ b/browser/components/moz.build
+@@ -81,6 +81,8 @@ DIRS += [
+     "urlbar",
+     # Veilryn: privacy panel (copied in by privacy/build.ps1 in the Veilryn repo).
+     "veilryn",
++    # Veilryn Tor mode (tor/build.ps1 in the Veilryn repo).
++    "veilryn-tor",
+     "webrtc",
+     "widgets",
+ ]
+diff --git a/toolkit/components/moz.build b/toolkit/components/moz.build
+index 397419b65b..3840bb184e 100644
+--- a/toolkit/components/moz.build
++++ b/toolkit/components/moz.build
+@@ -87,6 +87,8 @@ DIRS += [
+     "translations",
+     "thumbnails",
+     "timermanager",
++    # Veilryn Tor mode: Tor Browser's tor launcher (tor/build.ps1 in the Veilryn repo).
++    "tor-launcher",
+     "tooltiptext",
+     "typeaheadfind",
+     "utils",
+diff --git a/toolkit/content/jar.mn b/toolkit/content/jar.mn
+index b68ce16f73..1ea5a3b461 100644
+--- a/toolkit/content/jar.mn
++++ b/toolkit/content/jar.mn
+@@ -11,6 +11,10 @@ toolkit.jar:
+    content/global/aboutLogging/jwt.mjs (aboutLogging/jwt.mjs)
+    content/global/aboutLogging/profileSaveUploadLogic.mjs (aboutLogging/profileSaveUploadLogic.mjs)
+    content/global/aboutLogging/profileStorage.mjs (aboutLogging/profileStorage.mjs)
++#  Veilryn Tor mode: built-in bridges (replaced by the verified Tor Expert
++#  Bundle's copy at build time) and the Connection Assist region list.
++   content/global/pt_config.json               (pt_config.json)
++   content/global/moat_countries.json          (moat_countries_dev_build.json)
+    content/global/aboutLogging/uploadedProfilesManager.mjs (aboutLogging/uploadedProfilesManager.mjs)
+    content/global/aboutNetError.mjs
+    content/global/aboutNetError.html
+diff --git a/toolkit/modules/moz.build b/toolkit/modules/moz.build
+index d560cc59e3..a3526036de 100644
+--- a/toolkit/modules/moz.build
++++ b/toolkit/modules/moz.build
+@@ -227,6 +227,15 @@ MOZ_SRC_FILES += [
+     "RegionLocaleMap.sys.mjs",
+ ]
+ 
++# Veilryn Tor mode: Tor Browser modules (tor/build.ps1 in the Veilryn repo).
++MOZ_SRC_FILES += [
++    "BridgeDB.sys.mjs",
++    "DomainFrontedRequests.sys.mjs",
++    "Moat.sys.mjs",
++    "TorConnect.sys.mjs",
++    "TorSettings.sys.mjs",
++]
++
+ if CONFIG["MOZ_ASAN_REPORTER"]:
+     EXTRA_JS_MODULES += [
+         "AsanReporter.sys.mjs",
+diff --git a/toolkit/moz.build b/toolkit/moz.build
+index a7d7361df4..57560183d3 100644
+--- a/toolkit/moz.build
++++ b/toolkit/moz.build
+@@ -20,6 +20,8 @@ DIRS += [
+     "mozapps/preferences",
+     "profile",
+     "themes",
++    # Veilryn Tor mode: strings for Tor Browser's tor modules.
++    "torbutton",
+ ]
+ 
+ if CONFIG["OS_ARCH"] == "WINNT":
+-- 
+2.56.0.windows.3
+

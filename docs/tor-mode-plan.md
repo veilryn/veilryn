@@ -475,6 +475,20 @@ checked in Phase 1 (section 5).
 Still open: the feature's Veilryn name, and (recommended) asking the Tor
 Project about trademark use before a public release.
 
+*Phase 1 progress (2026-11-28)*: **done**: verified Tor Expert Bundle fetch
+(`build/tor-bundle.ps1`); Tor Browser's launcher modules ported unmodified
+(`tor/tree/`); Veilryn's Tor-mode component (`tor/veilryn/`) that applies,
+locks and verifies the network prefs and refuses to start (offline) if any is
+wrong; tor launched and owned with a random control password; automatic
+connect; address-bar button (not connected / connecting with % / connected /
+failed) and a marked window. **Tested in a real window**: check.torproject.org
+confirms Tor; over 100 s only `tor.exe` reached the internet and the browser
+connected only to tor's local ports (0 other connections); tor exits with the
+browser. **Not done yet**: opening Tor mode from a normal window (written,
+untested), circuit panel, New Circuit for This Site, New Identity, the Gecko
+proxy/DNS guards and Tor Browser's bypass patches, DNS packet capture, tor-crash
+and restart tests.
+
 **Phase 1, connect safely**: build-time verified tor bundle; Tor-mode
 instance and profile; startup component with locks and verification; Gecko
 guards; tor launch/ownership/auth; bootstrap and three-state Tor button;

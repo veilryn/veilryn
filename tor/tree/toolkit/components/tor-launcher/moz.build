@@ -1,0 +1,23 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+# Tor Browser's tor launcher (tor-browser 16.0, see tor/README.md).
+# Veilryn: TorStartupService is NOT registered for profile-after-change.
+# browser/components/veilryn-tor/VeilrynTorMode.sys.mjs starts these modules,
+# and only in the Tor-mode profile, after the Tor prefs are applied and checked.
+MOZ_SRC_FILES += [
+    "TorBootstrapRequest.sys.mjs",
+    "TorControlPort.sys.mjs",
+    "TorDomainIsolator.sys.mjs",
+    "TorLauncherUtil.sys.mjs",
+    "TorParsers.sys.mjs",
+    "TorProcess.sys.mjs",
+    "TorProcessAndroid.sys.mjs",
+    "TorProvider.sys.mjs",
+    "TorProviderBase.sys.mjs",
+    "TorProviderBuilder.sys.mjs",
+    "TorProviderMock.sys.mjs",
+    "TorProviderNone.sys.mjs",
+    "TorStartupService.sys.mjs",
+]

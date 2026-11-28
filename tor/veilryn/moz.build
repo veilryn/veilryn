@@ -1,0 +1,14 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+# Veilryn's Tor mode. tor/build.ps1 copies this folder into the Firefox tree
+# as browser/components/veilryn-tor (see docs/tor-mode-plan.md).
+
+EXTRA_JS_MODULES += [
+    "VeilrynTorMode.sys.mjs",
+]
+
+XPCOM_MANIFESTS += [
+    "components.conf",
+]
