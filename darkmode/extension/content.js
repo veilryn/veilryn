@@ -183,6 +183,9 @@ function processSheet(sheet, root) {
   rec.key = ruleKey(sheet);
   let rules;
   try {
+    // Only what the page itself may read: our overrides land in the page's DOM,
+    // so a cross-origin sheet the page can't read must not show up in them.
+    void sheet.wrappedJSObject.cssRules;
     rules = sheet.cssRules;
   } catch {
     unreadable++;
@@ -269,12 +272,14 @@ function inlineRequest(el) {
     if (decls.length) lines.push(`R\t[${INLINE}="${ensureId()}"]\ti${hasMask(style) ? "m" : ""}`, ...decls, "}");
   }
   const attrs = [];
-  for (const [attr, prop] of Object.entries(ATTRIBUTES)) {
-    const v = el.getAttribute(attr);
-    if (v) attrs.push(`D\t${prop}\t${clean(v)}\t0`);
-  }
-  if (el.localName === "font" && el.getAttribute("color")) attrs.push(`D\tcolor\t${clean(el.getAttribute("color"))}\t0`);
-  if (el.localName === "body" && el.getAttribute("text")) attrs.push(`D\tcolor\t${clean(el.getAttribute("text"))}\t0`);
+  // Attribute values are raw page text, not parsed CSS: only a single valid colour
+  // may reach the stylesheet (anything else could break out of the rule).
+  const colourAttr = (prop, v) => {
+    if (v && CSS.supports("color", v) && !/[{};<>\\]/.test(v)) attrs.push(`D\t${prop}\t${clean(v)}\t0`);
+  };
+  for (const [attr, prop] of Object.entries(ATTRIBUTES)) colourAttr(prop, el.getAttribute(attr));
+  if (el.localName === "font") colourAttr("color", el.getAttribute("color"));
+  if (el.localName === "body") colourAttr("color", el.getAttribute("text"));
   // Presentation attributes rank below every stylesheet rule: zero specificity keeps it so.
   if (attrs.length) lines.push(`R\t:where([${INLINE}="${ensureId()}"])\t`, ...attrs, "}");
   return lines;

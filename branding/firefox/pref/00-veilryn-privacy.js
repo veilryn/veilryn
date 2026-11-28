@@ -87,6 +87,10 @@ pref("browser.newtabpage.activity-stream.telemetry", false);
 pref("browser.urlbar.quicksuggest.enabled", false);
 pref("browser.urlbar.suggest.quicksuggest.sponsored", false);
 pref("browser.urlbar.suggest.quicksuggest.nonsponsored", false);
+// On a search results page, show the page's real address, not the search words.
+// Firefox treats persisted search words like typed text and hides every
+// address-bar button with them (Veilryn's privacy panel, the Tor button).
+pref("browser.urlbar.showSearchTerms.enabled", false);
 pref("extensions.getAddons.showPane", false);
 pref("extensions.htmlaboutaddons.recommendations.enabled", false);
 

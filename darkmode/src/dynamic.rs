@@ -504,6 +504,10 @@ const KEEP: &[&str] = &[
 /// Overrides for one declaration (zero, one, or for variables several).
 pub fn declaration(p: &Painter, prop: &str, value: &str, has_mask: bool) -> Vec<(String, String)> {
     let v = value.trim();
+    // Never let a value close the rule or open another (values can come from raw page text).
+    if v.contains(['{', '}', ';', '<', '\\']) || !prop.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_') {
+        return vec![];
+    }
     if let Some(name) = prop.strip_prefix("--").map(|_| prop) {
         return variable(p, name, v);
     }
@@ -837,6 +841,15 @@ mod tests {
         );
         // k: the page's own colour, unchanged (text over a light photo).
         assert_eq!(stylesheet("100 100 0 0\nR\t.t\tik\nD\tcolor\trgb(29, 29, 31)\t0\n}"), ".t {\n  color: rgb(29, 29, 31) !important;\n}");
+    }
+
+    #[test]
+    fn values_cannot_break_out_of_their_rule() {
+        let p = p();
+        assert!(declaration(&p, "color", "red} body { background: url(//x)", false).is_empty());
+        assert!(declaration(&p, "color", "red; background: red", false).is_empty());
+        assert!(declaration(&p, "co}lor", "red", false).is_empty());
+        assert_eq!(declaration(&p, "color", "red", false).len(), 1);
     }
 
     #[test]
