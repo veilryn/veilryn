@@ -100,6 +100,8 @@ export const TOR_MODE_PREFS = [
   ["browser.urlbar.speculativeConnect.enabled", false, true],
   ["browser.places.speculativeConnect.enabled", false, true],
   ["network.prefetch-next", false, true],
+  ["network.predictor.enabled", false, true],
+  ["network.predictor.enable-prefetch", false, true],
   ["browser.send_pings", false, true],
   ["network.captive-portal-service.enabled", false, true],
   ["network.connectivity-service.enabled", false, true],
@@ -194,7 +196,9 @@ export const VeilrynTorMode = {
         }
         setDefault(branch, name, value);
         // A user value (e.g. left over in prefs.js) must not override Tor mode.
-        if (locked && Services.prefs.prefHasUserValue(name)) {
+        // (The unlocked SOCKS port is included: a stale value from an earlier run
+        // must not stand in for the port tor is verified to listen on.)
+        if ((locked || name === "network.proxy.socks_port") && Services.prefs.prefHasUserValue(name)) {
           Services.prefs.clearUserPref(name);
         }
         if (locked) {
@@ -838,14 +842,15 @@ Object.assign(VeilrynTorMode, {
     try {
       this._stopAllPages();
       await this._clearSessionState(win);
+      // TorDomainIsolator drops every per-site nonce and sends SIGNAL NEWNYM.
+      // Before the fresh window exists, so nothing new can load on an old circuit.
+      Services.obs.notifyObservers({}, "new-identity-requested");
       const fresh = await this._openFreshWindow(win);
       for (const w of Services.wm.getEnumerator("navigator:browser")) {
         if (w !== fresh) {
           w.close();
         }
       }
-      // TorDomainIsolator drops every per-site nonce and sends SIGNAL NEWNYM.
-      Services.obs.notifyObservers({}, "new-identity-requested");
       return fresh;
     } finally {
       this._newIdentityRunning = false;
