@@ -491,10 +491,16 @@ SOCKS port or made before bootstrap, circuit panel (real relays, nickname, flags
 country; conflux noted), New Circuit for This Site (panel, site-information
 panel, main menu; all three relays changed), and New Identity (Tor Browser's
 steps and order, with a confirmation: 2 windows/5 cookies before, 1 window/0
-cookies after, new relays, still connected). **Not done yet**: opening Tor mode
-from a normal window (written, untested), Tor Browser's engine-level bypass
-patches, DNS packet capture (needs admin), tor-crash and restart tests, a test
-that requests are blocked before bootstrap.
+cookies after, new relays, still connected). Opening Tor mode from a normal
+window is tested: it starts a separate instance (`--new-instance`, found
+necessary so a running Veilryn doesn't take the request over and open the
+window in the normal profile) with tor, and the normal window stays alone. If
+`tor.exe` is killed while connected, the page fails ("Problem loading page"),
+the browser makes 0 non-loopback connections for 40 s, and tor is not restarted
+silently (the Tor button's Retry restarts it). The leak tests start at launch,
+so they also cover the time before bootstrap, but there's no dedicated
+before-bootstrap test. **Not done yet**: Tor Browser's engine-level bypass
+patches, DNS packet capture (needs admin), a test of the Retry/restart path.
 
 **Phase 1, connect safely**: build-time verified tor bundle; Tor-mode
 instance and profile; startup component with locks and verification; Gecko

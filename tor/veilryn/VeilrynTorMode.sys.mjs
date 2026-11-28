@@ -540,7 +540,9 @@ Object.assign(VeilrynTorMode, {
     const exe = Services.dirsvc.get("XREExeF", Ci.nsIFile);
     const process = Cc["@mozilla.org/process/util;1"].createInstance(Ci.nsIProcess);
     process.init(exe);
-    process.runwAsync(["-profile", dir.path], 2);
+    // --new-instance: without it, a running Veilryn would take the request over
+    // remoting and open the window in the normal profile instead.
+    process.runwAsync(["-profile", dir.path, "--new-instance"], 3);
   },
 });
 
