@@ -39,9 +39,11 @@ ChromeUtils.defineESModuleGetters(lazy, {
 export const PREF_TOR_PROFILE = "veilryn.tormode.profile";
 export const PREF_FAILURE = "veilryn.tormode.failure";
 
-// Not Tor Browser's 9150/9151 (or a system tor's 9050/9051), so Veilryn's
-// Tor mode and Tor Browser can run at the same time.
-export const SOCKS_PORT = 9160;
+// Control port: not Tor Browser's 9151 (or a system tor's 9051), so both can
+// run at once. A program squatting on it can't pose as tor: the connection
+// uses SAFECOOKIE, which makes tor prove it read the cookie in this profile.
+// SOCKS port: chosen by tor ("auto"); TorProvider reads it back over the
+// authenticated control port and only then points the browser at it.
 export const CONTROL_PORT = 9161;
 
 /**
@@ -54,7 +56,10 @@ export const TOR_MODE_PREFS = [
   // --- Everything through tor's SOCKS port; never direct ---
   ["network.proxy.type", 1, true],
   ["network.proxy.socks", "127.0.0.1", true],
-  ["network.proxy.socks_port", SOCKS_PORT, true], // Veilryn port
+  // 0 = let tor choose; TorProvider sets the real port after asking tor over
+  // the authenticated control port. Not locked for that reason; the request
+  // gate (below) only lets traffic through to that verified port.
+  ["network.proxy.socks_port", 0, false],
   ["network.proxy.socks_version", 5, true],
   ["network.proxy.socks_remote_dns", true, true],
   ["network.proxy.socks5_remote_dns", true, true],
@@ -261,12 +266,48 @@ export const VeilrynTorMode = {
 
   /** Step 3: Tor Browser's startup sequence (TorStartupService #init). */
   _startTor() {
+    // The gate goes up before tor starts, so nothing slips through meanwhile.
+    Services.obs.addObserver(this, "http-on-modify-request");
+    Services.obs.addObserver(this, "torconnect:stage-change");
     lazy.TorSettings.init();
     lazy.TorProviderBuilder.init();
     lazy.TorConnect.init();
     lazy.TorDomainIsolator.init();
     Services.obs.addObserver(this, "quit-application-granted");
     this._started = true;
+    this._bootstrapped = lazy.TorConnect.stage.name === "Bootstrapped";
+  },
+
+  /** Cached TorConnect stage: true only while tor reports Bootstrapped. */
+  _bootstrapped: false,
+
+  /**
+   * The request gate. Every HTTP(S) and WebSocket request reaches this after
+   * Firefox has chosen its proxy (OnProxyAvailable runs before
+   * http-on-modify-request). A request is cancelled unless tor reports it is
+   * connected AND the request goes to tor's SOCKS listener: 127.0.0.1 on the
+   * port TorProvider read from tor over the SAFECOOKIE-authenticated control
+   * port. Belt and braces with the locked proxy prefs.
+   *
+   * @param {nsIHttpChannel} channel
+   * @returns {boolean} true when the request may go out
+   */
+  _allowed(channel) {
+    if (!this._bootstrapped) {
+      return false;
+    }
+    const port = Services.prefs.getIntPref("network.proxy.socks_port", 0);
+    let proxy = null;
+    try {
+      proxy = channel.QueryInterface(Ci.nsIProxiedChannel).proxyInfo;
+    } catch (e) {}
+    return (
+      !!proxy &&
+      proxy.type === "socks" &&
+      proxy.host === "127.0.0.1" &&
+      port > 0 &&
+      proxy.port === port
+    );
   },
 
   _stopTor() {
@@ -279,8 +320,27 @@ export const VeilrynTorMode = {
   },
 
   observe(subject, topic) {
-    if (topic === "quit-application-granted" && this._started) {
-      this._stopTor();
+    switch (topic) {
+      case "http-on-modify-request": {
+        let channel;
+        try {
+          channel = subject.QueryInterface(Ci.nsIHttpChannel);
+        } catch (e) {
+          return;
+        }
+        if (!this._allowed(channel)) {
+          channel.cancel(Cr.NS_ERROR_PROXY_CONNECTION_REFUSED);
+        }
+        break;
+      }
+      case "torconnect:stage-change":
+        this._bootstrapped = lazy.TorConnect.stage.name === "Bootstrapped";
+        break;
+      case "quit-application-granted":
+        if (this._started) {
+          this._stopTor();
+        }
+        break;
     }
   },
 };
@@ -341,7 +401,7 @@ function torState() {
       return { state: "idle", label: "TOR", tip: "Not connected to the Tor network yet; pages will not load. Click to connect." };
     case "Loading":
     case "Bootstrapping":
-      return { state: "connecting", label: `TOR ${progress}%`, tip: `Connecting to the Tor network (${progress}%). Nothing is sent until this finishes.` };
+      return { state: "connecting", label: `TOR ${progress}%`, tip: `Connecting to the Tor network (${progress}%). Web requests are blocked until this finishes.` };
     default: {
       const why = stage.error ? `\n${stage.error.message}` : "";
       return { state: "failed", label: "TOR !", tip: `Not connected to the Tor network (${stage.name}). Pages will not load; nothing falls back to a direct connection.${why}\nClick to retry or close Tor mode.` };
@@ -388,6 +448,9 @@ Object.assign(VeilrynTorMode, {
       }
     });
     doc.getElementById("page-action-buttons").append(button);
+    if (this.isTorProfile) {
+      this._prepareCircuitUI(doc);
+    }
     this._update(doc);
   },
 
@@ -407,6 +470,14 @@ Object.assign(VeilrynTorMode, {
     button.setAttribute("tooltiptext", tip);
     button.setAttribute("aria-label", tip);
     button.querySelector("label").setAttribute("value", label);
+    // The circuit button exists only in Tor-mode windows, shown only while connected.
+    const circuitButton = doc.getElementById(CIRCUIT_BUTTON_ID);
+    if (circuitButton) {
+      circuitButton.hidden = state !== "connected";
+      if (circuitButton.hidden) {
+        doc.getElementById(CIRCUIT_PANEL_ID)?.hidePopup();
+      }
+    }
   },
 
   _onClick(win) {
@@ -466,6 +537,432 @@ Object.assign(VeilrynTorMode, {
     const process = Cc["@mozilla.org/process/util;1"].createInstance(Ci.nsIProcess);
     process.init(exe);
     process.runwAsync(["-profile", dir.path], 2);
+  },
+});
+
+// --- Circuit panel and New Circuit for This Site -------------------------------------
+// Real data only: the relays TorDomainIsolator recorded from tor's CIRC/STREAM
+// events for this tab's first party, with addresses, nickname and flags from
+// tor's consensus (ns/id) and the country from tor's GeoIP file
+// (ip-to-country). Anything tor didn't report is shown as unavailable.
+
+const CIRCUIT_BUTTON_ID = "veilryn-tor-circuit-button";
+const CIRCUIT_PANEL_ID = "veilryn-tor-circuit-panel";
+const CIRCUIT_ICON =
+  "data:image/svg+xml," +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="context-fill" stroke-width="1.3">' +
+      '<circle cx="2.8" cy="12.5" r="1.8"/><circle cx="8" cy="3.5" r="1.8"/><circle cx="13.2" cy="12.5" r="1.8"/>' +
+      '<path d="M3.8 10.9 7 5.1M9 5.1l3.2 5.8"/></svg>'
+  );
+const CIRCUIT_SHEET =
+  "data:text/css," +
+  encodeURIComponent(`
+  #${CIRCUIT_BUTTON_ID} { order: 1; }
+  #${CIRCUIT_BUTTON_ID} > .urlbar-icon { list-style-image: url("${CIRCUIT_ICON}"); }
+  #${CIRCUIT_BUTTON_ID}[hidden] { display: none !important; }
+  panel#${CIRCUIT_PANEL_ID} { --panel-background: transparent; --panel-border-color: transparent;
+    --panel-shadow: none; --panel-padding: 0; }
+  #${CIRCUIT_PANEL_ID} .vt-relay { display: grid; grid-template-columns: 18px 1fr; gap: 2px 10px; padding: 9px 0; }
+  #${CIRCUIT_PANEL_ID} .vt-relay + .vt-relay { border-top: 1px solid #26262A; }
+  #${CIRCUIT_PANEL_ID} .vt-step { grid-row: span 5; width: 18px; height: 18px; display: flex; align-items: center;
+    justify-content: center; border: 1px solid #57575D; font-size: 10px; color: #E5E5E8; }
+  #${CIRCUIT_PANEL_ID} .vt-relay:last-child .vt-step { background: #FFF; color: #000; border-color: #FFF; }
+  #${CIRCUIT_PANEL_ID} .vt-name { font-size: 12px; color: #E5E5E8; }
+  #${CIRCUIT_PANEL_ID} .vt-line { font-size: 11px; color: #B5B5BA; overflow-wrap: anywhere; -moz-user-select: text; }
+  #${CIRCUIT_PANEL_ID} .vt-line b { color: #85858B; font-weight: 400; margin-inline-end: 6px; }
+  #${CIRCUIT_PANEL_ID} .vt-site { font-size: 14px; color: #FFF; overflow-wrap: anywhere; }
+`);
+
+const HTML_NS = "http://www.w3.org/1999/xhtml";
+function h(doc, tag, attrs = {}, ...children) {
+  const el = doc.createElementNS(HTML_NS, tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "text") {
+      el.textContent = v;
+    } else if (v !== null && v !== undefined && v !== false) {
+      el.setAttribute(k, v);
+    }
+  }
+  el.append(...children.filter(Boolean));
+  return el;
+}
+
+/**
+ * The first-party domain a tab's requests are isolated under. A copy of Tor
+ * Browser's getDomainForBrowser (TorDomainIsolator.sys.mjs, not exported):
+ * the principal's firstPartyDomain, or the real site for error pages.
+ */
+function firstPartyFor(browser) {
+  let fpd = browser.contentPrincipal.originAttributes.firstPartyDomain;
+  const { documentURI, currentURI } = browser;
+  if (
+    documentURI?.schemeIs("about") &&
+    ["about:neterror", "about:certerror", "about:httpsonlyerror"].some(x => documentURI.spec.startsWith(x)) &&
+    currentURI && (currentURI.schemeIs("http") || currentURI.schemeIs("https"))
+  ) {
+    try {
+      fpd = Services.eTLD.getBaseDomainFromHost(currentURI.host);
+    } catch (e) {
+      fpd = currentURI.host;
+    }
+  }
+  return fpd;
+}
+
+function formatFingerprint(fp) {
+  return fp ? fp.toUpperCase().match(/.{1,4}/g).join(" ") : "Unavailable";
+}
+
+let regionNames = null;
+function regionName(code) {
+  if (!code) {
+    return "Unavailable";
+  }
+  try {
+    regionNames ??= new Intl.DisplayNames(["en"], { type: "region" });
+    return `${regionNames.of(code)} (${code})`;
+  } catch (e) {
+    return code;
+  }
+}
+
+Object.assign(VeilrynTorMode, {
+  _prepareCircuitUI(doc) {
+    const win = doc.defaultView;
+    win.windowUtils.loadSheetUsingURIString(CIRCUIT_SHEET, win.windowUtils.AUTHOR_SHEET);
+
+    const button = doc.createXULElement("hbox");
+    button.id = CIRCUIT_BUTTON_ID;
+    button.className = "urlbar-page-action";
+    button.setAttribute("role", "button");
+    button.setAttribute("tooltiptext", "This site's Tor circuit");
+    button.setAttribute("aria-label", "This site's Tor circuit");
+    button.setAttribute("aria-haspopup", "dialog");
+    const image = doc.createXULElement("image");
+    image.className = "urlbar-icon";
+    button.append(image);
+    button.hidden = true;
+    const open = () => this._openCircuitPanel(win);
+    button.addEventListener("click", e => e.button === 0 && open());
+    button.addEventListener("keypress", e => (e.key === "Enter" || e.key === " ") && open());
+    // Immediately beside the Tor button.
+    doc.getElementById(BUTTON_ID).before(button);
+
+    const panel = doc.createXULElement("panel");
+    panel.id = CIRCUIT_PANEL_ID;
+    panel.setAttribute("type", "arrow");
+    panel.setAttribute("role", "dialog");
+    panel.setAttribute("aria-label", "This site's Tor circuit");
+    panel.setAttribute("noautofocus", "true");
+    panel.addEventListener("popupshowing", () => this._renderCircuit(win));
+    doc.getElementById("mainPopupSet").append(panel);
+
+    // Keep an open panel current: new circuits, tab switches, navigation.
+    const refresh = () => panel.state === "open" && this._renderCircuit(win);
+    win.gBrowser.tabContainer.addEventListener("TabSelect", refresh);
+    win.gBrowser.addProgressListener({
+      onLocationChange: refresh,
+      QueryInterface: ChromeUtils.generateQI(["nsIWebProgressListener", "nsISupportsWeakReference"]),
+    });
+    const observer = { observe: refresh };
+    Services.obs.addObserver(observer, "TorCircuitChange");
+    win.addEventListener("unload", () => Services.obs.removeObserver(observer, "TorCircuitChange"), { once: true });
+
+    this._addMenuItems(win);
+  },
+
+  _openCircuitPanel(win) {
+    const doc = win.document;
+    doc.getElementById(CIRCUIT_PANEL_ID).openPopup(doc.getElementById(CIRCUIT_BUTTON_ID), "bottomright topright", 0, 0, false);
+  },
+
+  _renderCircuit(win) {
+    const doc = win.document;
+    const panel = doc.getElementById(CIRCUIT_PANEL_ID);
+    const browser = win.gBrowser.selectedBrowser;
+    const uri = browser.currentURI;
+    const isWeb = uri && (uri.schemeIs("http") || uri.schemeIs("https"));
+    const domain = isWeb ? firstPartyFor(browser) : "";
+    let circuits = [];
+    if (domain && this._bootstrapped) {
+      circuits = lazy.TorDomainIsolator.getCircuits(
+        browser, domain, browser.contentPrincipal.originAttributes.userContextId
+      );
+    }
+    const circuit = circuits[0] ?? [];
+
+    const roleOf = (node, i, n) => {
+      if (node.bridgeType !== null && i === 0) {
+        return node.bridgeType ? `Bridge (${node.bridgeType === "meek_lite" ? "meek" : node.bridgeType})` : "Bridge";
+      }
+      return i === 0 ? "Guard" : i === n - 1 ? (domain.endsWith(".onion") ? "Relay" : "Exit") : "Middle";
+    };
+    const relays = circuit.map((node, i) => h(doc, "div", { class: "vt-relay" },
+      h(doc, "span", { class: "vt-step vp-display", text: String(i + 1) }),
+      h(doc, "span", { class: "vt-name vp-display" },
+        `${roleOf(node, i, circuit.length)} · ${node.nickname ?? (node.bridgeType !== null ? "(bridge)" : "Nickname unavailable")}`),
+      h(doc, "span", { class: "vt-line" }, h(doc, "b", { text: "Fingerprint" }), formatFingerprint(node.fingerprint)),
+      h(doc, "span", { class: "vt-line" }, h(doc, "b", { text: "IP" }), node.ipAddrs?.length ? node.ipAddrs.join(", ") : "Unavailable"),
+      h(doc, "span", { class: "vt-line" }, h(doc, "b", { text: "Country" }), regionName(node.regionCode)),
+      h(doc, "span", { class: "vt-line" }, h(doc, "b", { text: "Flags" }), node.flags?.length ? node.flags.join(" ") : "Unavailable"),
+    ));
+
+    const status = !isWeb ? "This page doesn't use the network."
+      : !this._bootstrapped ? "Not connected to the Tor network: no circuit."
+      : !circuit.length ? "No circuit recorded for this site yet. It appears once the site loads something over Tor."
+      : `The circuit tor reported for this site's latest connection (${circuit.length} relays${circuits.length > 1 ? `; this site uses ${circuits.length} circuits together, showing the first` : ""}). Tor may close it later; reopen this panel to see the current one.`;
+
+    const newCircuit = h(doc, "button", {
+      class: "vp-btn vp-btn-inverse vp-display",
+      disabled: !(isWeb && this._bootstrapped) || null,
+      text: "New circuit for this site",
+    });
+    newCircuit.addEventListener("click", () => {
+      this.newCircuit(win);
+      panel.hidePopup();
+    });
+    const newIdentity = h(doc, "button", { class: "vp-btn vp-display", text: "New Identity" });
+    newIdentity.addEventListener("click", () => {
+      panel.hidePopup();
+      this.newIdentity(win);
+    });
+
+    const content = h(doc, "div", { class: "vp-root" },
+      h(doc, "div", { class: "vp-column vp-frame" },
+        h(doc, "div", { class: "vp-scroll" },
+          h(doc, "section", { class: "vp-sec", "aria-label": "This site's Tor circuit" },
+            h(doc, "span", { class: "vp-cap", text: "Tor circuit" }),
+            h(doc, "span", { class: "vt-site vp-display", text: domain || uri?.spec || "" }),
+            h(doc, "span", { class: "vp-note", text: status }),
+          ),
+          relays.length ? h(doc, "section", { class: "vp-sec" }, ...relays) : null,
+          h(doc, "section", { class: "vp-sec" },
+            newCircuit,
+            h(doc, "span", { class: "vp-note", text: "Changes the relays this site uses and reloads it. Other sites keep theirs. It does not clear cookies, site data or logins: if you're signed in, the site still knows it's you. For that, use New Identity." }),
+          ),
+          h(doc, "section", { class: "vp-sec" }, newIdentity),
+        ),
+      ),
+    );
+    panel.replaceChildren(content);
+  },
+
+  /** New Circuit for This Site: Tor Browser's mechanism (a new isolation nonce, then reload). */
+  newCircuit(win) {
+    const browser = win.gBrowser.selectedBrowser;
+    const uri = browser.currentURI;
+    if (!this._bootstrapped || !uri || !(uri.schemeIs("http") || uri.schemeIs("https"))) {
+      return;
+    }
+    lazy.TorDomainIsolator.newCircuitForBrowser(browser);
+  },
+
+  /** Main menu and site-information entries (both built lazily by Firefox). */
+  _addMenuItems(win) {
+    const doc = win.document;
+    const makeItem = (id, label, command) => {
+      const item = doc.createXULElement("toolbarbutton");
+      item.id = id;
+      item.className = "subviewbutton";
+      item.setAttribute("label", label);
+      item.addEventListener("command", () => command());
+      return item;
+    };
+    win.PanelUI?.panel?.addEventListener("popupshowing", () => {
+      const anchor = doc.getElementById("appMenu-new-private-window-button2");
+      if (anchor && !doc.getElementById("appMenu-veilryn-new-circuit")) {
+        anchor.after(
+          makeItem("appMenu-veilryn-new-identity", "New Identity", () => this.newIdentity(win)),
+          makeItem("appMenu-veilryn-new-circuit", "New Circuit for This Site", () => this.newCircuit(win)));
+      }
+      const item = doc.getElementById("appMenu-veilryn-new-circuit");
+      if (item) {
+        item.disabled = !this._bootstrapped;
+      }
+    });
+    // The site-information panel is created from a template on first use.
+    win.addEventListener("popupshowing", e => {
+      if (e.target.id !== "identity-popup") {
+        return;
+      }
+      const footer = doc.getElementById("identity-popup-clear-sitedata-footer");
+      if (footer && !doc.getElementById("identity-popup-veilryn-new-circuit")) {
+        const box = doc.createXULElement("vbox");
+        box.className = "panel-subview-footer-button";
+        box.append(doc.createXULElement("toolbarseparator"),
+          makeItem("identity-popup-veilryn-new-circuit", "New Circuit for This Site", () => {
+            this.newCircuit(win);
+            e.target.hidePopup();
+          }));
+        footer.before(box);
+      }
+      const item = doc.getElementById("identity-popup-veilryn-new-circuit");
+      if (item) {
+        item.disabled = !this._bootstrapped;
+      }
+    });
+  },
+});
+
+// --- New Identity -------------------------------------------------------------------
+// A port of Tor Browser 16.0's New Identity
+// (browser/components/newidentity/content/newidentity.js, MPL 2.0), same
+// steps and order. It runs only in the Tor-mode instance: normal Veilryn's
+// profile is a different profile in a different process and is never touched.
+
+Object.assign(VeilrynTorMode, {
+  _newIdentityRunning: false,
+
+  async newIdentity(win) {
+    if (!this.isTorProfile || this._newIdentityRunning) {
+      return;
+    }
+    const prompt = Services.prompt;
+    const flags = prompt.BUTTON_POS_0 * prompt.BUTTON_TITLE_IS_STRING +
+      prompt.BUTTON_POS_1 * prompt.BUTTON_TITLE_CANCEL + prompt.BUTTON_POS_0_DEFAULT;
+    const go = prompt.confirmEx(win, "New Identity",
+      "Veilryn will close every Tor-mode window and tab, clear this Tor session's cookies, " +
+      "site data, cache, history, permissions and sign-ins, and use new Tor circuits for every site. " +
+      "Downloads in progress are stopped.\n\n" +
+      "It does not remove what websites already learned, and it can't make you anonymous " +
+      "to a site you sign in to again. Your normal Veilryn browsing is not touched.",
+      flags, "New Identity", null, null, null, {}) === 0;
+    if (go) {
+      await this._runNewIdentity(win);
+    }
+  },
+
+  async _runNewIdentity(win) {
+    this._newIdentityRunning = true;
+    try {
+      this._stopAllPages();
+      await this._clearSessionState(win);
+      const fresh = await this._openFreshWindow(win);
+      for (const w of Services.wm.getEnumerator("navigator:browser")) {
+        if (w !== fresh) {
+          w.close();
+        }
+      }
+      // TorDomainIsolator drops every per-site nonce and sends SIGNAL NEWNYM.
+      Services.obs.notifyObservers({}, "new-identity-requested");
+      return fresh;
+    } finally {
+      this._newIdentityRunning = false;
+    }
+  },
+
+  /** Defence in depth: no script runs or page loads while state is cleared. */
+  _stopAllPages() {
+    for (const w of Services.wm.getEnumerator("navigator:browser")) {
+      for (const browser of w.gBrowser?.browsers ?? []) {
+        try {
+          if (browser.browsingContext) {
+            browser.browsingContext.allowJavascript = false;
+          }
+          browser.webNavigation?.stop(Ci.nsIWebNavigation.STOP_ALL);
+        } catch (e) {
+          console.warn("New Identity: could not stop a page", e);
+        }
+      }
+    }
+  },
+
+  async _clearSessionState(win) {
+    const step = (name, fn) => {
+      try {
+        fn();
+      } catch (e) {
+        console.error(`New Identity: ${name} failed`, e);
+      }
+    };
+    // Closed-tab history.
+    step("closed tabs", () => {
+      const n = Services.prefs.getIntPref("browser.sessionstore.max_tabs_undo");
+      Services.prefs.setIntPref("browser.sessionstore.max_tabs_undo", 0);
+      Services.prefs.setIntPref("browser.sessionstore.max_tabs_undo", n);
+    });
+    step("find bar", () => win.gFindBarInitialized && win.gFindBar.close());
+    step("session history", () => Services.obs.notifyObservers(null, "browser:purge-session-history"));
+    step("HTTP sign-ins", () => Cc["@mozilla.org/network/http-auth-manager;1"].getService(Ci.nsIHttpAuthManager).clearAll());
+    step("crypto tokens", () => Cc["@mozilla.org/security/sdr;1"].getService(Ci.nsISecretDecoderRing).logoutAndTeardown());
+    step("OCSP cache", () => {
+      const ocsp = Services.prefs.getIntPref("security.OCSP.enabled");
+      Services.prefs.setIntPref("security.OCSP.enabled", 0);
+      Services.prefs.setIntPref("security.OCSP.enabled", ocsp);
+    });
+    step("site security state", () => Cc["@mozilla.org/ssservice;1"].getService(Ci.nsISiteSecurityService).clearAll());
+    step("image cache", () => {
+      const imgTools = Cc["@mozilla.org/image/tools;1"].getService(Ci.imgITools);
+      imgTools.getImgCacheForDocument(null).clearCache(false);
+      for (const w of Services.wm.getEnumerator("navigator:browser")) {
+        const doc = w.gBrowser?.selectedBrowser?.contentDocument;
+        if (doc) {
+          imgTools.getImgCacheForDocument(doc).clearCache(false);
+        }
+      }
+    });
+    step("cache", () => Services.cache2.clear());
+    step("cookies", () => Services.cookies.removeAll());
+    step("site settings", () => {
+      const { PrivateBrowsingUtils } = ChromeUtils.importESModule("resource://gre/modules/PrivateBrowsingUtils.sys.mjs");
+      Cc["@mozilla.org/content-pref/service;1"].getService(Ci.nsIContentPrefService2)
+        .removeAllDomains(PrivateBrowsingUtils.privacyContextFromWindow(win));
+      const zoom = Services.prefs.getBoolPref("browser.zoom.siteSpecific");
+      Services.prefs.setBoolPref("browser.zoom.siteSpecific", !zoom);
+      Services.prefs.setBoolPref("browser.zoom.siteSpecific", zoom);
+    });
+    step("permissions", () => Services.perms.removeAll());
+    step("downloads", () => {
+      // Stop and forget downloads from this session (Tor Browser stops them by
+      // closing the session; Veilryn says so in the confirmation).
+      const { Downloads } = ChromeUtils.importESModule("resource://gre/modules/Downloads.sys.mjs");
+      Downloads.getList(Downloads.ALL).then(async list => {
+        for (const d of await list.getAll()) {
+          if (!d.stopped) {
+            await d.finalize(true);
+          }
+          await list.remove(d);
+        }
+      }).catch(e => console.error("New Identity: downloads", e));
+    });
+    // Everything else Firefox can clear, except saved passwords (as Tor Browser).
+    await new Promise(resolve => {
+      Services.clearData.deleteData(Services.clearData.CLEAR_ALL ^ Services.clearData.CLEAR_PASSWORDS, {
+        onDataDeleted(code) {
+          if (code !== Cr.NS_OK) {
+            console.error(`New Identity: clear-data service returned ${code}`);
+          }
+          resolve();
+        },
+      });
+    });
+    // Add-ons lose their in-memory state.
+    try {
+      const { AddonManager } = ChromeUtils.importESModule("resource://gre/modules/AddonManager.sys.mjs");
+      const addons = await AddonManager.getAddonsByTypes(["extension"]);
+      const isSearchEngine = async addon => {
+        try {
+          return !!(await (await fetch(addon.getResourceURI("manifest.json").spec)).json())
+            ?.chrome_settings_overrides?.search_provider;
+        } catch (e) {
+          return false;
+        }
+      };
+      await Promise.all(addons.map(async a => a.isActive && !(await isSearchEngine(a)) && a.reload()));
+    } catch (e) {
+      console.error("New Identity: reloading add-ons failed", e);
+    }
+    step("connections", () => Services.obs.notifyObservers(null, "net:prune-all-connections"));
+    step("private session", () => Services.obs.notifyObservers(null, "last-pb-context-exited"));
+    Services.prefs.savePrefFile(null);
+  },
+
+  _openFreshWindow(win) {
+    return new Promise(resolve => {
+      const fresh = win.OpenBrowserWindow({ private: true });
+      fresh.addEventListener("load", () => resolve(fresh), { once: true });
+    });
   },
 });
 

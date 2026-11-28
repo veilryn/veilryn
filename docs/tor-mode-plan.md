@@ -484,10 +484,17 @@ connect; address-bar button (not connected / connecting with % / connected /
 failed) and a marked window. **Tested in a real window**: check.torproject.org
 confirms Tor; over 100 s only `tor.exe` reached the internet and the browser
 connected only to tor's local ports (0 other connections); tor exits with the
-browser. **Not done yet**: opening Tor mode from a normal window (written,
-untested), circuit panel, New Circuit for This Site, New Identity, the Gecko
-proxy/DNS guards and Tor Browser's bypass patches, DNS packet capture, tor-crash
-and restart tests.
+browser. Also done and verified in real windows: SAFECOOKIE control-port
+authentication (Veilryn addition; tor is proven to be ours), automatic SOCKS
+port, a request gate that cancels any request not going through tor's verified
+SOCKS port or made before bootstrap, circuit panel (real relays, nickname, flags,
+country; conflux noted), New Circuit for This Site (panel, site-information
+panel, main menu; all three relays changed), and New Identity (Tor Browser's
+steps and order, with a confirmation: 2 windows/5 cookies before, 1 window/0
+cookies after, new relays, still connected). **Not done yet**: opening Tor mode
+from a normal window (written, untested), Tor Browser's engine-level bypass
+patches, DNS packet capture (needs admin), tor-crash and restart tests, a test
+that requests are blocked before bootstrap.
 
 **Phase 1, connect safely**: build-time verified tor bundle; Tor-mode
 instance and profile; startup component with locks and verification; Gecko

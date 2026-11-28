@@ -9,7 +9,7 @@ routes everything through the Tor network. Plan, decisions and status:
 
 | Path | What it is |
 |---|---|
-| `tree/` | Files from **Tor Browser 16.0**, at their original paths in the Firefox tree. Copied unmodified from `tpo/applications/tor-browser`, branch `tor-browser-153.8.0esr-16.0-1`, commit `a78fdb0765d143721ca0a9587ae738c0f9694df2`. MPL 2.0 (the tor-browser repository's licence; files without their own header are covered by it). Exceptions: `toolkit/components/tor-launcher/moz.build` is Veilryn's (it doesn't register `TorStartupService`). |
+| `tree/` | Files from **Tor Browser 16.0**, at their original paths in the Firefox tree. Copied unmodified from `tpo/applications/tor-browser`, branch `tor-browser-153.8.0esr-16.0-1`, commit `a78fdb0765d143721ca0a9587ae738c0f9694df2`. MPL 2.0 (the tor-browser repository's licence; files without their own header are covered by it). Exceptions: `toolkit/components/tor-launcher/moz.build` is Veilryn's (it doesn't register `TorStartupService`); `TorControlPort.sys.mjs` and `TorProvider.sys.mjs` are modified by Veilryn: relay nickname and flags (for the circuit panel) and SAFECOOKIE authentication of the control port (proves the tor we talk to is the one we started). |
 | `veilryn/` | Veilryn's Tor-mode component (`VeilrynTorMode.sys.mjs`), copied into the tree as `browser/components/veilryn-tor`. |
 | `build.ps1` | Copies both into the Firefox tree before a build; `-AfterBuild` copies the verified Tor Expert Bundle into the build output as `tor\`. |
 

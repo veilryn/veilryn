@@ -681,7 +681,19 @@ export class TorProvider extends TorProviderBase {
       !settings.password?.length &&
       !settings.cookieFilePath
     ) {
-      settings.password = this.#generateRandomPassword();
+      // Veilryn: authenticate with SAFECOOKIE (mutual) instead of a random
+      // password (which only proves the browser to tor, not tor to the
+      // browser). tor writes a fresh cookie into its data directory, inside
+      // the Tor-mode profile, every time it starts.
+      const cookie = TorLauncherUtil.getTorFile("tordatadir", true);
+      cookie.append("control_auth_cookie");
+      try {
+        await IOUtils.remove(cookie.path, { ignoreAbsent: true });
+      } catch (e) {
+        logger.warn("Could not remove an old control port cookie", e);
+      }
+      settings.cookieFilePath = cookie.path;
+      settings.safeCookie = true;
     }
     this.#controlPortSettings = settings;
     logger.debug("Control port configuration read");
@@ -828,6 +840,14 @@ export class TorProvider extends TorProviderBase {
       );
     }
     try {
+      if (this.#controlPortSettings.safeCookie) {
+        // Veilryn: tor must prove it read the cookie before we trust it.
+        const cookie = await this.#readAuthenticationCookie(
+          this.#controlPortSettings.cookieFilePath
+        );
+        await controlPort.authenticateSafeCookie(cookie);
+        return controlPort;
+      }
       let password = this.#controlPortSettings.password;
       if (password === undefined && this.#controlPortSettings.cookieFilePath) {
         password = await this.#readAuthenticationCookie(
@@ -931,6 +951,9 @@ export class TorProvider extends TorProviderBase {
         ipAddrs: [],
         bridgeType: null,
         regionCode: null,
+        // Veilryn: nickname and flags for the circuit panel (null if unknown).
+        nickname: null,
+        flags: null,
       };
 
       const bridge = (await this.#controller.getBridges())?.find(
@@ -944,7 +967,11 @@ export class TorProvider extends TorProviderBase {
           node.ipAddrs.push(ip);
         }
       } else {
-        node.ipAddrs = await this.#controller.getNodeAddresses(id);
+        // Veilryn: one ns/id request for addresses, nickname and flags.
+        const status = await this.#controller.getNodeStatus(id);
+        node.ipAddrs = status.addresses;
+        node.nickname = status.nickname;
+        node.flags = status.flags;
       }
 
       // tor-browser#43116, tor-browser-build#41224: on Android, we do not ship

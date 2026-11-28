@@ -737,6 +737,70 @@ export class TorController {
     await this.#sendCommandSimple(command);
   }
 
+  /**
+   * Veilryn: SAFECOOKIE authentication (control-spec, AUTHCHALLENGE). Unlike
+   * a password or the raw COOKIE method, it is mutual: tor must first prove
+   * it knows the cookie (SERVERHASH), so a different program listening on the
+   * control port cannot pose as tor. The cookie is never sent.
+   *
+   * @param {Uint8Array} cookie The 32-byte control_auth_cookie
+   */
+  async authenticateSafeCookie(cookie) {
+    if (!(cookie instanceof Uint8Array) || cookie.length !== 32) {
+      throw new Error("The control port cookie must be 32 bytes.");
+    }
+    const hex = bytes =>
+      Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");
+    const unhex = text =>
+      /^([0-9a-fA-F]{2})+$/.test(text)
+        ? Uint8Array.from(text.match(/../g), h => parseInt(h, 16))
+        : null;
+    const hmac = async (key, message) => {
+      const k = await crypto.subtle.importKey(
+        "raw",
+        new TextEncoder().encode(key),
+        { name: "HMAC", hash: "SHA-256" },
+        false,
+        ["sign"]
+      );
+      return new Uint8Array(await crypto.subtle.sign("HMAC", k, message));
+    };
+
+    const clientNonce = crypto.getRandomValues(new Uint8Array(32));
+    const reply = await this.#sendCommand(
+      `AUTHCHALLENGE SAFECOOKIE ${hex(clientNonce)}`
+    );
+    const m = /^250 AUTHCHALLENGE SERVERHASH=([0-9A-Fa-f]+) SERVERNONCE=([0-9A-Fa-f]+)\s*$/.exec(reply);
+    const serverHash = m && unhex(m[1]);
+    const serverNonce = m && unhex(m[2]);
+    if (!serverHash || !serverNonce || serverNonce.length !== 32) {
+      throw new TorProtocolError("AUTHCHALLENGE", reply);
+    }
+    const message = new Uint8Array(32 + 32 + 32);
+    message.set(cookie, 0);
+    message.set(clientNonce, 32);
+    message.set(serverNonce, 64);
+    const expected = await hmac(
+      "Tor safe cookie authentication server-to-controller hash",
+      message
+    );
+    // Constant-time comparison.
+    let diff = expected.length ^ serverHash.length;
+    for (let i = 0; i < expected.length; i++) {
+      diff |= expected[i] ^ (serverHash[i] ?? 0);
+    }
+    if (diff !== 0) {
+      throw new Error(
+        "The control port did not prove it knows tor's cookie: it is not our tor."
+      );
+    }
+    const clientHash = await hmac(
+      "Tor safe cookie authentication controller-to-server hash",
+      message
+    );
+    await this.#sendCommandSimple(`AUTHENTICATE ${hex(clientHash)}`);
+  }
+
   // Information
 
   /**
@@ -786,8 +850,21 @@ export class TorController {
    * @returns {string[]} The IP addresses (one IPv4 and optionally an IPv6)
    */
   async getNodeAddresses(id) {
+    return (await this.getNodeStatus(id)).addresses;
+  }
+
+  /**
+   * Veilryn: the relay's nickname, flags and addresses from one `ns/id` reply
+   * (the `r` and `s` lines of its router status entry, dir-spec.txt). Tor
+   * Browser only reads the addresses from this reply.
+   *
+   * @param {NodeFingerprint} id The fingerprint of the relay
+   * @returns {{nickname: string, flags: string[], addresses: string[]}}
+   */
+  async getNodeStatus(id) {
     this.#expectString(id, "id");
     const reply = await this.#getInfo(`ns/id/${id}`);
+    const flags = reply.match(/^s\s+(.*)$/m)?.[1].split(/\s+/).filter(Boolean) ?? [];
     // See dir-spec.txt.
     // r nickname identity digest publication IP OrPort DirPort
     const rLine = reply.match(/^r\s+(.*)$/m);
@@ -804,7 +881,7 @@ export class TorController {
     if (v6) {
       addresses.push(v6[1]);
     }
-    return addresses;
+    return { nickname: v4[0], flags, addresses };
   }
 
   /**
