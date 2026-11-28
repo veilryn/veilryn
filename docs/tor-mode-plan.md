@@ -410,7 +410,7 @@ Versions are those Tor Browser 16.0.3 pins in `tor-browser-build` (tag
 | tor | 0.4.9.17 | Tor Expert Bundle 16.0.3 (`dist.torproject.org/torbrowser/16.0.3/tor-expert-bundle-windows-x86_64-16.0.3.tar.gz`) | **BSD-3-Clause** (tor `LICENSE`; it also lists small bundled parts under BSD/ISC-style terms and the OpenSSL notice) |
 | tor's dependencies | OpenSSL 3.5.9, libevent 2.1.13, zlib 1.4 | built into tor | Apache-2.0 (OpenSSL 3.x), BSD-3 (libevent), zlib |
 | GeoIP / GeoIPv6 data | with tor | same bundle | **CC BY-SA 4.0**, IPFire Location Database (attribution required) |
-| lyrebird (obfs4, meek, webtunnel, snowflake) | 0.10.0 | same bundle | **BSD** (Yawning Angel, Tor Project). The repository also carries `LICENSE-GPL3.txt` with no stated scope; Tor Browser runs `go-licenses` over Go dependencies, so Veilryn must ship the same dependency licence set **[verify with go-licenses at build]** |
+| lyrebird (obfs4, meek, webtunnel, snowflake) | 0.10.0 | same bundle | **BSD** (Yawning Angel, Tor Project). Its Go dependencies, as shipped in the bundle's `docs/lyrebird.txt`, are MIT, Apache-2.0 and BSD-3-Clause only (no GPL; checked 2026-11-28). The repository's `LICENSE-GPL3.txt` covers nothing in the shipped binary's licence list. Veilryn ships the bundle's `docs/*.txt` unchanged |
 | conjure-client | commit `14e660f0` | same bundle | **BSD-3-Clause** (Tor Project) |
 | `pt_config.json` bridge lines | tor-browser | tor-browser | MPL 2.0 (data) |
 | Tor Browser JS modules (section 3.1) | branch `tor-browser-153.8.0esr-16.0-1` | tor-browser | MPL 2.0 |
@@ -469,8 +469,9 @@ Browser users.
 list read and classified (section 4.1); versions pinned from
 `tor-browser-build` (section 5); licences of tor, lyrebird, conjure, Lox and
 NoScript read (section 5); architecture, NoScript, WebRTC and naming decided
-(section 11). Left for Phase 1's build step: a `go-licenses` scan of
-lyrebird's dependencies and a licence check of each bundled font file.
+(section 11). Left for later: a licence check of each bundled font file
+(Phase 3, when fonts are bundled). Lyrebird's dependency licences were
+checked in Phase 1 (section 5).
 Still open: the feature's Veilryn name, and (recommended) asking the Tor
 Project about trademark use before a public release.
 
@@ -544,8 +545,10 @@ documentation, known limitations, trademark notices.
 - **tor and transports**: BSD-3 (tor, conjure), BSD (lyrebird), MIT (Lox),
   plus OpenSSL (Apache-2.0), libevent (BSD-3), zlib inside tor; GeoIP data is
   CC BY-SA 4.0 and needs attribution. All licence files ship with Veilryn and
-  are listed in `NOTICE.md`. Lyrebird's Go dependencies need a `go-licenses`
-  scan at build time (its repository carries a GPL-3 text of unstated scope).
+  are listed in `NOTICE.md`. The Tor Expert Bundle carries its own licence
+  texts (`docs/tor.txt`, `lyrebird.txt`, `conjure.txt`, `openssl.txt`,
+  `libevent.txt`, `zlib.txt`), which Veilryn ships unchanged; lyrebird's Go
+  dependencies in it are MIT, Apache-2.0 and BSD-3-Clause.
 - **NoScript**: GPL-3.0-or-later. Shipping the official, unmodified XPI next to
   Veilryn is aggregation, which the GPL allows; Veilryn's notice must name it,
   its licence and where its source is.

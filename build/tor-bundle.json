@@ -1,0 +1,9 @@
+﻿{
+    "_comment":  "Tor Expert Bundle used for Veilryn\u0027s Tor mode. Pinned to what Tor Browser ships; see docs/tor-mode-plan.md section 5. build/tor-bundle.ps1 verifies the signature and these hashes before extracting. To update: change version, clear sha256, run the script (it records the new hash after verifying the signature), and review the diff.",
+    "version":  "16.0.3",
+    "platform":  "windows-x86_64",
+    "baseUrl":  "https://dist.torproject.org/torbrowser",
+    "signingKeyFingerprint":  "EF6E286DDA85EA2A4BA7DE684E2C6E8793298290",
+    "signingKeyEmail":  "torbrowser@torproject.org",
+    "sha256":  "b70cabe2b93b5b1fd144466e42afaabe7a1a470228912657b3b5776e9cb7a9f1"
+}
