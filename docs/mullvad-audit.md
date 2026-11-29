@@ -343,7 +343,7 @@ window edge) may behave differently from my OS-level resize, so the Mullvad colu
 means "no change observed", not "proven constant". Mullvad's WebRTC result (no candidates) is
 stronger privacy, but it also means WebRTC calls need a TURN relay.
 
-## 6. Network inventory (built from prefs, policies and docs; **not yet measured**)
+## 6. Network inventory (first draft from prefs; **superseded by the measured table in section 12**) (built from prefs, policies and docs; **not yet measured**)
 
 | Destination | Purpose | Trigger | Data sent | Needed? | Can disable? | Security effect of disabling |
 |---|---|---|---|---|---|---|
@@ -465,3 +465,49 @@ it without those risks missing glyphs. Left for later, with a rendering test, if
 **Still open from the measured gaps:** Mullvad's fixed 1400x800 (needs the BB letterboxing patches),
 geolocation/service-worker/push/WebAuthn exposure (deliberate trade-offs), WebGL comparison (Mullvad's
 WebGL did not start here), storage/session mode and DoH modes (larger features needing your decisions).
+
+## 12. Measured network inventory (replaces the guesses in section 6 where they differ)
+
+**Method.** A fresh profile of each browser ran headless on `about:blank` for 150 seconds with Firefox's
+own HTTP log on (`MOZ_LOG=nsHttp:3`); every URL the browser requested by itself was extracted. Veilryn
+is the build from this repository; Mullvad is your installed 153.8.0. **Limits:** one run each, one
+fresh profile, 150 s only (later periodic checks are not seen), HTTP(S) requests only (DNS, WebRTC and
+non-HTTP sockets are not covered), headless, and a fresh profile's first-run activity is heavier than
+a settled one's.
+
+| Host (Veilryn, before this change) | Requests | What it is |
+|---|---|---|
+| `firefox-settings-attachments.cdn.mozilla.net` | 107 | Remote Settings files: 86 certificate-revocation (CRLite) files, 16 tracking-protection lists, add-on blocklist bloom filters, one language pack |
+| `firefox.settings.services.mozilla.com` | 36 | Remote Settings records for **35 collections** |
+| `ublockorigin.pages.dev`, `ublockorigin.github.io`, `cdn.jsdelivr.net`, `malware-filter.gitlab.io`, `pgl.yoyo.org` | 11 | uBlock Origin downloading its default filter lists (first run) |
+| `addons.mozilla.org`, `versioncheck-bg.addons.mozilla.org` | 3 | installing and checking uBlock Origin |
+| `content-signature-2.cdn.mozilla.net` | 2 | signing chains that verify Remote Settings data |
+| `publicsuffix.org` | 1 | public-suffix list refresh (uBlock Origin) |
+
+| Host (Mullvad, same method) | Requests | Note |
+|---|---|---|
+| `ublockorigin.*`, `cdn.jsdelivr.net`, `secure.fanboy.co.nz`, `curbengh.github.io`, `pgl.yoyo.org` | 15 | the same uBlock Origin list downloads, plus the EasyList-style cookie list |
+| `addons.mozilla.org`, `versioncheck-bg.addons.mozilla.org` | 2 | extension checks |
+| `doh-mullvad.quad9.net`, `am.i.mullvad.net`, `cdn.mullvad.net`, `publicsuffix.org` | 4 | DoH test, Mullvad connection check, Mullvad's update endpoint, public-suffix list |
+| `dist.torproject.org` | 1 | **observed, purpose not established** (the Tor Project's distribution site); not in Mullvad's hard-facts list as such |
+| Mozilla Remote Settings | **0** | Mullvad ships data and does not sync (Base Browser patch 42730) |
+
+**Finding.** Veilryn sent about **143 requests to Mozilla's Remote Settings** in 150 seconds against
+Mullvad's none, and **22 of the 35 collections were for features Veilryn does not use** (AI prompts,
+translations, new-tab sponsors, top sites, search telemetry, device lists, password recipes, language
+dictionaries, ...). Turning those features off with their own prefs did **not** stop the syncing (tested
+with 13 prefs: no collection disappeared), so prefs are not the way.
+
+**Fix (patches/0013, JavaScript only):** `services.settings.veilryn.allowed_collections`. Remote
+Settings now syncs only the collections it names; Veilryn's default list keeps everything that protects
+you: certificate revocation (CRLite), intermediates, OneCRL, add-on and graphics blocklists, tracking
+and anti-tracking lists, the search-hijack blocklist and add-on manager settings. **Measured: 35 collections
+requested before, 13 after** (22 gone, none new; the certificate and tracking-list downloads are unchanged).
+The other collections keep the data shipped in the browser; clearing the pref (empty) restores Mozilla's
+behaviour. **Not verified:** long-term effects (for example, search-engine definitions will not update
+between releases, which is acceptable for a browser that ships DuckDuckGo).
+
+**Not changed, and why:** the 86 certificate-revocation files and the tracking-protection lists are the
+protection itself. The uBlock Origin list downloads use third-party CDNs (jsDelivr, GitHub Pages, GitLab
+Pages, Cloudflare Pages): they are required for the ad blocker to work, but they do reveal your IP to those
+hosts on each list update; a "download lists through one host" option is a possible later change.

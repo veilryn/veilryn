@@ -22,3 +22,4 @@ graphify-out/
 
 # Design prototypes (local only; may hold fonts that can't be redistributed)
 prototypes/
+privacy/target/

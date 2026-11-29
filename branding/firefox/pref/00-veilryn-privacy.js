@@ -117,6 +117,15 @@ pref("network.proxy.allow_bypass", false);
 // devices). Sites fall back to WebGL and to no MIDI. Mullvad disables both.
 pref("dom.webgpu.enabled", false);
 pref("dom.webmidi.enabled", false);
+// Remote Settings (Mozilla's update service for lists and rules) normally syncs about 35
+// collections in the first minutes, including ones for features Veilryn removed (AI prompts,
+// translations, new-tab sponsors, top sites, search telemetry, devtools device lists, password
+// recipes...). Veilryn's engine patch (patches/0013) syncs only these: certificate revocation
+// (CRLite), intermediates, OneCRL, add-on and graphics blocklists, tracking-protection and
+// anti-tracking lists, search-hijack blocklist, add-on manager settings. Measured: 35 to 13
+// collections requested; the rest keep the data shipped with the browser. Clear this pref (empty
+// string) to sync every collection like Firefox.
+pref("services.settings.veilryn.allowed_collections", "security-state/cert-revocations,security-state/intermediates,security-state/onecrl,blocklists/addons-bloomfilters,blocklists/gfx,main/anti-tracking-url-decoration,main/url-classifier-skip-urls,main/hijack-blocklists,main/tracking-protection-lists,main/addons-manager-settings");
 pref("media.peerconnection.ice.default_address_only", true);
 
 // --- HTTPS-Only mode -------------------------------------------------------------

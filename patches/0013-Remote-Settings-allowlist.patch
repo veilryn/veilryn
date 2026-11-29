@@ -1,0 +1,43 @@
+From: Veilryn <veilryn@users.noreply.github.com>
+Subject: [PATCH] Remote Settings: sync only an allowlist of collections
+
+Optional (services.settings.veilryn.allowed_collections; empty = Mozilla's
+behaviour). The rest keep the data shipped with the browser. Same goal as Base
+Browser patches 42730/31740 (no Remote Settings requests for unused features),
+done as a small filter in the poll loop instead of removing clients.
+---
+diff --git a/services/settings/remote-settings.sys.mjs b/services/settings/remote-settings.sys.mjs
+index b180cfc850..4dc69111d3 100644
+--- a/services/settings/remote-settings.sys.mjs
++++ b/services/settings/remote-settings.sys.mjs
+@@ -529,9 +529,30 @@ function remoteSettingsFunction() {
+     // Iterate through the collections version info and initiate a synchronization
+     // on the related remote settings clients.
+     let firstError;
++    // Veilryn: sync only the collections listed in
++    // services.settings.veilryn.allowed_collections ("bucket/collection",
++    // comma-separated). The rest keep the data shipped with the browser, so no
++    // request is made for features Veilryn doesn't use. Empty = every
++    // collection (Mozilla's behaviour).
++    const veilrynAllowedList = Services.prefs.getStringPref(
++      "services.settings.veilryn.allowed_collections",
++      ""
++    );
++    const veilrynAllowed = veilrynAllowedList
++      ? new Set(
++          veilrynAllowedList
++            .split(",")
++            .map(c => c.trim())
++            .filter(Boolean)
++        )
++      : null;
+     for (const change of changes) {
+       const { bucket, collection, last_modified } = change;
+ 
++      if (veilrynAllowed && !veilrynAllowed.has(`${bucket}/${collection}`)) {
++        continue;
++      }
++
+       const client = await _client(bucket, collection);
+       if (!client) {
+         // This collection has no associated client (eg. preview, other platform...)
