@@ -54,7 +54,7 @@ veilryn-fingerprinting =
 
 veilryn-hide-dark-mode =
     .label = Hide dark mode from websites
-    .description = Websites always see light mode. Harder to fingerprint, but sites will not follow your dark theme.
+    .description = Websites always see light mode (recommended). Showing your dark theme to sites is one more detail that identifies you; Veilryn's dark mode still darkens pages for you.
 
 veilryn-block-canvas-extraction =
     .label = Block canvas image reading
@@ -62,7 +62,7 @@ veilryn-block-canvas-extraction =
 
 veilryn-letterboxing =
     .label = Letterboxing
-    .description = Adds margins around web pages so sites only see a few common window sizes.
+    .description = Adds margins around web pages so sites only see a few common window sizes instead of your exact one. Turning it off makes your window size a strong identifier, and changes like compact mode alter it.
 
 ## Privacy profile
 
@@ -75,7 +75,7 @@ veilryn-profile =
 veilryn-profile-balanced =
     .label = Balanced: strong privacy, few broken sites (recommended)
 veilryn-profile-strict =
-    .label = Strict: adds letterboxing, stricter WebRTC and trimmed referrers
+    .label = Strict: adds stricter WebRTC and trimmed referrers
 veilryn-profile-preset =
     .label = { $name } (your preset)
 veilryn-profile-unsaved =

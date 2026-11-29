@@ -21,20 +21,22 @@
 // Mozilla's unpatched engine, where RFP still scrambles uploaded images.
 //
 // Underneath, Firefox's fingerprinting protection stays on with every target
-// except those canvas rules and CSSPrefersColorScheme, so turning RFP off
+// except those canvas rules, so turning RFP off
 // still leaves that protection, including per-site canvas randomization.
 pref("privacy.resistFingerprinting", true);
 pref("privacy.resistFingerprinting.pbmode", true);
 pref("privacy.resistFingerprinting.veilryn.blockCanvasExtraction", true);
-// Letterboxing (Settings > Veilryn): Firefox has no default value for it, so
-// privacy profiles couldn't tell "off" from "not set".
-pref("privacy.resistFingerprinting.letterboxing", false);
+// Letterboxing (Settings > Veilryn): adds margins so the page area is one of a few
+// common sizes. On by default: measured in the Mullvad comparison, with it off every
+// window reported its exact size (984x605, 1321x704, ...), a strong identifier.
+// Firefox has no default value for it, so privacy profiles couldn't tell "off" from "not set".
+pref("privacy.resistFingerprinting.letterboxing", true);
 pref("privacy.fingerprintingProtection", true);
 pref("privacy.fingerprintingProtection.pbmode", true);
 // -EfficientCanvasRandomization: it only adds random metadata to exported PNGs
 // and takes precedence over CanvasRandomization, leaving canvas pixels (and
 // getImageData) unmodified; without it, every readout gets pixel noise.
-pref("privacy.fingerprintingProtection.overrides", "+AllTargets,-CanvasImageExtractionPrompt,-CanvasExtractionBeforeUserInputIsBlocked,-CSSPrefersColorScheme,-EfficientCanvasRandomization");
+pref("privacy.fingerprintingProtection.overrides", "+AllTargets,-CanvasImageExtractionPrompt,-CanvasExtractionBeforeUserInputIsBlocked,-EfficientCanvasRandomization");
 // Don't let a remotely updated list relax protections on particular sites.
 pref("privacy.fingerprintingProtection.remoteOverrides.enabled", false);
 
@@ -111,6 +113,10 @@ pref("network.dns.disablePrefetchFromHTTPS", true);
 // Without Veilryn's "bypass protection" build flag, Firefox lets code mark a request to skip the
 // proxy you configured (extensions, internal requests). Off: a VPN or proxy setting applies to all.
 pref("network.proxy.allow_bypass", false);
+// Rarely used APIs that expose hardware details (a GPU adapter description; connected MIDI
+// devices). Sites fall back to WebGL and to no MIDI. Mullvad disables both.
+pref("dom.webgpu.enabled", false);
+pref("dom.webmidi.enabled", false);
 pref("media.peerconnection.ice.default_address_only", true);
 
 // --- HTTPS-Only mode -------------------------------------------------------------

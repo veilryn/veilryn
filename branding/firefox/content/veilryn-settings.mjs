@@ -319,8 +319,8 @@ Preferences.addSetting({
 });
 
 // Checked = websites are told "light mode" whatever the system uses (the
-// CSSPrefersColorScheme protection). Veilryn's default lets sites see dark
-// mode, which the overrides list expresses as "-CSSPrefersColorScheme". It
+// CSSPrefersColorScheme protection), the default. Letting sites see dark
+// mode is expressed in the overrides list as "-CSSPrefersColorScheme". It
 // applies with or without RFP (Veilryn's Gecko patch makes RFP follow it).
 Preferences.addSetting({
   id: "veilrynHideDarkMode",

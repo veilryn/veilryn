@@ -158,7 +158,7 @@ below is source-level only until Stage 5 confirms behaviour.
 | # | Feature | Mullvad (source) | Veilryn (source) | Verdict | Risk | Fingerprint / compat impact | Proposed fix | Test |
 |---|---|---|---|---|---|---|---|---|
 | F1 | RFP master | `resistFingerprinting=true`, `exemptedDomains=""` | true in all windows; `exemptedDomains` unset | Equivalent (pref) | Info | none | Set `exemptedDomains=""` explicitly so a stray user value can't weaken it | read back pref; JS probe |
-| F2 | Letterboxing | on; `gradient`, `vcenter`, `rememberSize=false`, `resizeWarnings=3`; BB UI patches; 200x100 rounding (doc) | **off** in Balanced; Firefox base feature only | **Weaker (measured)** | **High** | Visible-window test (5.11): Veilryn reported the **exact** viewport for every window size (984x605, 1184x755, 1321x704, 784x505, 2544x1233); Mullvad reported **1400x800** in every state I could observe. An exact size is a strong identifier, and UI density settings change it | Default **on** for new profiles; port the BB letterboxing UI/resize indicator patches; document the cost (margins, smaller usable area) | repeat with real user resizes, maximised, fullscreen, two monitors, compact on/off |
+| F2 | Letterboxing | on; `gradient`, `vcenter`, `rememberSize=false`, `resizeWarnings=3`; BB UI patches; 200x100 rounding (doc) | **on by default since Stage 3**; Firefox's base feature only (the BB extras are patches, not prefs, in Firefox 160) | **Partly fixed (measured)** | Medium | Window sizes now round to buckets (800x600, 1000x700, 1200x700, 600x500, 2400x1200) instead of the exact size. Mullvad still reported one fixed 1400x800 in every state, so a large window or screen is still distinguishable | Port the BB letterboxing patches (initial window size, remember-size off, resize indicator) | repeat with real user resizes, two monitors, fullscreen |
 | F3 | Language protection | `privacy.spoof_english=2`; language-picker UI removed (BB 41930) | `spoof_english` unset (default 0); Settings still lets users add languages | **Different; the pref gap is not shown to matter** | Medium | Tested (5.10): with `intl.accept_languages=fr-FR, fr` **both** Mullvad and Veilryn expose `fr-FR` in `navigator.languages` and `Accept-Language`, so `spoof_english=2` did not hide it in Mullvad either (headless; mechanism unverified). Mullvad's real protection is removing the UI. Default values are identical (`en-US, en`) | Warn in Veilryn's language settings that added languages are visible to every site; do not rely on `spoof_english`; re-test in a visible window | add a language in the UI; read headers and `navigator.languages` |
 | F4 | Timezone | RFP `JSDateTimeUTC` | same target in Firefox 160 `RFPTargets.inc` | Equivalent | Info | none | none | `Intl`/`Date` probe |
 | F5 | Fonts | bundled fonts (`--enable-bundled-fonts`), `font.system.whitelist`, BB 43322 font-visibility lists, per-script `font.name-list.*` | RFP font-visibility targets exist, bundled fonts compiled in, whitelist/name lists not set | **Weaker (measured)** | Medium | Probe of 60 candidate fonts: **Mullvad exposes 17, Veilryn 42** (25 extra: Calibri, Cambria, Candara, Constantia, Corbel, Impact, Trebuchet MS, Segoe UI Emoji/Script, Wingdings, Webdings, Marlett and others). Same result in two clean profiles each. Veilryn's own fonts (Chakra Petch, Aquire) were **not** detectable | Adopt Mullvad's `font.system.whitelist` and per-script `font.name-list.*` (the preprocessed values are in the shipped build) and verify bundled fonts activate | re-run the font probe on a second Windows version |
@@ -172,7 +172,7 @@ below is source-level only until Stage 5 confirms behaviour.
 | F13 | Scrollbar/OS leaks | BB 42528 (no system scrollbar size) | Not patched | Missing | Low-Med | scrollbar width reveals OS settings | Evaluate the patch | measure `offsetWidth-clientWidth` |
 | F14 | Clipboard/copy | BB 41791, 33955, 42019 | Firefox defaults | Missing | Low | privacy not fingerprint | Evaluate (clearing clipboard on exit surprises users) | manual |
 | F15 | Probing apps | BB 40432 | Not patched | Missing | Medium | sites can detect installed handlers | Port patch | protocol-probe script |
-| F16 | Dark-mode visibility | RFP forces `prefers-color-scheme: light` | Veilryn lets sites see the real value (patch 0006, `-CSSPrefersColorScheme` override) | **Weaker (measured)** | Medium | One extra bit that splits the anonymity set by theme preference; Veilryn's dark mode extension already darkens pages without it | Default to light under RFP; add "Let sites see my dark mode" as a **fingerprint-sensitive** switch | `matchMedia('(prefers-color-scheme: dark)')` |
+| F16 | Dark-mode visibility | RFP forces `prefers-color-scheme: light` | **hidden by default since Stage 3** (the "Hide dark mode from websites" switch stays) | **Equivalent (measured)** | Info | After: `prefers-color-scheme: dark` reports false | done; users can show it again in Settings | `matchMedia` probe |
 
 ### 5.2 Storage and sessions
 
@@ -442,3 +442,26 @@ locked prefs. The first Tor-mode run **failed closed** (offline, no network) bec
 once unlocked further down, so the lock check failed. I removed the duplicate (one locked entry
 remains); the fail-closed behaviour worked as designed. The engine changes are exported as
 `patches/0012-...` (a plain diff of four files; the Firefox tree itself is not committed for these). Nothing in the Veilryn repository is committed.
+
+## 11. Stage 3 progress (fingerprinting)
+
+Nothing here is committed. Measured on the rebuilt browser in a visible window with the same probe as 5.11.
+
+| Change | Result (before to after) |
+|---|---|
+| Letterboxing on by default (`privacy.resistFingerprinting.letterboxing`, Balanced profile too; Strict no longer differs by it) | Exact window sizes (984x605, 1184x755, 1321x704, 784x505, 2544x1233) became buckets (800x600, 1000x700, 1200x700, 600x500, 2400x1200) |
+| Dark mode hidden from sites by default (`-CSSPrefersColorScheme` removed from the fingerprinting overrides, here and in the Balanced profile) | `prefers-color-scheme: dark`: true to false |
+| `dom.webgpu.enabled` and `dom.webmidi.enabled` off | WebGPU present to absent; Web MIDI present to absent |
+
+Privacy-core tests: 41 pass (one test that assumed Strict differs from Balanced by letterboxing was
+updated). Existing profiles keep any value a user already set; only the defaults changed.
+
+**Reassessed, not changed: fonts (F5).** Firefox's "base" font list is Windows' own standard fonts,
+the same for everyone on one Windows version, so Veilryn's 42 exposed fonts mainly reveal the Windows
+version, not the person. Mullvad's narrower list (Base Browser patch 43322, a font list in the engine,
+not a pref) also merges Windows versions, but it relies on bundled fonts for emoji and symbols; porting
+it without those risks missing glyphs. Left for later, with a rendering test, if you want it.
+
+**Still open from the measured gaps:** Mullvad's fixed 1400x800 (needs the BB letterboxing patches),
+geolocation/service-worker/push/WebAuthn exposure (deliberate trade-offs), WebGL comparison (Mullvad's
+WebGL did not start here), storage/session mode and DoH modes (larger features needing your decisions).

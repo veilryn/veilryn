@@ -40,7 +40,7 @@ const PREFS: &[(&str, Kind, &str)] = &[
     ("veilryn.consent.enabled", Kind::Bool, "Automatic Consent Management"),
 ];
 
-const FPP: &str = "+AllTargets,-CanvasImageExtractionPrompt,-CanvasExtractionBeforeUserInputIsBlocked,-CSSPrefersColorScheme,-EfficientCanvasRandomization";
+const FPP: &str = "+AllTargets,-CanvasImageExtractionPrompt,-CanvasExtractionBeforeUserInputIsBlocked,-EfficientCanvasRandomization";
 const MAX_PRESETS: usize = 30;
 const MAX_NAME: usize = 40;
 
@@ -49,7 +49,7 @@ fn balanced() -> Map<String, Value> {
         "privacy.resistFingerprinting": true,
         "privacy.resistFingerprinting.pbmode": true,
         "privacy.resistFingerprinting.veilryn.blockCanvasExtraction": true,
-        "privacy.resistFingerprinting.letterboxing": false,
+        "privacy.resistFingerprinting.letterboxing": true,
         "privacy.fingerprintingProtection.overrides": FPP,
         "media.peerconnection.ice.default_address_only": true,
         "media.peerconnection.ice.no_host": false,
@@ -137,7 +137,7 @@ pub fn list(custom: &str) -> Value {
         json!({ "id": "balanced", "label": "Balanced", "builtin": true, "warning": null,
                 "description": "Strong privacy with few broken sites (Veilryn's defaults).", "prefs": balanced() }),
         json!({ "id": "strict", "label": "Strict", "builtin": true,
-                "description": "Adds letterboxing, stricter WebRTC and trimmed referrers.",
+                "description": "Adds stricter WebRTC and trimmed referrers (letterboxing is already on in Balanced).",
                 "warning": "Strict can break some sites: video calls behind proxies, sites that need the full referrer, and window-size-sensitive layouts.",
                 "prefs": strict() }),
     ];
@@ -257,8 +257,10 @@ mod tests {
     fn diff_lists_only_changes_and_warns() {
         let d = diff(&current_balanced(), "strict", "[]").unwrap();
         let prefs: Vec<&str> = d["changes"].as_array().unwrap().iter().map(|c| c["pref"].as_str().unwrap()).collect();
-        assert_eq!(prefs.len(), 4);
-        assert!(prefs.contains(&"privacy.resistFingerprinting.letterboxing"));
+        // Letterboxing is on in Balanced now, so Strict changes only WebRTC and referrers.
+        assert_eq!(prefs.len(), 3);
+        assert!(prefs.contains(&"network.http.referer.XOriginTrimmingPolicy"));
+        assert!(!prefs.contains(&"privacy.resistFingerprinting.letterboxing"));
         assert!(d["warning"].is_string());
         assert_eq!(diff(&current_balanced(), "balanced", "[]").unwrap()["changes"], json!([]));
         let mut loose = balanced();
