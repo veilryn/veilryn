@@ -550,3 +550,29 @@ privacy-first session mode, the recommended-extension configuration and extensio
 | Privacy-first session mode: **default on for new installs** | **Done and tested.** New profiles clear history, cookies and cache when Veilryn closes (`privacy.sanitize.sanitizeOnShutdown`); existing profiles are never changed; a one-time infobar says so and offers "Keep my history" and "Settings"; a switch in Settings > Veilryn controls it. Tests in real windows: a new profile's cookie did **not** survive a normal close and reopen; an existing profile's cookie **did**. Bookmarks, saved passwords and settings are not part of what is cleared |
 | DNS over HTTPS: **build it** | **Reassessed: Firefox 160 already has the modes** (Default, Increased, Maximum, Off, provider list, custom resolver) under Privacy and security, so Veilryn does not copy them. Added a Settings > Veilryn row that shows the **real** mode and opens Firefox's page. Tests: Maximum with Quad9 loaded example.com; Maximum with a dead resolver never loaded the page (**no fallback to normal DNS**); Increased with a dead resolver loaded it (falls back silently, as designed). **Finding:** Firefox labels "Default protection" as "Use secure DNS in regions where it's available", but in Veilryn that rollout is not used (the idle capture showed no DoH requests), so Default means the system's DNS; the new row says so |
 | Updater: **start a design** | Done: [updater-design.md](updater-design.md) (threat model, options, recommendation, verification plan). **No code written.** It needs five decisions from you (consent model, hosting, key custody, code-signing certificate, release cadence) |
+
+## 15. Tor-mode leak test with hostile page behaviour (Stage 5, proxy bypass)
+
+**Method.** The built browser ran in a Tor-mode profile. A local HTML file (not a network page) waited 100
+seconds for Tor to bootstrap and then tried, from page script: plain no-CORS fetches to
+`check.torproject.org` and `example.com`, a CORS fetch, a WebSocket, WebRTC with a Google STUN server, a
+fetch to an IPv6 literal, `sendBeacon`, `EventSource`, and `dns-prefetch`/`preconnect`/`prefetch` hints in the
+page head. For 175 s the operating system's TCP connection table and UDP endpoint table were sampled every
+400 ms for the browser's processes (and their children). The page wrote its results into the window title.
+
+| Result | Value |
+|---|---|
+| Browser processes' non-loopback TCP connections | **0** |
+| Browser processes' non-loopback UDP endpoints | **0** |
+| `tor.exe`'s outside connections | 5 (the Tor network) |
+| No-CORS fetches to `check.torproject.org` and `example.com` | both completed (`opaque`), so the Tor path worked while the test ran |
+| WebRTC | **`RTCPeerConnection` does not exist** (off by design in Tor mode) |
+| WebSocket, IPv6 literal, EventSource | errors (not connections; whether the Tor network or a server refused them was not determined) |
+| CORS fetch to `check.torproject.org/api/ip` | `TypeError` (a cross-origin rule for a file: page; not a network leak) |
+
+**Limits.** This is one run. The sampling can miss a connection that lives under 400 ms; it sees TCP
+connections and UDP *endpoints* but not UDP packets, so it **cannot prove DNS goes through Tor** (that needs a
+packet capture with administrator rights, still not done). A first attempt that used a `data:` page
+never ran (Firefox blocks top-level `data:` URLs from the command line), so its zero was meaningless and is not
+counted. Still open: service-worker, extension and background-request cases, and Base Browser's drag-and-drop
+(patch 42835) protection.
