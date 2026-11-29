@@ -1,0 +1,178 @@
+From: Veilryn <veilryn@users.noreply.github.com>
+Subject: [PATCH] Base Browser hardening ports: no app probing, no chrome locale/branding probing, optional NTLM/Negotiate block
+
+From Tor Browser's Base Browser patches (MPL 2.0): 40432 (external protocol
+handlers can't be probed when the prefs forbid launching them), 44865 (block
+chrome://*/locale), 29745 (chrome://branding only for non-content about pages),
+and 12974 made optional: network.auth.veilryn.block_ntlm_negotiate refuses NTLM
+and Negotiate challenges (Tor mode locks it on).
+---
+diff --git a/caps/nsScriptSecurityManager.cpp b/caps/nsScriptSecurityManager.cpp
+index ddeb7ec7d1..409fe98db7 100644
+--- a/caps/nsScriptSecurityManager.cpp
++++ b/caps/nsScriptSecurityManager.cpp
+@@ -1031,6 +1031,48 @@ nsresult nsScriptSecurityManager::CheckLoadURIFlags(
+         }
+       }
+ 
++      // Only allow some "about:" pages to have access to contentaccessible
++      // "chrome://branding/" assets. Otherwise web pages could easily and
++      // consistently detect the differences between channels when their
++      // branding differs. See tor-browser#43308 and tor-browser#42319.
++      // NOTE: The same assets under the alternative URI
++      // "resource:///chrome/browser/content/branding/" should already be
++      // inaccessible to web content, so we only add a condition for the chrome
++      // path.
++      if (targetScheme.EqualsLiteral("chrome")) {
++        nsAutoCString targetHost;
++        rv = aTargetBaseURI->GetHost(targetHost);
++        NS_ENSURE_SUCCESS(rv, rv);
++        if (targetHost.EqualsLiteral("branding")) {
++          // Disallow any Principal whose scheme is not "about", or is a
++          // contentaccessible "about" URI ("about:blank" or "about:srcdoc").
++          // NOTE: "about:blank" and "about:srcdoc" would be unexpected here
++          // since such a document spawned by a web document should inherit the
++          // same Principal URI. I.e. they would be "http:" or "https:" schemes.
++          // But we add this condition for extra assurances.
++          // NOTE: Documents with null Principals, like "about:blank" typed by
++          // the user, would also be excluded since the Principal URI would be
++          // "moz-nullprincipal:".
++          if (!aSourceBaseURI->SchemeIs("about") ||
++              NS_IsContentAccessibleAboutURI(aSourceBaseURI)) {
++            return NS_ERROR_DOM_BAD_URI;
++          }
++          // Also exclude "about:reader" from accessing branding assets. I.e. if
++          // a web page includes `<img src="chrome://branding/..." />` we do not
++          // want it to render within "about:reader" either.
++          // Though it is unknown whether the information within "about:reader"
++          // would be exploitable by a web page, we also want to exclude
++          // "about:reader" for consistency: if it does not display in the
++          // original web page, it should not display in "about:reader" either.
++          nsAutoCString sourcePath;
++          rv = aSourceBaseURI->GetFilePath(sourcePath);
++          NS_ENSURE_SUCCESS(rv, rv);
++          if (sourcePath.EqualsLiteral("reader")) {
++            return NS_ERROR_DOM_BAD_URI;
++          }
++        }
++      }
++
+       if (targetScheme.EqualsLiteral("resource")) {
+         if (StaticPrefs::security_all_resource_uri_content_accessible()) {
+           return NS_OK;
+@@ -1054,6 +1096,12 @@ nsresult nsScriptSecurityManager::CheckLoadURIFlags(
+           return NS_OK;
+         }
+       } else if (targetScheme.EqualsLiteral("chrome")) {
++        nsAutoCString path;
++        if (NS_SUCCEEDED(aTargetURI->GetPathQueryRef(path)) &&
++            StringBeginsWith(path, "/locale/"_ns)) {
++          return NS_ERROR_DOM_BAD_URI;
++        }
++
+         // Allow the load only if the chrome package is allowlisted.
+         nsCOMPtr<nsIXULChromeRegistry> reg(
+             do_GetService(NS_CHROMEREGISTRY_CONTRACTID));
+diff --git a/extensions/auth/nsHttpNegotiateAuth.cpp b/extensions/auth/nsHttpNegotiateAuth.cpp
+index 27daece946..bd4d71c458 100644
+--- a/extensions/auth/nsHttpNegotiateAuth.cpp
++++ b/extensions/auth/nsHttpNegotiateAuth.cpp
+@@ -41,6 +41,7 @@
+ #include "mozilla/net/HttpAuthUtils.h"
+ #include "mozilla/ClearOnShutdown.h"
+ #include "mozilla/net/DNS.h"
++#include "mozilla/Preferences.h"
+ #include "mozilla/StaticPrefs_browser.h"
+ #include "mozilla/StaticPrefs_network.h"
+ 
+@@ -250,6 +251,14 @@ nsHttpNegotiateAuth::ChallengeReceived(nsIHttpAuthenticableChannel* authChannel,
+                                        nsISupports** continuationState,
+                                        bool* identityInvalid) {
+   *identityInvalid = false;
++
++  // Veilryn (Tor Base Browser patch 12974): never answer a Negotiate challenge
++  // when the block is on (Tor mode).
++  if (mozilla::Preferences::GetBool(
++          "network.auth.veilryn.block_ntlm_negotiate", false)) {
++    return NS_ERROR_ABORT;
++  }
++
+   if (*continuationState) {
+     nsCOMPtr<nsIAuthModule> existing = do_QueryInterface(*continuationState);
+     return existing ? NS_OK : NS_ERROR_UNEXPECTED;
+diff --git a/netwerk/protocol/http/nsHttpNTLMAuth.cpp b/netwerk/protocol/http/nsHttpNTLMAuth.cpp
+index 4b6e5f7208..3130e40874 100644
+--- a/netwerk/protocol/http/nsHttpNTLMAuth.cpp
++++ b/netwerk/protocol/http/nsHttpNTLMAuth.cpp
+@@ -27,6 +27,7 @@
+ #include "mozilla/ClearOnShutdown.h"
+ #include "mozilla/Maybe.h"
+ #include "mozilla/Mutex.h"
++#include "mozilla/Preferences.h"
+ #include "mozilla/StaticPrefs_browser.h"
+ #include "mozilla/Tokenizer.h"
+ #include "mozilla/net/DNS.h"
+@@ -194,6 +195,12 @@ nsHttpNTLMAuth::ChallengeReceived(nsIHttpAuthenticableChannel* channel,
+ 
+   *identityInvalid = false;
+ 
++  // Veilryn (Tor Base Browser patch 12974): never answer an NTLM challenge when
++  // the block is on (Tor mode).
++  if (Preferences::GetBool("network.auth.veilryn.block_ntlm_negotiate", false)) {
++    return NS_ERROR_ABORT;
++  }
++
+   // Start a new auth sequence if the challenge is exactly "NTLM".
+   // If native NTLM auth apis are available and enabled through prefs,
+   // try to use them.
+diff --git a/uriloader/exthandler/nsExternalHelperAppService.cpp b/uriloader/exthandler/nsExternalHelperAppService.cpp
+index ccebdcc8fe..bc283ec279 100644
+--- a/uriloader/exthandler/nsExternalHelperAppService.cpp
++++ b/uriloader/exthandler/nsExternalHelperAppService.cpp
+@@ -925,8 +925,34 @@ nsresult nsExternalHelperAppService::GetFileTokenForPath(
+ //////////////////////////////////////////////////////////////////////////////////////////////////////
+ // begin external protocol service default implementation...
+ //////////////////////////////////////////////////////////////////////////////////////////////////////
++
++static const char kExternalProtocolPrefPrefix[] =
++    "network.protocol-handler.external.";
++static const char kExternalProtocolDefaultPref[] =
++    "network.protocol-handler.external-default";
++
+ NS_IMETHODIMP nsExternalHelperAppService::ExternalProtocolHandlerExists(
+     const char* aProtocolScheme, bool* aHandlerExists) {
++  // Veilryn (from Tor's Base Browser patch 40432, Bugzilla 1711084): a scheme
++  // the prefs forbid launching must not report whether an app handles it, or
++  // a web page could probe which applications are installed. Same check as
++  // LoadURI below.
++  nsAutoCString externalPref(kExternalProtocolPrefPrefix);
++  externalPref += aProtocolScheme;
++  bool allowLoad = false;
++  *aHandlerExists = false;
++  if (NS_FAILED(Preferences::GetBool(externalPref.get(), &allowLoad))) {
++    // no scheme-specific value, check the default
++    if (NS_FAILED(
++            Preferences::GetBool(kExternalProtocolDefaultPref, &allowLoad))) {
++      return NS_OK;  // missing default pref
++    }
++  }
++
++  if (!allowLoad) {
++    return NS_OK;  // explicitly denied
++  }
++
+   nsCOMPtr<nsIHandlerInfo> handlerInfo;
+   nsresult rv = GetProtocolHandlerInfo(nsDependentCString(aProtocolScheme),
+                                        getter_AddRefs(handlerInfo));
+@@ -969,11 +995,6 @@ NS_IMETHODIMP nsExternalHelperAppService::IsExposedProtocol(
+   return NS_OK;
+ }
+ 
+-static const char kExternalProtocolPrefPrefix[] =
+-    "network.protocol-handler.external.";
+-static const char kExternalProtocolDefaultPref[] =
+-    "network.protocol-handler.external-default";
+-
+ // static
+ bool nsExternalHelperAppService::SchemeRequiresUserActivationToLaunch(
+     nsIPrincipal* aTriggeringPrincipal, const nsACString& aScheme) {

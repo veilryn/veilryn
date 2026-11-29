@@ -68,6 +68,9 @@ export const TOR_MODE_PREFS = [
   ["network.proxy.fast_path_system_direct", false, true],
   ["network.proxy.failover_direct", false, true],
   ["network.proxy.allow_bypass", false, true],
+  // Veilryn build only (patches/0012): refuse NTLM/Negotiate challenges, and keep sites from
+  // probing for installed apps (external-default is locked false further down).
+  ["network.auth.veilryn.block_ntlm_negotiate", true, true],
   ["network.proxy.share_proxy_settings", false, false],
   ["network.security.ports.banned", "", true],
   ["network.http.max-persistent-connections-per-proxy", 256, false],
@@ -91,7 +94,7 @@ export const TOR_MODE_PREFS = [
   ["media.peerconnection.ice.default_address_only", true, true],
   ["media.peerconnection.ice.no_host", true, true],
   ["media.navigator.enabled", false, true],
-  ["network.protocol-handler.external-default", false, false],
+  ["network.protocol-handler.external-default", false, true],
   ["network.http.windows-sso.enabled", false, true],
   ["network.http.microsoft-entra-sso.enabled", false, true],
   ["network.auth.subresource-http-auth-allow", 1, false],
@@ -100,8 +103,6 @@ export const TOR_MODE_PREFS = [
   ["browser.urlbar.speculativeConnect.enabled", false, true],
   ["browser.places.speculativeConnect.enabled", false, true],
   ["network.prefetch-next", false, true],
-  ["network.predictor.enabled", false, true],
-  ["network.predictor.enable-prefetch", false, true],
   ["browser.send_pings", false, true],
   ["network.captive-portal-service.enabled", false, true],
   ["network.connectivity-service.enabled", false, true],

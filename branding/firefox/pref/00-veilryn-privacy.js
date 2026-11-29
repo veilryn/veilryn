@@ -99,6 +99,18 @@ pref("network.prefetch-next", false);
 pref("network.dns.disablePrefetch", true);
 pref("browser.urlbar.speculativeConnect.enabled", false);
 pref("browser.places.speculativeConnect.enabled", false);
+// Firefox opens extra connections to a site before a page asks for them (up to 20 at once by
+// default: <link rel=preconnect>, link hovers, address-bar hints). That reveals your browsing
+// intent to servers and networks. Measured in the Mullvad comparison: with this at 0 a
+// preconnect hint opened no connection; at the default it opened one.
+pref("network.http.speculative-parallel-limit", 0);
+// Resolve names only when a page is actually opened: no DNS lookups for every link on a page
+// (the https setting is already off; plain-http pages default to on).
+pref("dom.prefetch_dns_for_anchor_http_document", false);
+pref("network.dns.disablePrefetchFromHTTPS", true);
+// Without Veilryn's "bypass protection" build flag, Firefox lets code mark a request to skip the
+// proxy you configured (extensions, internal requests). Off: a VPN or proxy setting applies to all.
+pref("network.proxy.allow_bypass", false);
 pref("media.peerconnection.ice.default_address_only", true);
 
 // --- HTTPS-Only mode -------------------------------------------------------------

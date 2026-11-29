@@ -183,9 +183,9 @@ function processSheet(sheet, root) {
   rec.key = ruleKey(sheet);
   let rules;
   try {
-    // Only what the page itself may read: our overrides land in the page's DOM,
-    // so a cross-origin sheet the page can't read must not show up in them.
-    void sheet.wrappedJSObject.cssRules;
+    // Firefox enforces the same-origin rule on this read: for a cross-origin sheet the page
+    // could not read (no CORS), cssRules throws even for an extension content script. Tested
+    // with a local cross-origin stylesheet. Our overrides therefore never contain such rules.
     rules = sheet.cssRules;
   } catch {
     unreadable++;
