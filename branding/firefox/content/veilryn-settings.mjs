@@ -40,6 +40,7 @@ Preferences.addAll(
     { id: "dom.webgpu.enabled", type: "bool" },
     { id: "dom.webmidi.enabled", type: "bool" },
     { id: "privacy.sanitize.sanitizeOnShutdown", type: "bool" },
+    { id: "veilryn.security.level", type: "string" },
   ].filter(p => !Preferences.get(p.id))
 );
 
@@ -68,6 +69,20 @@ Preferences.addSetting({
   pref: "services.settings.veilryn.allowed_collections",
   get: list => !!list,
   set: on => (on ? Services.prefs.getDefaultBranch("").getStringPref("services.settings.veilryn.allowed_collections", "") : ""),
+});
+// Security level: Balanced / Strict / Maximum (privacy/modules/VeilrynSecurityLevel.sys.mjs). Shown as
+// "Custom" when a pref the level sets was changed by hand.
+const { VeilrynSecurityLevel } = ChromeUtils.importESModule("resource:///modules/VeilrynSecurityLevel.sys.mjs");
+Preferences.addSetting({
+  id: "veilrynSecurityLevel",
+  pref: "veilryn.security.level",
+  get: () => VeilrynSecurityLevel.current(),
+  set(level) {
+    if (level != "custom") {
+      VeilrynSecurityLevel.setLevel(level);
+    }
+    return Services.prefs.getStringPref("veilryn.security.level", "balanced");
+  },
 });
 // Clear history, cookies and cache when Veilryn closes (Firefox's own clear-on-exit; its detailed
 // choices stay under Privacy and security). Bookmarks, saved passwords and settings are never cleared.
@@ -457,6 +472,18 @@ SettingGroupManager.registerGroups({
       { id: "veilrynCompact", l10nId: "veilryn-compact" },
       { id: "veilrynSquareTabs", l10nId: "veilryn-square-tabs" },
       { id: "veilrynFont", l10nId: "veilryn-font" },
+    ],
+  },
+  veilrynSecurityGroup: {
+    l10nId: "veilryn-security-group",
+    headingLevel: 2,
+    items: [
+      {
+        id: "veilrynSecurityLevel",
+        l10nId: "veilryn-security-level",
+        control: "moz-select",
+        options: ["balanced", "strict", "maximum", "custom"].map(value => ({ value, l10nId: `veilryn-security-${value}` })),
+      },
     ],
   },
   veilrynFingerprintingGroup: {

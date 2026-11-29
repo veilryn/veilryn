@@ -43,6 +43,23 @@ veilryn-font =
     .label = Use the Veilryn font
     .description = Chakra Petch for menus, tabs and Veilryn's pages. Websites keep their own fonts.
 
+## Security level
+
+veilryn-security-group =
+    .label = Security level
+    .description = How much websites are allowed to run. Higher levels block features attackers use against browsers, and break more sites. NoScript (installed with Veilryn) enforces the script rules and uBlock Origin keeps filtering ads and trackers at every level. Restart Veilryn after changing it so the JavaScript engine switches apply.
+
+veilryn-security-level =
+    .label = Level
+veilryn-security-balanced =
+    .label = Balanced: everything works (recommended)
+veilryn-security-strict =
+    .label = Strict: scripts only on https sites; some fonts and math off; audio and video need a click
+veilryn-security-maximum =
+    .label = Maximum: JavaScript off by default, static sites only
+veilryn-security-custom =
+    .label = Custom (a related setting was changed by hand)
+
 ## Fingerprinting
 
 veilryn-fingerprinting-group =

@@ -1043,6 +1043,8 @@ export class VeilrynTorModeStartup {
         VeilrynTorMode._startTor();
       }
     }
+    // Security levels: enforce the saved level's prefs and configure NoScript when it starts.
+    ChromeUtils.importESModule("resource:///modules/VeilrynSecurityLevel.sys.mjs").VeilrynSecurityLevel.init();
     if (!VeilrynTorMode.isTorProfile) {
       applySessionDefaults();
       Services.obs.addObserver(win => showSessionNotice(win), "browser-delayed-startup-finished");

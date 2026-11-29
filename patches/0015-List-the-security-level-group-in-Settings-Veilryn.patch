@@ -1,0 +1,15 @@
+From: Veilryn <veilryn@users.noreply.github.com>
+Subject: [PATCH] List the Security level group in Settings > Veilryn
+---
+ browser/components/preferences/preferences.js | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/browser/components/preferences/preferences.js b/browser/components/preferences/preferences.js
+--- a/browser/components/preferences/preferences.js
++++ b/browser/components/preferences/preferences.js
+@@ -260,5 +260,6 @@ const CONFIG_PANES = Object.freeze({
+     groupIds: [
+       "veilrynLook",
++      "veilrynSecurityGroup",
+       "veilrynFingerprintingGroup",
+       "veilrynNetworkGroup",

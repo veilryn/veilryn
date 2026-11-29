@@ -576,3 +576,51 @@ packet capture with administrator rights, still not done). A first attempt that 
 never ran (Firefox blocks top-level `data:` URLs from the command line), so its zero was meaningless and is not
 counted. Still open: service-worker, extension and background-request cases, and Base Browser's drag-and-drop
 (patch 42835) protection.
+
+## 16. Security levels (spec section 10), with NoScript and uBlock Origin
+
+**What was built.** Settings > Veilryn > **Security level**: Balanced, Strict, Maximum (and "Custom" when a related
+pref was changed by hand). It is Mullvad's Standard / Safer / Safest, taken from the shipped source
+(`SecurityLevel.sys.mjs`), not from memory:
+
+| Level | JavaScript engine and fonts | NoScript policy |
+|---|---|---|
+| Balanced (Mullvad Standard) | Firefox defaults | everything allowed |
+| Strict (Safer) | JIT off, MathML off, Graphite and OpenType-SVG off | sites on **plain http** may not run script, media, WebGL, WebAssembly or fetch; https sites may run script, fonts, frames |
+| Maximum (Safest) | the same plus SVG off | only frames and the basics, on every site |
+
+Pieces: `privacy/modules/VeilrynSecurityLevel.sys.mjs` (new); `patches/0014` (Base Browser patch 40069, extension
+message helpers, hand-merged); `patches/0015` (lists the new group in Settings); NoScript added to
+`policies.json` as a **force-installed** add-on from addons.mozilla.org, the same way uBlock Origin is
+installed. Force-installed so that Strict and Maximum cannot be silently switched off by disabling NoScript.
+
+**Tested in real browser profiles (fresh profile per level, NoScript and uBlock Origin installed at first start):**
+
+| Test page (served over plain http) | Balanced | Strict | Maximum |
+|---|---|---|---|
+| page's own inline script ran | **yes** | **no** | **no** |
+| script file from the same server ran | **yes** | no (never requested) | no (never requested) |
+| image from the same server loaded | yes | yes | yes |
+
+**uBlock Origin works with NoScript.** With a uBlock Origin rule blocking a stand-in tracker host
+(`127.0.0.2`, added through a temporary managed setting that was removed again), at **every** level the tracker was
+requested **zero** times, including at Balanced, where NoScript allowed scripts and the page's own scripts ran.
+At Strict and Maximum, where NoScript blocked scripts, the control image still loaded and the tracker image was
+still blocked. So the two act independently: uBlock Origin filters requests, NoScript limits what a site may run.
+
+**Two things found while building it**
+
+- NoScript opened its **"Welcome to NoScript" questionnaire tab** at first start. Mullvad's message to NoScript
+  includes `isTorBrowser: true` (NoScript's "the browser manages the policy" mode); my first port left it out. With it,
+  the questionnaire closes itself; checked in a fresh profile (only the Settings tab remained).
+- That mode makes NoScript **forget per-site choices at exit** (NoScript has an option to remember them). Security
+  levels are therefore best treated as a level, not a per-site allow list. Strict and Maximum users who want a site
+  to work should tell NoScript to remember it, or go back to Balanced.
+
+**Honest limits.** The JavaScript-engine switches (JIT and so on) apply after a restart, and the setting says so.
+I tested **plain-http pages** (the only kind my local server can serve) for the Strict rule that http sites run no
+script; I did **not** test that an **https** page does run scripts at Strict, nor media click-to-play, nor font
+and MathML rendering at the higher levels. NoScript is a new first-run download from `addons.mozilla.org` (added to
+the network inventory). NoScript's licence (GPL) means Veilryn installs it from the add-on site rather than
+redistributing it. The Tor-mode profile uses the same module and the same default (Balanced); a stricter default for
+Tor mode is a decision for you.

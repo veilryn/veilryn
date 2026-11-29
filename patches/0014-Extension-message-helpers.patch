@@ -1,0 +1,87 @@
+From: Veilryn <veilryn@users.noreply.github.com>
+Subject: [PATCH] Helpers for message passing with extensions (from Base Browser 40069)
+
+Lets browser code send a message to, and wait for a message from, a given
+extension's background page. Veilryn's security levels use it to configure
+NoScript. Tor Browser / Base Browser patch 40069 (MPL 2.0), renamed
+(veilryn...) and hand-merged: the first hunk's context moved in Firefox 160.
+---
+diff --git a/toolkit/components/extensions/ExtensionParent.sys.mjs b/toolkit/components/extensions/ExtensionParent.sys.mjs
+index eb60945996..baa289c4a0 100644
+--- a/toolkit/components/extensions/ExtensionParent.sys.mjs
++++ b/toolkit/components/extensions/ExtensionParent.sys.mjs
+@@ -240,6 +240,8 @@ const ProxyMessenger = {
+    */
+   portReceivers: new Map(),
+ 
++  _veilrynRuntimeMessageListeners: [],
++
+   init() {
+     this.conduit = new lazy.BroadcastConduit(ProxyMessenger, {
+       id: "ProxyMessenger",
+@@ -377,6 +379,10 @@ const ProxyMessenger = {
+   },
+ 
+   async recvRuntimeMessage(arg, { sender }) {
++    // Veilryn (Base Browser patch 40069): browser code can listen for some extension messages.
++    for (const listener of this._veilrynRuntimeMessageListeners) {
++      listener(arg);
++    }
+     let kind = await this.normalizeArgs(arg, sender);
+     arg.query = true;
+     let { promises } = this.conduit.castRuntimeMessage(kind, arg);
+@@ -2569,6 +2575,45 @@ export var StartupCache = {
+ 
+ Services.obs.addObserver(StartupCache, "startupcache-invalidate");
+ 
++// Veilryn (Base Browser patch 40069, MPL 2.0): send a message to an extension's background page and
++// wait for a message from it, so browser code (security levels) can configure NoScript.
++async function veilrynSendExtensionMessage(extensionId, message) {
++  // Broadcast to every child conduit listening for a "RuntimeMessage": the extension's
++  // background page or other extension pages using browser.runtime.onMessage.
++  const result = await ProxyMessenger.conduit.castRuntimeMessage("messenger", {
++    extensionId,
++    holder: new StructuredCloneHolder("veilrynSendExtensionMessage", null, message),
++    query: true,
++    firstResponse: true,
++    sender: {
++      id: extensionId,
++      envType: "addon_child",
++    },
++  });
++  return result
++    ? result.value
++    : Promise.reject({ message: ERROR_NO_RECEIVERS });
++}
++
++async function veilrynWaitForExtensionMessage(extensionId, checker) {
++  return new Promise(resolve => {
++    const msgListener = msg => {
++      try {
++        if (msg && msg.extensionId === extensionId) {
++          const deserialized = msg.holder.deserialize({});
++          if (checker(deserialized)) {
++            const idx =
++              ProxyMessenger._veilrynRuntimeMessageListeners.indexOf(msgListener);
++            ProxyMessenger._veilrynRuntimeMessageListeners.splice(idx, 1);
++            resolve(deserialized);
++          }
++        }
++      } catch (e) {}
++    };
++    ProxyMessenger._veilrynRuntimeMessageListeners.push(msgListener);
++  });
++}
++
+ export var ExtensionParent = {
+   GlobalManager,
+   HiddenExtensionPage,
+@@ -2581,6 +2626,8 @@ export var ExtensionParent = {
+   watchExtensionProxyContextLoad,
+   watchExtensionWorkerContextLoaded,
+   DebugUtils,
++  veilrynSendExtensionMessage,
++  veilrynWaitForExtensionMessage,
+ };
+ 
+ // browserPaintedPromise and browserStartupPromise are promises that
