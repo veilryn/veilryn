@@ -985,6 +985,47 @@ Object.assign(VeilrynTorMode, {
 });
 
 /** XPCOM entry point (components.conf: category profile-after-change). */
+// --- Session defaults (all Veilryn profiles except the Tor-mode profile) ---------------------
+// Brand-new profiles clear history, cookies and cache when Veilryn closes; existing profiles are
+// never changed. "New" = browser.migration.version has no value yet at profile-after-change
+// (Firefox sets it a moment later, in BrowserGlue). The user is told once, in an infobar.
+const PREF_SESSION_DECIDED = "veilryn.session.decided";
+const PREF_SESSION_NOTICE = "veilryn.session.notice.pending";
+function applySessionDefaults() {
+  if (Services.prefs.getBoolPref(PREF_SESSION_DECIDED, false)) {
+    return;
+  }
+  const isNewProfile = !Services.prefs.prefHasUserValue("browser.migration.version");
+  if (isNewProfile) {
+    Services.prefs.setBoolPref("privacy.sanitize.sanitizeOnShutdown", true);
+    Services.prefs.setBoolPref(PREF_SESSION_NOTICE, true);
+  }
+  Services.prefs.setBoolPref(PREF_SESSION_DECIDED, true);
+}
+function showSessionNotice(win) {
+  if (!Services.prefs.getBoolPref(PREF_SESSION_NOTICE, false)) {
+    return;
+  }
+  Services.prefs.setBoolPref(PREF_SESSION_NOTICE, false);
+  win.gNotificationBox?.appendNotification(
+    "veilryn-session-cleanup",
+    {
+      label: "Veilryn clears your history, cookies and cache when it closes. Bookmarks, saved passwords and settings are kept.",
+      priority: win.gNotificationBox.PRIORITY_INFO_MEDIUM,
+    },
+    [
+      {
+        label: "Keep my history",
+        callback: () => Services.prefs.setBoolPref("privacy.sanitize.sanitizeOnShutdown", false),
+      },
+      {
+        label: "Settings",
+        callback: () => win.openTrustedLinkIn("about:preferences#veilryn", "tab"),
+      },
+    ]
+  );
+}
+
 export class VeilrynTorModeStartup {
   observe(subject, topic) {
     if (topic !== "profile-after-change") {
@@ -1001,6 +1042,10 @@ export class VeilrynTorModeStartup {
         Services.prefs.clearUserPref(PREF_FAILURE);
         VeilrynTorMode._startTor();
       }
+    }
+    if (!VeilrynTorMode.isTorProfile) {
+      applySessionDefaults();
+      Services.obs.addObserver(win => showSessionNotice(win), "browser-delayed-startup-finished");
     }
     VeilrynTorMode.initWindows();
   }

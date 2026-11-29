@@ -536,6 +536,17 @@ group. This had gone unnoticed because the pane had not been opened in a real wi
 Updates group was added. A check that compared every pref the file uses with the registered list now
 passes.
 
-**Not yet verified:** that each new switch writes the right value when clicked (the screenshot shows
-the right starting states only), and the dashboard tooltip text. **Still open:** DNS-over-HTTPS modes,
+**Switches verified (clicked in a real window, prefs read after a normal close):** Allow WebGPU on gave
+`dom.webgpu.enabled=true`; Connect-only-when-I-open off gave `speculative-parallel-limit=20`; Update-only-
+needed-lists off gave an empty allowlist; Block NTLM on gave `block_ntlm_negotiate=true`; Letterboxing off gave
+`letterboxing=false`. Turning the lists and connection switches off and on again left no user value, so
+they return to the defaults. **Not yet verified:** the dashboard tooltip text (code-checked only). **Still open:** DNS-over-HTTPS modes,
 privacy-first session mode, the recommended-extension configuration and extension permission review.
+
+## 14. Decisions you made, and what was done
+
+| Your decision | Result |
+|---|---|
+| Privacy-first session mode: **default on for new installs** | **Done and tested.** New profiles clear history, cookies and cache when Veilryn closes (`privacy.sanitize.sanitizeOnShutdown`); existing profiles are never changed; a one-time infobar says so and offers "Keep my history" and "Settings"; a switch in Settings > Veilryn controls it. Tests in real windows: a new profile's cookie did **not** survive a normal close and reopen; an existing profile's cookie **did**. Bookmarks, saved passwords and settings are not part of what is cleared |
+| DNS over HTTPS: **build it** | **Reassessed: Firefox 160 already has the modes** (Default, Increased, Maximum, Off, provider list, custom resolver) under Privacy and security, so Veilryn does not copy them. Added a Settings > Veilryn row that shows the **real** mode and opens Firefox's page. Tests: Maximum with Quad9 loaded example.com; Maximum with a dead resolver never loaded the page (**no fallback to normal DNS**); Increased with a dead resolver loaded it (falls back silently, as designed). **Finding:** Firefox labels "Default protection" as "Use secure DNS in regions where it's available", but in Veilryn that rollout is not used (the idle capture showed no DoH requests), so Default means the system's DNS; the new row says so |
+| Updater: **start a design** | Done: [updater-design.md](updater-design.md) (threat model, options, recommendation, verification plan). **No code written.** It needs five decisions from you (consent model, hosting, key custody, code-signing certificate, release cadence) |

@@ -39,6 +39,7 @@ Preferences.addAll(
     { id: "services.settings.veilryn.allowed_collections", type: "string" },
     { id: "dom.webgpu.enabled", type: "bool" },
     { id: "dom.webmidi.enabled", type: "bool" },
+    { id: "privacy.sanitize.sanitizeOnShutdown", type: "bool" },
   ].filter(p => !Preferences.get(p.id))
 );
 
@@ -67,6 +68,36 @@ Preferences.addSetting({
   pref: "services.settings.veilryn.allowed_collections",
   get: list => !!list,
   set: on => (on ? Services.prefs.getDefaultBranch("").getStringPref("services.settings.veilryn.allowed_collections", "") : ""),
+});
+// Clear history, cookies and cache when Veilryn closes (Firefox's own clear-on-exit; its detailed
+// choices stay under Privacy and security). Bookmarks, saved passwords and settings are never cleared.
+Preferences.addSetting({ id: "veilrynClearOnExit", pref: "privacy.sanitize.sanitizeOnShutdown" });
+// DNS over HTTPS: Firefox's own setting (Privacy and security) already has Default / Increased /
+// Maximum (never falls back) / Off, provider choice and a custom resolver, so Veilryn doesn't copy it;
+// this row shows what is really in effect and opens it. Measured: "Default protection" means the
+// system's DNS in Veilryn, because Mozilla's regional rollout isn't used.
+function dohState() {
+  let mode = Services.dns.currentTrrMode;
+  let host = "";
+  try {
+    host = new URL(Services.dns.currentTrrURI).host;
+  } catch (e) {}
+  switch (mode) {
+    case 2:
+      return `Increased: encrypted DNS through ${host || "your chosen resolver"}, falling back to your system's DNS if it fails.`;
+    case 3:
+      return `Maximum: encrypted DNS through ${host || "your chosen resolver"}, never falling back; sites will not load if it is down.`;
+    case 5:
+      return "Off: your system's DNS.";
+    default:
+      return "Default: your system's DNS, which your network provider can see.";
+  }
+}
+Preferences.addSetting({
+  id: "veilrynDoH",
+  getControlConfig: config => ({ ...config, l10nArgs: { state: dohState() } }),
+  onUserClick: () =>
+    Services.wm.getMostRecentWindow("navigator:browser")?.openTrustedLinkIn("about:preferences#privacy", "tab"),
 });
 // Refuse NTLM and Kerberos ("Negotiate") sign-in challenges. Always on in Tor mode.
 Preferences.addSetting({ id: "veilrynBlockNtlm", pref: "network.auth.veilryn.block_ntlm_negotiate" });
@@ -459,6 +490,7 @@ SettingGroupManager.registerGroups({
     headingLevel: 2,
     items: [
       { id: "veilrynBounceTracking", l10nId: "veilryn-bounce-tracking" },
+      { id: "veilrynDoH", l10nId: "veilryn-doh", control: "moz-box-button" },
       { id: "veilrynSpeculative", l10nId: "veilryn-speculative" },
       { id: "veilrynRemoteSettings", l10nId: "veilryn-remote-settings" },
       { id: "veilrynBlockNtlm", l10nId: "veilryn-block-ntlm" },
@@ -480,6 +512,7 @@ SettingGroupManager.registerGroups({
     l10nId: "veilryn-cleanup-group",
     headingLevel: 2,
     items: [
+      { id: "veilrynClearOnExit", l10nId: "veilryn-clear-on-exit" },
       ...["cookies", "storage", "history", "cache", "permissions"].map(id => ({
         id: `veilrynCleanup-${id}`,
         l10nId: `veilryn-cleanup-${id}`,

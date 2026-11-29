@@ -105,6 +105,14 @@ veilryn-bounce-tracking =
     .label = Bounce tracking protection
     .description = Some links pass you through a tracker's site for a moment ("bounce") so it can set a cookie. Veilryn regularly clears data from sites that only ever do that.
 
+veilryn-clear-on-exit =
+    .label = Clear history, cookies and cache when Veilryn closes
+    .description = On for new installs. Removes browsing, search and download history, cookies, site data and cached files at exit. Bookmarks, saved passwords, extensions and settings are kept. You stay signed in to sites only until you close Veilryn.
+
+veilryn-doh =
+    .label = DNS over HTTPS
+    .description = { $state } Change it under Privacy and security. Veilryn does not pick a resolver for you.
+
 veilryn-speculative =
     .label = Connect to a site only when I open it
     .description = Advanced. Firefox normally opens connections to sites before you click (link hovers and page hints), which tells servers what you are about to visit. Turning this off speeds some pages up slightly.
