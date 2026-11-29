@@ -499,9 +499,16 @@ dictionaries, ...). Turning those features off with their own prefs did **not** 
 with 13 prefs: no collection disappeared), so prefs are not the way.
 
 **Fix (patches/0013, JavaScript only):** `services.settings.veilryn.allowed_collections`. Remote
-Settings now syncs only the collections it names; Veilryn's default list keeps everything that protects
-you: certificate revocation (CRLite), intermediates, OneCRL, add-on and graphics blocklists, tracking
-and anti-tracking lists, the search-hijack blocklist and add-on manager settings. **Measured: 35 collections
+Settings now syncs only the collections it names (`bucket/*` allows a whole bucket). Veilryn's default keeps
+everything that protects you: **every** `security-state/*` and `blocklists/*` collection (so a new certificate
+or blocklist collection is never missed), the tracking-protection data (lists, anti-tracking and query
+stripping, URL-classifier skip and exception lists, cookie-partitioning exceptions, bounce-tracking
+exceptions, search-hijack blocklist) and add-on manager settings. A security review pointed out that my first
+list named collections one by one and missed several that exist in Firefox 160; the list is now by bucket and
+includes them. Deliberately left out: fingerprinting-protection-overrides (Veilryn turns remote overrides
+off), webcompat-interventions (Mozilla-pushed page fixes) and doh-config/doh-providers (the user picks the
+resolver). **Trade-off to remember:** a collection not on the list stops receiving updates until the next
+Veilryn release, so the list must be revisited at each Firefox update. **Measured: 35 collections
 requested before, 13 after** (22 gone, none new; the certificate and tracking-list downloads are unchanged).
 The other collections keep the data shipped in the browser; clearing the pref (empty) restores Mozilla's
 behaviour. **Not verified:** long-term effects (for example, search-engine definitions will not update
@@ -511,3 +518,24 @@ between releases, which is acceptable for a browser that ships DuckDuckGo).
 protection itself. The uBlock Origin list downloads use third-party CDNs (jsDelivr, GitHub Pages, GitLab
 Pages, Cloudflare Pages): they are required for the ad blocker to work, but they do reveal your IP to those
 hosts on each list update; a "download lists through one host" option is a possible later change.
+
+## 13. Stage 4 progress (settings and dashboard)
+
+Verified by opening Settings > Veilryn in the built browser (screenshot, not just a code check).
+
+| Where | What |
+|---|---|
+| Fingerprinting group (the "fingerprint-sensitive" tier) | New group text: everything here changes what websites can see and turning a protection off makes you easier to recognise. New switches **Allow WebGPU** and **Allow Web MIDI** (off by default), each saying it makes you easier to recognise. Letterboxing and dark-mode text updated |
+| Network privacy group ("advanced" tier, below the recommended levels) | **Connect to a site only when I open it** (speculative connections), **Update only the lists that protect me** (Remote Settings allowlist, with the measured 13-of-35 figure) and **Block Windows sign-in (NTLM and Kerberos)**; group text says none of this hides your IP |
+| Privacy Dashboard ring tooltip | The "Resist fingerprinting" line now says what is still visible when it is on, read from the real prefs (exact window size, dark mode, WebGPU, Web MIDI). **Code only: not yet seen in a running panel** |
+
+**A bug found on the way (not mine to Mullvad, but it mattered):** the whole Settings > Veilryn pane
+rendered **blank**. `veilryn.update.check` was used by the Updates setting but never registered, so
+the page threw "PreferenceNotAddedError" and drew nothing. Registered it; the pane now shows every
+group. This had gone unnoticed because the pane had not been opened in a real window since the
+Updates group was added. A check that compared every pref the file uses with the registered list now
+passes.
+
+**Not yet verified:** that each new switch writes the right value when clicked (the screenshot shows
+the right starting states only), and the dashboard tooltip text. **Still open:** DNS-over-HTTPS modes,
+privacy-first session mode, the recommended-extension configuration and extension permission review.

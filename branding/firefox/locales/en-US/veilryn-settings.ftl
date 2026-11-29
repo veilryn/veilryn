@@ -47,6 +47,7 @@ veilryn-font =
 
 veilryn-fingerprinting-group =
     .label = Fingerprinting
+    .description = Everything in this group changes what websites can see about your device. Turning a protection off makes you easier to recognise; the recommended settings are the ones already on.
 
 veilryn-fingerprinting =
     .label = resistFingerprinting
@@ -59,6 +60,14 @@ veilryn-hide-dark-mode =
 veilryn-block-canvas-extraction =
     .label = Block canvas image reading
     .description = Sites get random noise instead of images read back from a canvas until you allow them. Strongest canvas protection, but images you upload on many chat and social sites arrive scrambled. When off, canvas readouts still get subtle per-session noise.
+
+veilryn-webgpu =
+    .label = Allow WebGPU
+    .description = Lets sites use your graphics card directly. Off by default: it exposes details about the card, and sites fall back to WebGL. Turning it on makes you easier to recognise.
+
+veilryn-webmidi =
+    .label = Allow Web MIDI
+    .description = Lets sites see and use connected music devices. Off by default. Turning it on makes you easier to recognise.
 
 veilryn-letterboxing =
     .label = Letterboxing
@@ -90,11 +99,23 @@ veilryn-profile-delete =
 
 veilryn-network-group =
     .label = Network privacy
-    .description = Levels for protections Firefox already has. Stricter levels can break some sites.
+    .description = Levels for protections Firefox already has, then advanced options. Stricter levels can break some sites. None of this hides your IP address; a VPN or Tor mode does that.
 
 veilryn-bounce-tracking =
     .label = Bounce tracking protection
     .description = Some links pass you through a tracker's site for a moment ("bounce") so it can set a cookie. Veilryn regularly clears data from sites that only ever do that.
+
+veilryn-speculative =
+    .label = Connect to a site only when I open it
+    .description = Advanced. Firefox normally opens connections to sites before you click (link hovers and page hints), which tells servers what you are about to visit. Turning this off speeds some pages up slightly.
+
+veilryn-remote-settings =
+    .label = Update only the lists that protect me
+    .description = Advanced. Mozilla's update service normally sends about 35 sets of lists to every browser, including ones for features Veilryn removed. When on, Veilryn fetches only certificate revocation, blocklists and tracking-protection data (13 instead of 35 requests, measured). Anything else keeps the version that came with Veilryn.
+
+veilryn-block-ntlm =
+    .label = Block Windows sign-in (NTLM and Kerberos)
+    .description = Advanced. Stops sites from asking your computer to sign you in automatically, which can reveal who you are on a work or school network. Always on in Tor mode. Turn on only if you do not rely on company or school sign-in.
 
 veilryn-webrtc =
     .label = Video and voice calls (WebRTC)

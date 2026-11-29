@@ -283,8 +283,8 @@ export const VeilrynPanel = {
       el(doc, "div", {
         class: "vp-ring",
         role: "img",
-        "aria-label": `${on} of ${list.length} protections on: ${list.map(p => `${p.label} ${p.on ? "on" : "off"}`).join(", ")}`,
-        title: list.map(p => `${p.on ? "■" : "□"} ${p.label}`).join("\n"),
+        "aria-label": `${on} of ${list.length} protections on: ${list.map(p => `${p.label} ${p.on ? "on" : "off"}${p.detail ? ` (${p.detail})` : ""}`).join(", ")}`,
+        title: list.map(p => `${p.on ? "■" : "□"} ${p.label}${p.on && p.detail ? ` (but ${p.detail})` : ""}`).join("\n"),
       },
         svg,
         el(doc, "div", { class: "vp-ring-core" },

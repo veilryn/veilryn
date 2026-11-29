@@ -120,12 +120,19 @@ pref("dom.webmidi.enabled", false);
 // Remote Settings (Mozilla's update service for lists and rules) normally syncs about 35
 // collections in the first minutes, including ones for features Veilryn removed (AI prompts,
 // translations, new-tab sponsors, top sites, search telemetry, devtools device lists, password
-// recipes...). Veilryn's engine patch (patches/0013) syncs only these: certificate revocation
-// (CRLite), intermediates, OneCRL, add-on and graphics blocklists, tracking-protection and
-// anti-tracking lists, search-hijack blocklist, add-on manager settings. Measured: 35 to 13
-// collections requested; the rest keep the data shipped with the browser. Clear this pref (empty
-// string) to sync every collection like Firefox.
-pref("services.settings.veilryn.allowed_collections", "security-state/cert-revocations,security-state/intermediates,security-state/onecrl,blocklists/addons-bloomfilters,blocklists/gfx,main/anti-tracking-url-decoration,main/url-classifier-skip-urls,main/hijack-blocklists,main/tracking-protection-lists,main/addons-manager-settings");
+// recipes...). Veilryn's engine patch (patches/0013) syncs only what protects you:
+//   every security-state/* collection (certificate revocation, intermediates, OneCRL) and every
+//   blocklists/* collection (add-ons, graphics), by bucket so a new one is never missed; plus the
+//   tracking-protection data: tracking-protection-lists, anti-tracking-url-decoration,
+//   query-stripping, url-classifier-skip-urls, url-classifier-exceptions, partitioning-exempt-urls
+//   (cookie-partitioning exceptions), bounce-tracking-protection-exceptions, hijack-blocklists;
+//   and addons-manager-settings.
+// Deliberately NOT synced (they keep the data shipped in the browser): fingerprinting-protection-
+// overrides (Veilryn turns remote overrides off), webcompat-interventions (Mozilla-pushed page
+// fixes), doh-config/doh-providers (Veilryn lets you pick your resolver), and the feature
+// collections above. Measured: 35 collections requested before, 13 after. Clear this pref
+// (empty string) to sync every collection like Firefox. Revisit this list when Firefox is updated.
+pref("services.settings.veilryn.allowed_collections", "security-state/*,blocklists/*,main/tracking-protection-lists,main/anti-tracking-url-decoration,main/query-stripping,main/url-classifier-skip-urls,main/url-classifier-exceptions,main/partitioning-exempt-urls,main/bounce-tracking-protection-exceptions,main/hijack-blocklists,main/addons-manager-settings");
 pref("media.peerconnection.ice.default_address_only", true);
 
 // --- HTTPS-Only mode -------------------------------------------------------------

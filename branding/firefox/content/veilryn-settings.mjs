@@ -29,10 +29,16 @@ Preferences.addAll(
     { id: "veilryn.cleanup.scope", type: "string" },
     { id: "veilryn.consent.enabled", type: "bool" },
     { id: "veilryn.consent.showStatus", type: "bool" },
+    { id: "veilryn.update.check", type: "bool" },
     { id: "veilryn.consent.categories", type: "string" },
     { id: "privacy.bounceTrackingProtection.mode", type: "int" },
     { id: "media.peerconnection.ice.default_address_only", type: "bool" },
     { id: "network.http.referer.XOriginPolicy", type: "int" },
+    { id: "network.http.speculative-parallel-limit", type: "int" },
+    { id: "network.auth.veilryn.block_ntlm_negotiate", type: "bool" },
+    { id: "services.settings.veilryn.allowed_collections", type: "string" },
+    { id: "dom.webgpu.enabled", type: "bool" },
+    { id: "dom.webmidi.enabled", type: "bool" },
   ].filter(p => !Preferences.get(p.id))
 );
 
@@ -44,6 +50,26 @@ Preferences.addSetting({
   get: mode => mode == 1,
   set: on => (on ? 1 : 0),
 });
+
+// Advanced network options (Veilryn defaults are the private ones).
+// Connect to a site only when you open it: Firefox's default is up to 20 early connections
+// (link hovers, preconnect hints), which tell servers what you are about to visit.
+Preferences.addSetting({
+  id: "veilrynSpeculative",
+  pref: "network.http.speculative-parallel-limit",
+  get: limit => limit == 0,
+  set: on => (on ? 0 : 20),
+});
+// Remote Settings is Mozilla's update service for lists and rules. On = only the lists that protect
+// you (patches/0013); off = every collection, as Firefox does.
+Preferences.addSetting({
+  id: "veilrynRemoteSettings",
+  pref: "services.settings.veilryn.allowed_collections",
+  get: list => !!list,
+  set: on => (on ? Services.prefs.getDefaultBranch("").getStringPref("services.settings.veilryn.allowed_collections", "") : ""),
+});
+// Refuse NTLM and Kerberos ("Negotiate") sign-in challenges. Always on in Tor mode.
+Preferences.addSetting({ id: "veilrynBlockNtlm", pref: "network.auth.veilryn.block_ntlm_negotiate" });
 
 // WebRTC: which network addresses calls may use. Firefox already hides local
 // IPs behind mDNS names; "enhanced" keeps calls on the default route (no VPN
@@ -344,6 +370,9 @@ Preferences.addSetting({
   id: "veilrynLetterboxing",
   pref: "privacy.resistFingerprinting.letterboxing",
 });
+// Checked = sites may use the API (Veilryn's default is off: both expose hardware details).
+Preferences.addSetting({ id: "veilrynWebGPU", pref: "dom.webgpu.enabled" });
+Preferences.addSetting({ id: "veilrynWebMIDI", pref: "dom.webmidi.enabled" });
 
 // --- Developer ----------------------------------------------------------------
 Preferences.addSetting({ id: "veilrynBrowserToolbox", pref: "devtools.chrome.enabled" });
@@ -412,6 +441,8 @@ SettingGroupManager.registerGroups({
         ],
       },
       { id: "veilrynLetterboxing", l10nId: "veilryn-letterboxing" },
+      { id: "veilrynWebGPU", l10nId: "veilryn-webgpu" },
+      { id: "veilrynWebMIDI", l10nId: "veilryn-webmidi" },
     ],
   },
   veilrynProfileGroup: {
@@ -428,6 +459,9 @@ SettingGroupManager.registerGroups({
     headingLevel: 2,
     items: [
       { id: "veilrynBounceTracking", l10nId: "veilryn-bounce-tracking" },
+      { id: "veilrynSpeculative", l10nId: "veilryn-speculative" },
+      { id: "veilrynRemoteSettings", l10nId: "veilryn-remote-settings" },
+      { id: "veilrynBlockNtlm", l10nId: "veilryn-block-ntlm" },
       {
         id: "veilrynWebRTC",
         l10nId: "veilryn-webrtc",

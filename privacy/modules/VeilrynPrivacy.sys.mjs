@@ -276,6 +276,27 @@ export const VeilrynPrivacy = {
     return true;
   },
 
+  /**
+   * What is still visible to websites although fingerprint protection is on, read from the real
+   * prefs (so the panel never says "protected" about something the user turned off).
+   */
+  _fingerprintGaps() {
+    let gaps = [];
+    if (!Services.prefs.getBoolPref("privacy.resistFingerprinting.letterboxing", false)) {
+      gaps.push("exact window size visible");
+    }
+    if (String(Services.prefs.getStringPref("privacy.fingerprintingProtection.overrides", "")).split(",").includes("-CSSPrefersColorScheme")) {
+      gaps.push("dark mode visible");
+    }
+    if (Services.prefs.getBoolPref("dom.webgpu.enabled", false)) {
+      gaps.push("WebGPU allowed");
+    }
+    if (Services.prefs.getBoolPref("dom.webmidi.enabled", false)) {
+      gaps.push("Web MIDI allowed");
+    }
+    return gaps.join(", ");
+  },
+
   /** The ring's eight protections, on or off for the selected tab. */
   _protections(win, state) {
     let isPrivate = this._isPrivate(win);
@@ -284,7 +305,7 @@ export const VeilrynPrivacy = {
     return [
       { id: "etp", label: "Tracking protection", on: !!state.dashboard.etpApplies },
       { id: "ublock", label: "uBlock Origin", on: state.ublock.installed && state.ublock.active },
-      { id: "rfp", label: "Resist fingerprinting", on: pref("privacy.resistFingerprinting", "privacy.resistFingerprinting.pbmode") },
+      { id: "rfp", label: "Resist fingerprinting", on: pref("privacy.resistFingerprinting", "privacy.resistFingerprinting.pbmode"), detail: this._fingerprintGaps() },
       { id: "canvas", label: "Canvas protection", on: !!state.canvas?.supported && state.canvas.mode != "unmodified" },
       { id: "cleaner", label: "Link cleaning", on: !!state.cleaner.enabled },
       { id: "consent", label: "Consent manager", on: !!c.enabled && !!c.host && !c.site?.off },
