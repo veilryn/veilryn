@@ -17,6 +17,11 @@ $src = 'C:\mozilla-source\firefox-160.0.1'
 $dist = "$src\obj-full\dist"
 $mach = 'C:\mozilla-source\mach-full.cmd'
 
+# The installer must carry the update root keys, or the browser inside it cannot verify the next update.
+$keys = node "$repo\build\release-sign.mjs" check-keys
+if ($LASTEXITCODE -or (@($keys) | Where-Object { $_ -match '^root-' }).Count -ne 2) { throw 'The two update root keys are not built into the source (docs/update-signing.md section 1).' }
+"Update root keys in this build:"; $keys
+
 $ff = (Get-Content "$src\browser\config\version_display.txt" -Raw).Trim()
 $m = Select-String -Path "$repo\branding\firefox\pref\firefox-branding.js" -Pattern 'pref\("veilryn\.release",\s*(\d+)\)'
 if (-not $m) { throw 'veilryn.release not found in firefox-branding.js' }

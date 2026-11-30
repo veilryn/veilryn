@@ -156,6 +156,10 @@ function checkManifestShape(m) {
   if (!OSES.includes(m.os) || !ARCHES.includes(m.arch) || !CHANNELS.includes(m.channel) || typeof m.format != "string" || !/^[a-z0-9-]{1,30}$/.test(m.format)) {
     bad("format", "Update manifest has an invalid os, arch, channel or format.");
   }
+  // `page` is opened in a tab by the "Download" button: only a Veilryn release page on GitHub.
+  if (m.page !== undefined && (typeof m.page != "string" || !/^https:\/\/github\.com\/veilryn\/veilryn\/[A-Za-z0-9._\/-]{0,200}$/.test(m.page))) {
+    bad("format", "Update manifest has an invalid page address.");
+  }
   if (!Array.isArray(m.files) || !m.files.length || m.files.length > 8) {
     bad("format", "Update manifest has no files.");
   }

@@ -188,6 +188,7 @@ if (cmd === "keygen") {
   if (!/^[a-z0-9-]{1,30}$/.test(format)) die("--format must be lowercase letters, digits and dashes");
   if (!/^\d+(\.\d+){1,3}-\d+$/.test(version)) die("version must look like 160.0.1-2");
   if (!/^https:\/\/github\.com\/veilryn\/veilryn\/releases\/download\//.test(url)) die("url must be a GitHub release asset of veilryn/veilryn");
+  if (page && !/^https:\/\/github\.com\/veilryn\/veilryn\/[A-Za-z0-9._\/-]{0,200}$/.test(page)) die("--page must be a github.com/veilryn/veilryn address");
   if (!(days >= 1 && days <= 60)) die("--days must be 1 to 60 (a short life limits replay of an old manifest)");
   const bytes = readFileSync(installer);
   const m = { type: "veilryn-release", version, os, arch, channel, format, issued: now(), expires: now() + days * 86400, ...(page ? { page } : {}),
