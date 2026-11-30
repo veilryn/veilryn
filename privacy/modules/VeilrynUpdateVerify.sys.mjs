@@ -146,6 +146,24 @@ export async function verifyDelegations({ text, signature, rootKeys, now, minVer
   return d;
 }
 
+/**
+ * True for a normalised https://github.com/veilryn/veilryn/... address and nothing else: parsed, so "..", "%2e",
+ * credentials, ports, queries and fragments cannot make a different address look like this one.
+ */
+export function isVeilrynPage(page) {
+  if (typeof page != "string" || page.length > 300) {
+    return false;
+  }
+  let u;
+  try {
+    u = new URL(page);
+  } catch (e) {
+    return false;
+  }
+  return u.href === page && u.protocol === "https:" && u.host === "github.com" && !u.username && !u.password &&
+    !u.search && !u.hash && u.pathname.startsWith("/veilryn/veilryn/") && !/%|\\/.test(u.pathname);
+}
+
 function checkManifestShape(m) {
   if (!m || m.type !== "veilryn-release") {
     bad("format", "Update manifest is not a Veilryn release manifest.");
@@ -156,8 +174,8 @@ function checkManifestShape(m) {
   if (!OSES.includes(m.os) || !ARCHES.includes(m.arch) || !CHANNELS.includes(m.channel) || typeof m.format != "string" || !/^[a-z0-9-]{1,30}$/.test(m.format)) {
     bad("format", "Update manifest has an invalid os, arch, channel or format.");
   }
-  // `page` is opened in a tab by the "Download" button: only a Veilryn release page on GitHub.
-  if (m.page !== undefined && (typeof m.page != "string" || !/^https:\/\/github\.com\/veilryn\/veilryn\/[A-Za-z0-9._\/-]{0,200}$/.test(m.page))) {
+  // `page` is opened in a tab by the "Download" button: only a Veilryn page on GitHub, already normalised.
+  if (m.page !== undefined && !isVeilrynPage(m.page)) {
     bad("format", "Update manifest has an invalid page address.");
   }
   if (!Array.isArray(m.files) || !m.files.length || m.files.length > 8) {

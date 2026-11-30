@@ -144,6 +144,14 @@ async function checkDelegationsFile(file, sigFile, rootKeys) {
   return d;
 }
 
+// Same rule as isVeilrynPage in VeilrynUpdateVerify.sys.mjs.
+function isVeilrynPage(page) {
+  let u;
+  try { u = new URL(page); } catch { return false; }
+  return u.href === page && u.protocol === "https:" && u.host === "github.com" && !u.username && !u.password &&
+    !u.search && !u.hash && u.pathname.startsWith("/veilryn/veilryn/") && !/%|\\/.test(u.pathname);
+}
+
 const [cmd, ...rest] = process.argv.slice(2);
 const a = parseArgs(rest);
 
@@ -188,7 +196,7 @@ if (cmd === "keygen") {
   if (!/^[a-z0-9-]{1,30}$/.test(format)) die("--format must be lowercase letters, digits and dashes");
   if (!/^\d+(\.\d+){1,3}-\d+$/.test(version)) die("version must look like 160.0.1-2");
   if (!/^https:\/\/github\.com\/veilryn\/veilryn\/releases\/download\//.test(url)) die("url must be a GitHub release asset of veilryn/veilryn");
-  if (page && !/^https:\/\/github\.com\/veilryn\/veilryn\/[A-Za-z0-9._\/-]{0,200}$/.test(page)) die("--page must be a github.com/veilryn/veilryn address");
+  if (page && !isVeilrynPage(page)) die("--page must be a normalised https://github.com/veilryn/veilryn/... address (no .., query or fragment)");
   if (!(days >= 1 && days <= 60)) die("--days must be 1 to 60 (a short life limits replay of an old manifest)");
   const bytes = readFileSync(installer);
   const m = { type: "veilryn-release", version, os, arch, channel, format, issued: now(), expires: now() + days * 86400, ...(page ? { page } : {}),
