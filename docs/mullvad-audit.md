@@ -739,3 +739,9 @@ Windows code-signing certificate (SmartScreen) is a separate purchase you have n
 incremental (MAR) updates (option A, later).
 **To go live:** generate the two keys on the token, put the two public keys in `UPDATE_PUBLIC_KEYS`, rebuild,
 publish a signed manifest at the Pages address, and test once with a real installer.
+
+**Superseded in part (cross-platform update trust).** Section 19 describes the first updater, in which two keys signed
+every release and the installer was Windows-only. It now has a shared root and per-operating-system delegated keys,
+`os`/`arch`/`channel` in every manifest, and a separate adapter per OS: see `docs/update-architecture.md` and
+`docs/update-signing.md`. `build/update-sign.mjs` was removed; `build/release-sign.mjs` replaces it. The tests in
+section 19 were re-run in the new form (18 cases, all as expected).

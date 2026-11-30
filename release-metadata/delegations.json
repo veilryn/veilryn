@@ -1,0 +1,13 @@
+{
+  "type": "veilryn-delegations",
+  "version": 1,
+  "issued": 1796069843,
+  "expires": 1811621843,
+  "roles": {
+    "win": {
+      "keys": [
+        "npSgXi61ko6Z6w9of1PdtEReVpYLJ/RjTXrtwQtmJAA="
+      ]
+    }
+  }
+}

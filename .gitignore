@@ -23,3 +23,7 @@ graphify-out/
 # Design prototypes (local only; may hold fonts that can't be redistributed)
 prototypes/
 privacy/target/
+
+# Update signing: key files and test keys never belong in the repository (docs/update-signing.md)
+*.vkey
+signing/

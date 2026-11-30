@@ -15,30 +15,39 @@
 
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
-  FileUtils: "resource://gre/modules/FileUtils.sys.mjs",
   VeilrynPrivacy: "resource:///modules/VeilrynPrivacy.sys.mjs",
   setInterval: "resource://gre/modules/Timer.sys.mjs",
   setTimeout: "resource://gre/modules/Timer.sys.mjs",
 });
 import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
-import { UPDATE_PUBLIC_KEYS, UpdateError, verifyFile, verifyManifest } from "resource:///modules/VeilrynUpdateVerify.sys.mjs";
+import { UPDATE_ROOT_KEYS, UpdateError, verifyDelegations, verifyFile, verifyManifest } from "resource:///modules/VeilrynUpdateVerify.sys.mjs";
+import { currentTarget, installers } from "resource:///modules/VeilrynUpdatePlatform.sys.mjs";
 
 const PREF_ENABLED = "veilryn.update.check";
 const PREF_LAST = "veilryn.update.lastCheck";
+// Highest delegations version ever verified here: a lower one is refused (rollback protection).
+const PREF_DELEGATIONS = "veilryn.update.delegationsVersion";
 // The repository is also named in privacy/core/src/updates.rs.
 const LATEST_URL = "https://api.github.com/repos/veilryn/veilryn/releases/latest";
 const DAY_SECONDS = 24 * 60 * 60;
-// Signed manifest (docs/updater-design.md): latest.json and its signature latest.json.sig.
-const MANIFEST_URL = "https://veilryn.github.io/veilryn/update/latest.json";
-const MAX_MANIFEST_BYTES = 64 * 1024;
+// Signed metadata (docs/update-architecture.md): delegations.json, and latest-<os>-<arch>.json, each with a .sig.
+// GitHub redirects /releases/latest/download/<asset> to the newest published (non-draft, non-prerelease) release.
+const BASE_URL = "https://github.com/veilryn/veilryn/releases/latest/download/";
+const MAX_META_BYTES = 64 * 1024;
 
 export const VeilrynUpdates = {
   // Overridable by tests only (no pref: a pref must not be able to swap the trust root).
-  _keys: UPDATE_PUBLIC_KEYS,
-  _manifestUrl: MANIFEST_URL,
+  _keys: UPDATE_ROOT_KEYS,
+  _baseUrl: BASE_URL,
+  _target: null, // test override of currentTarget()
+  _installers: installers,
 
   get version() {
     return `${AppConstants.MOZ_APP_VERSION}-${Services.prefs.getIntPref("veilryn.release", 1)}`;
+  },
+
+  get target() {
+    return this._target || currentTarget();
   },
 
   init() {
@@ -65,14 +74,9 @@ export const VeilrynUpdates = {
    */
   async check() {
     Services.prefs.setIntPref(PREF_LAST, Math.floor(Date.now() / 1000));
-    // With signing keys built in, only a verified manifest is trusted. Without them (an
+    // With root keys built in, only verified metadata is trusted. Without them (an
     // unconfigured build) the old notice-with-a-link still works: it installs nothing.
     return this._keys.length ? this._checkSigned() : this._checkGitHub();
-  },
-
-  /** Platform name used in the manifest, or "" when this build has no signed installer. */
-  get platform() {
-    return AppConstants.platform == "win" && Services.sysinfo.getProperty("arch") == "x86-64" ? "win-x64" : "";
   },
 
   async _fetch(url, maxBytes) {
@@ -86,7 +90,9 @@ export const VeilrynUpdates = {
       throw new Error("Couldn't reach the update server.");
     }
     if (!response.ok) {
-      throw new Error(`The update server answered ${response.status}.`);
+      let error = new Error(`The update server answered ${response.status}.`);
+      error.status = response.status;
+      throw error;
     }
     let length = Number(response.headers.get("content-length") || 0);
     if (length > maxBytes) {
@@ -95,16 +101,45 @@ export const VeilrynUpdates = {
     return response;
   },
 
+  /** A small signed text file and its signature, from the update address. */
+  async _fetchSigned(name) {
+    let text = await (await this._fetch(this._baseUrl + name, MAX_META_BYTES)).text();
+    let signature = (await (await this._fetch(this._baseUrl + name + ".sig", MAX_META_BYTES)).text()).trim();
+    if (text.length > MAX_META_BYTES) {
+      throw new Error("The update metadata is larger than expected.");
+    }
+    return { text, signature };
+  },
+
   async _checkSigned() {
     let now = Math.floor(Date.now() / 1000);
-    let manifestText = await (await this._fetch(this._manifestUrl, MAX_MANIFEST_BYTES)).text();
-    let signature = (await (await this._fetch(this._manifestUrl + ".sig", MAX_MANIFEST_BYTES)).text()).trim();
-    if (manifestText.length > MAX_MANIFEST_BYTES) {
-      throw new Error("The update manifest is larger than expected.");
+    let target = this.target;
+    if (!target.os || !target.arch) {
+      throw new Error("Signed updates are not available for this system.");
+    }
+    // 1. Root-signed delegations: which keys may authorise releases for each operating system.
+    let { text: dText, signature: dSig } = await this._fetchSigned("delegations.json");
+    let delegations = await verifyDelegations({
+      text: dText,
+      signature: dSig,
+      rootKeys: this._keys,
+      now,
+      minVersion: Services.prefs.getIntPref(PREF_DELEGATIONS, 0),
+    });
+    Services.prefs.setIntPref(PREF_DELEGATIONS, delegations.version);
+    // 2. This platform's release manifest, signed by a key delegated for this operating system.
+    let signed;
+    try {
+      signed = await this._fetchSigned(`latest-${target.os}-${target.arch}.json`);
+    } catch (e) {
+      if (e.status == 404) {
+        return { newer: false, version: this.version, url: "" }; // nothing published for this platform yet
+      }
+      throw e;
     }
     let manifest;
     try {
-      manifest = await verifyManifest({ manifestText, signature, keys: this._keys, now, current: this.version, platform: this.platform });
+      manifest = await verifyManifest({ manifestText: signed.text, signature: signed.signature, delegations, now, current: this.version, target });
     } catch (e) {
       if (e instanceof UpdateError && e.code == "rollback") {
         return { newer: false, version: this.version, url: "" }; // up to date (or an older offer: ignored)
@@ -116,11 +151,19 @@ export const VeilrynUpdates = {
     return result;
   },
 
+  /** True when this operating system's adapter can install the manifest's package format itself. */
+  canInstall(manifest) {
+    return !!this._installers[manifest.os]?.formats.includes(manifest.format);
+  },
+
   /**
-   * One click: download the installer named in the verified manifest, check size and SHA-256, and start it.
-   * Throws (and starts nothing) when anything does not match.
+   * One click: download the package named in the verified manifest, check size and SHA-256, and hand it to the
+   * adapter for this operating system. Throws (and starts nothing) when anything does not match.
    */
   async install(manifest) {
+    if (!this.canInstall(manifest)) {
+      throw new UpdateError("install", "This kind of package cannot be installed automatically here.");
+    }
     let entry = manifest.files[0];
     let response = await this._fetch(entry.url, entry.size);
     let bytes = new Uint8Array(await response.arrayBuffer());
@@ -129,14 +172,8 @@ export const VeilrynUpdates = {
     let path = PathUtils.join(dir, entry.name);
     await IOUtils.makeDirectory(dir);
     await IOUtils.write(path, bytes);
-    this._launch(path);
+    this._installers[manifest.os].install(path);
     return path;
-  },
-
-  _launch(path) {
-    let process = Cc["@mozilla.org/process/util;1"].createInstance(Ci.nsIProcess);
-    process.init(new lazy.FileUtils.File(path));
-    process.run(false, [], 0);
   },
 
   async _checkGitHub() {
@@ -180,7 +217,7 @@ export const VeilrynUpdates = {
         priority: box.PRIORITY_INFO_MEDIUM,
       },
       [
-        manifest
+        manifest && this.canInstall(manifest)
           ? {
               label: "Update now",
               accessKey: "U",
@@ -199,7 +236,9 @@ export const VeilrynUpdates = {
               label: "Download",
               accessKey: "D",
               callback() {
-                win.openTrustedLinkIn(url, "tab");
+                if (url) {
+                  win.openTrustedLinkIn(url, "tab");
+                }
               },
             },
       ]

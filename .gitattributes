@@ -2,3 +2,4 @@
 branding/firefox/** text=auto eol=lf
 build/mozconfig-artifact text eol=lf
 patches/*.patch -text
+build/hooks/* text eol=lf

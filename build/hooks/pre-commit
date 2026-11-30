@@ -1,0 +1,8 @@
+#!/bin/sh
+# Refuses a commit that contains update-signing secrets. Install once: git config core.hooksPath build/hooks
+bad=$(git diff --cached --name-only | grep -E '\.vkey$|(^|/)signing/' )
+body=$(git diff --cached -U0 -- . ':!build/release-sign.mjs' ':!build/hooks/pre-commit' ':!docs/update-signing.md' | grep -E '^\+' | grep -E 'veilryn-update-key-v1|BEGIN [A-Z ]*PRIVATE KEY|"ciphertext"')
+if [ -n "$bad" ] || [ -n "$body" ]; then
+  echo "pre-commit: refusing to commit what looks like an update-signing key:"; echo "$bad"; echo "$body" | cut -c1-80
+  exit 1
+fi
