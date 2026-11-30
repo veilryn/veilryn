@@ -48,14 +48,21 @@ if ($Publish) {
     Confirm-Step "Make draft $tag public for everyone?"
     gh release edit $tag --repo $slug --draft=false
     if ($LASTEXITCODE) { throw 'gh release edit failed' }
-    $tmp = Join-Path ([IO.Path]::GetTempPath()) "veilryn-check-$Version"
-    New-Item -ItemType Directory -Force $tmp | Out-Null
-    foreach ($f in 'delegations.json', 'delegations.json.sig', $manifestName, "$manifestName.sig") {
-        Invoke-WebRequest "$base/$f" -OutFile "$tmp\$f" -UseBasicParsing
+    # A pre-release is not "latest", so check this release's own files; a full release is also checked at the
+    # stable address installed browsers use.
+    $pre = (gh release view $tag --repo $slug --json isPrerelease -q .isPrerelease) -eq 'true'
+    $sources = @("https://github.com/$slug/releases/download/$tag") + $(if ($pre) { @() } else { @($base) })
+    foreach ($from in $sources) {
+        $tmp = Join-Path ([IO.Path]::GetTempPath()) "veilryn-check-$Version-$(Get-Random)"
+        New-Item -ItemType Directory -Force $tmp | Out-Null
+        foreach ($f in 'delegations.json', 'delegations.json.sig', $manifestName, "$manifestName.sig") {
+            Invoke-WebRequest "$from/$f" -OutFile "$tmp\$f" -UseBasicParsing
+        }
+        node $tool verify --file "$tmp\$manifestName" --sig "$tmp\$manifestName.sig" --delegations "$tmp\delegations.json" --delegations-sig "$tmp\delegations.json.sig"
+        if ($LASTEXITCODE) { throw "The metadata at $from does not verify against the root keys built into the browser!" }
+        "Verified from $from"
     }
-    node $tool verify --file "$tmp\$manifestName" --sig "$tmp\$manifestName.sig" --delegations "$tmp\delegations.json" --delegations-sig "$tmp\delegations.json.sig"
-    if ($LASTEXITCODE) { throw 'The published metadata does not verify against the root keys built into the browser!' }
-    "Published and verified from $base"
+    if ($pre) { "Published as a pre-release: installed browsers do not see it (the stable address ignores pre-releases)." }
     return
 }
 
