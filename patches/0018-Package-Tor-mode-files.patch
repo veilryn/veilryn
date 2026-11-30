@@ -1,0 +1,23 @@
+From: Veilryn <veilryn@users.noreply.github.com>
+Subject: [PATCH] Package Tor mode's files
+
+The packaging list did not include Tor mode's torbutton chrome files or the
+Tor Expert Bundle copied into tor/, so installers and the portable zip had no
+tor.exe. Development builds (dist/bin) worked because the files sit there.
+---
+diff --git a/browser/installer/package-manifest.in b/browser/installer/package-manifest.in
+index 04bd23515e..971edeea4d 100644
+--- a/browser/installer/package-manifest.in
++++ b/browser/installer/package-manifest.in
+@@ -227,6 +227,11 @@
+ @RESPATH@/browser/chrome/browser.manifest
+ @RESPATH@/chrome/toolkit@JAREXT@
+ @RESPATH@/chrome/toolkit.manifest
++; Veilryn: Tor mode. Its strings (toolkit/torbutton) and the Tor Expert Bundle that tor/build.ps1 copies
++; into tor/ (tor.exe, pluggable transports, geoip). Without these the packaged browser has no Tor.
++@RESPATH@/chrome/torbutton@JAREXT@
++@RESPATH@/chrome/torbutton.manifest
++@BINPATH@/tor/*
+ #ifdef MOZ_GTK
+ @RESPATH@/browser/chrome/icons/default/default16.png
+ @RESPATH@/browser/chrome/icons/default/default32.png

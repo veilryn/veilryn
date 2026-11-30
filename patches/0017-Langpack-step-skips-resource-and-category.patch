@@ -1,0 +1,23 @@
+From: Veilryn <veilryn@users.noreply.github.com>
+Subject: [PATCH] Let the language-pack step skip resource and category lines
+
+Tor mode's toolkit/torbutton/jar.mn registers a "resource" and a "category"
+entry. mach package builds the en-US language pack by reading every chrome
+manifest and aborted with "Unknown type torbutton". A language pack only needs
+the locale entries, so the others are skipped.
+---
+diff --git a/python/mozbuild/mozbuild/action/langpack_manifest.py b/python/mozbuild/mozbuild/action/langpack_manifest.py
+index 8012f4f1aa..5c6ec4021a 100644
+--- a/python/mozbuild/mozbuild/action/langpack_manifest.py
++++ b/python/mozbuild/mozbuild/action/langpack_manifest.py
+@@ -361,6 +361,10 @@ def parse_chrome_manifest(path, base_path, chrome_entries):
+                 "platforms": convert_entry_flags_to_platform_codes(entry.flags),
+                 "path": mozpath.normsep(entry_path),
+             })
++        elif entry.type in ("resource", "category"):
++            # Veilryn: Tor mode's toolkit/torbutton/jar.mn registers a resource and a category.
++            # A language pack only needs the locale entries, so these are skipped.
++            continue
+         else:
+             raise Exception(f"Unknown type {entry.name}")
+ 

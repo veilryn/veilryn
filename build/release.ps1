@@ -71,6 +71,5 @@ $sums = Get-ChildItem $out -File | ForEach-Object {
 Get-ChildItem $out | ForEach-Object { '{0,-40} {1,8:N1} MB' -f $_.Name, ($_.Length / 1MB) }
 
 ''
-"To publish (GitHub CLI, signed in as a member of the veilryn organization;"
-"tag and push the commit you built first):"
-"  gh release create v$version `"$out\*`" --repo veilryn/veilryn --title `"Veilryn $version`" --notes `"Based on Firefox $ff.`""
+"Next: sign and publish with the update metadata (never upload these files unsigned):"
+"  powershell -ExecutionPolicy Bypass -File build\release-publish.ps1 -KeyFile <your win key> -PreRelease"
