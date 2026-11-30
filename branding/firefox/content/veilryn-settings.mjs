@@ -73,9 +73,17 @@ Preferences.addSetting({
 // Security level: Balanced / Strict / Maximum (privacy/modules/VeilrynSecurityLevel.sys.mjs). Shown as
 // "Custom" when a pref the level sets was changed by hand.
 const { VeilrynSecurityLevel } = ChromeUtils.importESModule("resource:///modules/VeilrynSecurityLevel.sys.mjs");
+// Says so when NoScript has not confirmed the policy: the page-script limits are then not known to be active.
+function securityStatus() {
+  if (VeilrynSecurityLevel.current() == "balanced" || VeilrynSecurityLevel.noscriptApplied) {
+    return "";
+  }
+  return "NoScript has not confirmed this level yet, so its site script limits may not be active. Check that NoScript is installed and enabled.";
+}
 Preferences.addSetting({
   id: "veilrynSecurityLevel",
   pref: "veilryn.security.level",
+  getControlConfig: config => ({ ...config, l10nArgs: { status: securityStatus() } }),
   get: () => VeilrynSecurityLevel.current(),
   set(level) {
     if (level != "custom") {

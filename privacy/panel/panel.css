@@ -233,7 +233,7 @@ panel:has(#veilryn-privacy-view) :is(panelmultiview, .panel-viewcontainer, .pane
   gap: 6px;
 }
 .vp-wide { grid-column: 1 / -1; }
-.vp-desc {
+.vp-addon-row { display: grid; grid-template-columns: 1fr auto; gap: 6px; }.vp-desc {
   min-height: 2.6em;
   color: var(--vp-text-2);
   font-size: 12px;

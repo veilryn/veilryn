@@ -37,6 +37,11 @@ const PREFS = {
   "javascript.options.ion": [true, false, false],
   "javascript.options.baselinejit": [true, false, false],
   "javascript.options.native_regexp": [true, false, false],
+  // WebAssembly's own compilers: NoScript also blocks WebAssembly at these levels, this keeps
+  // "JIT off" true if a site is allowed to run it. (javascript.options.asmjs, which Tor and Mullvad
+  // list, does not exist in Firefox 160, so there is nothing to set for asm.js.)
+  "javascript.options.wasm_baselinejit": [true, false, false],
+  "javascript.options.wasm_optimizingjit": [true, false, false],
   "mathml.disabled": [false, true, true],
   "gfx.font_rendering.graphite.enabled": [true, false, false],
   "gfx.font_rendering.opentype_svg.enabled": [true, false, false],
@@ -87,6 +92,8 @@ function prefValue(name, defaultValue) {
 
 export const VeilrynSecurityLevel = {
   _started: false,
+  /** True once NoScript has acknowledged the policy for the current level in this session. */
+  noscriptApplied: false,
 
   /** "balanced" | "strict" | "maximum" | "custom" (the prefs were changed by hand). */
   current() {
@@ -106,9 +113,27 @@ export const VeilrynSecurityLevel = {
     }
     this._started = true;
     this._applyPrefs(this._levelIndex());
-    lazy.ExtensionParent.veilrynWaitForExtensionMessage?.(NOSCRIPT_ID, msg => msg?.__meta?.name === "started")
-      .then(() => this._sendNoScript())
-      .catch(e => logger.error("NoScript did not report in", e));
+    this._listenForNoScript();
+    // NoScript may already be running (a startup race): send now too. Failing is harmless: no receiver yet.
+    this._sendNoScript();
+  },
+
+  /**
+   * Every time NoScript starts (including after it is reloaded or updated mid-session) send its policy
+   * again, so a restarted NoScript never runs on its stock policy.
+   */
+  _listenForNoScript() {
+    const wait = lazy.ExtensionParent.veilrynWaitForExtensionMessage;
+    if (!wait) {
+      return;
+    }
+    wait(NOSCRIPT_ID, msg => msg?.__meta?.name === "started")
+      .then(async () => {
+        this.noscriptApplied = false;
+        await this._sendNoScript();
+        this._listenForNoScript();
+      })
+      .catch(e => logger.error("NoScript listener failed", e));
   },
 
   _levelIndex() {
@@ -134,8 +159,10 @@ export const VeilrynSecurityLevel = {
     }
     try {
       await ext(NOSCRIPT_ID, noscriptSettings(this._levelIndex()));
+      this.noscriptApplied = true;
       logger.info(`NoScript configured for the ${LEVELS[this._levelIndex()]} level`);
     } catch (e) {
+      this.noscriptApplied = false;
       logger.error("Could not configure NoScript", e);
     }
   },

@@ -51,6 +51,7 @@ veilryn-security-group =
 
 veilryn-security-level =
     .label = Level
+    .description = { $status }
 veilryn-security-balanced =
     .label = Balanced: everything works (recommended)
 veilryn-security-strict =

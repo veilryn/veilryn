@@ -309,6 +309,8 @@ export const VeilrynPanel = {
     let consentOn = cs.enabled && !!cs.host && !cs.site?.off;
     let consentSub = !cs.enabled ? "Off everywhere" : !cs.host ? "Websites only" : cs.site?.off ? "Off for this site"
       : { handled: "Banner answered", needs: "Needs your choice", error: "Couldn't answer", searching: "Looking…", none: "No banner found" }[cs.status?.state] || "On";
+    // Veilryn's own add-ons are opt-in: until installed the chip says so and a click installs it.
+    let notInstalled = key => !state.addons?.[key];
     let chips = [
       {
         name: "uBlock",
@@ -320,11 +322,12 @@ export const VeilrynPanel = {
       },
       {
         name: "Dark mode",
-        sub: !dm.supported ? "Websites only" : dm.source == "site" ? "This site" : dm.source == "automatic" ? "Automatic" : "Every site",
-        pressed: !!dm.enabled,
-        action: "dark-site",
-        disabled: !dm.supported,
-        title: dm.supported ? `Dark mode is ${dm.enabled ? "on" : "off"} for ${state.site.label}. Click to switch.` : "Dark mode can be switched per site on websites.",
+        sub: notInstalled("darkmode") ? "Add-on not installed" : !dm.supported ? "Websites only" : dm.source == "site" ? "This site" : dm.source == "automatic" ? "Automatic" : "Every site",
+        pressed: !notInstalled("darkmode") && !!dm.enabled,
+        action: notInstalled("darkmode") ? "addon-install" : "dark-site",
+        addon: "darkmode",
+        disabled: !notInstalled("darkmode") && !dm.supported,
+        title: notInstalled("darkmode") ? "The dark mode add-on is not installed. Click to install it." : dm.supported ? `Dark mode is ${dm.enabled ? "on" : "off"} for ${state.site.label}. Click to switch.` : "Dark mode can be switched per site on websites.",
       },
       {
         name: "Clean links",
@@ -335,11 +338,12 @@ export const VeilrynPanel = {
       },
       {
         name: "Consent",
-        sub: consentSub,
-        pressed: consentOn,
-        action: cs.enabled ? "consent-site-off" : "consent-enabled",
-        disabled: cs.enabled && !cs.host,
-        title: cs.showStatus ? this._consentStatusText(cs) : "Automatic Consent Management",
+        sub: notInstalled("consent") ? "Add-on not installed" : consentSub,
+        pressed: !notInstalled("consent") && consentOn,
+        action: notInstalled("consent") ? "addon-install" : cs.enabled ? "consent-site-off" : "consent-enabled",
+        addon: "consent",
+        disabled: !notInstalled("consent") && cs.enabled && !cs.host,
+        title: notInstalled("consent") ? "The consent add-on is not installed. Click to install it." : cs.showStatus ? this._consentStatusText(cs) : "Automatic Consent Management",
       },
     ];
     return el(doc, "div", { class: "vp-grid" },
@@ -347,6 +351,7 @@ export const VeilrynPanel = {
         class: "vp-chip",
         "aria-pressed": String(c.pressed),
         "data-action": c.action,
+        "data-addon": c.addon,
         disabled: !!c.disabled,
         title: c.title,
       },
@@ -449,8 +454,23 @@ export const VeilrynPanel = {
         { disabled: !state.permissions.supported, title: state.permissions.supported ? "Site permissions" : "Website permissions don't apply to this page" }),
       side("toggle-canvas", cv?.supported ? `Canvas · ${canvasLabel}` : "Canvas", state.side == "canvas",
         { disabled: !cv?.supported, title: cv?.supported ? `Canvas fingerprinting on ${cv.domain}` : "Canvas settings apply to websites only" }),
-      side("toggle-consent", "Consent choices", state.side == "consent", { title: "Cookie and Consent Management" }),
-      side("toggle-dark-settings", "Dark mode settings", state.side == "dark", { title: "Automatic dark mode, brightness, contrast, sepia, grayscale" }),
+      // Veilryn's own add-ons are opt-in: greyed out until installed, with Install / Uninstall beside them.
+      ...[
+        ["consent", "toggle-consent", "Consent choices", "consent", "Cookie and Consent Management"],
+        ["darkmode", "toggle-dark-settings", "Dark mode settings", "dark", "Automatic dark mode, brightness, contrast, sepia, grayscale"],
+      ].map(([key, action, label, sideId, tip]) => {
+        let on = !!state.addons?.[key];
+        return el(doc, "div", { class: "vp-addon-row vp-wide" },
+          side(action, label, on && state.side == sideId, { disabled: !on, title: on ? tip : `${tip}. Install the add-on to use this.` }),
+          el(doc, "button", {
+            class: "vp-btn vp-display",
+            "data-action": on ? "addon-uninstall" : "addon-install",
+            "data-addon": key,
+            title: on ? `Uninstall the ${label.split(" ")[0].toLowerCase()} add-on (your settings are kept)` : "Install this add-on",
+            text: on ? "Uninstall" : "Install",
+          }),
+        );
+      }),
       el(doc, "button", {
         class: "vp-btn vp-display vp-wide",
         "data-action": "forget-open",

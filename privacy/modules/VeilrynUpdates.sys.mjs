@@ -15,19 +15,28 @@
 
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
+  FileUtils: "resource://gre/modules/FileUtils.sys.mjs",
   VeilrynPrivacy: "resource:///modules/VeilrynPrivacy.sys.mjs",
   setInterval: "resource://gre/modules/Timer.sys.mjs",
   setTimeout: "resource://gre/modules/Timer.sys.mjs",
 });
 import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
+import { UPDATE_PUBLIC_KEYS, UpdateError, verifyFile, verifyManifest } from "resource:///modules/VeilrynUpdateVerify.sys.mjs";
 
 const PREF_ENABLED = "veilryn.update.check";
 const PREF_LAST = "veilryn.update.lastCheck";
 // The repository is also named in privacy/core/src/updates.rs.
 const LATEST_URL = "https://api.github.com/repos/veilryn/veilryn/releases/latest";
 const DAY_SECONDS = 24 * 60 * 60;
+// Signed manifest (docs/updater-design.md): latest.json and its signature latest.json.sig.
+const MANIFEST_URL = "https://veilryn.github.io/veilryn/update/latest.json";
+const MAX_MANIFEST_BYTES = 64 * 1024;
 
 export const VeilrynUpdates = {
+  // Overridable by tests only (no pref: a pref must not be able to swap the trust root).
+  _keys: UPDATE_PUBLIC_KEYS,
+  _manifestUrl: MANIFEST_URL,
+
   get version() {
     return `${AppConstants.MOZ_APP_VERSION}-${Services.prefs.getIntPref("veilryn.release", 1)}`;
   },
@@ -56,6 +65,81 @@ export const VeilrynUpdates = {
    */
   async check() {
     Services.prefs.setIntPref(PREF_LAST, Math.floor(Date.now() / 1000));
+    // With signing keys built in, only a verified manifest is trusted. Without them (an
+    // unconfigured build) the old notice-with-a-link still works: it installs nothing.
+    return this._keys.length ? this._checkSigned() : this._checkGitHub();
+  },
+
+  /** Platform name used in the manifest, or "" when this build has no signed installer. */
+  get platform() {
+    return AppConstants.platform == "win" && Services.sysinfo.getProperty("arch") == "x86-64" ? "win-x64" : "";
+  },
+
+  async _fetch(url, maxBytes) {
+    if (!/^(https:\/\/|http:\/\/127\.0\.0\.1[:/])/.test(url)) {
+      throw new Error("Refusing a non-https update address.");
+    }
+    let response;
+    try {
+      response = await fetch(url, { credentials: "omit", cache: "no-store", referrerPolicy: "no-referrer", redirect: "follow" });
+    } catch (e) {
+      throw new Error("Couldn't reach the update server.");
+    }
+    if (!response.ok) {
+      throw new Error(`The update server answered ${response.status}.`);
+    }
+    let length = Number(response.headers.get("content-length") || 0);
+    if (length > maxBytes) {
+      throw new Error("The update server's answer is larger than expected.");
+    }
+    return response;
+  },
+
+  async _checkSigned() {
+    let now = Math.floor(Date.now() / 1000);
+    let manifestText = await (await this._fetch(this._manifestUrl, MAX_MANIFEST_BYTES)).text();
+    let signature = (await (await this._fetch(this._manifestUrl + ".sig", MAX_MANIFEST_BYTES)).text()).trim();
+    if (manifestText.length > MAX_MANIFEST_BYTES) {
+      throw new Error("The update manifest is larger than expected.");
+    }
+    let manifest;
+    try {
+      manifest = await verifyManifest({ manifestText, signature, keys: this._keys, now, current: this.version, platform: this.platform });
+    } catch (e) {
+      if (e instanceof UpdateError && e.code == "rollback") {
+        return { newer: false, version: this.version, url: "" }; // up to date (or an older offer: ignored)
+      }
+      throw e;
+    }
+    let result = { newer: true, version: manifest.version, url: manifest.page || "", manifest };
+    this._notify(result);
+    return result;
+  },
+
+  /**
+   * One click: download the installer named in the verified manifest, check size and SHA-256, and start it.
+   * Throws (and starts nothing) when anything does not match.
+   */
+  async install(manifest) {
+    let entry = manifest.files[0];
+    let response = await this._fetch(entry.url, entry.size);
+    let bytes = new Uint8Array(await response.arrayBuffer());
+    await verifyFile(bytes, entry);
+    let dir = PathUtils.join(PathUtils.tempDir, `veilryn-update-${crypto.randomUUID()}`);
+    let path = PathUtils.join(dir, entry.name);
+    await IOUtils.makeDirectory(dir);
+    await IOUtils.write(path, bytes);
+    this._launch(path);
+    return path;
+  },
+
+  _launch(path) {
+    let process = Cc["@mozilla.org/process/util;1"].createInstance(Ci.nsIProcess);
+    process.init(new lazy.FileUtils.File(path));
+    process.run(false, [], 0);
+  },
+
+  async _checkGitHub() {
     let response;
     try {
       response = await fetch(LATEST_URL, {
@@ -83,7 +167,7 @@ export const VeilrynUpdates = {
     return result;
   },
 
-  _notify({ version, url }) {
+  _notify({ version, url, manifest }) {
     let win = Services.wm.getMostRecentWindow("navigator:browser");
     let box = win?.gNotificationBox;
     if (!box || box.getNotificationWithValue("veilryn-update")) {
@@ -96,13 +180,28 @@ export const VeilrynUpdates = {
         priority: box.PRIORITY_INFO_MEDIUM,
       },
       [
-        {
-          label: "Download",
-          accessKey: "D",
-          callback() {
-            win.openTrustedLinkIn(url, "tab");
-          },
-        },
+        manifest
+          ? {
+              label: "Update now",
+              accessKey: "U",
+              callback: () => {
+                this.install(manifest).catch(e => {
+                  console.error("Veilryn update:", e);
+                  win.gNotificationBox.appendNotification(
+                    "veilryn-update-failed",
+                    { label: `The update was not installed: ${e.message}`, priority: win.gNotificationBox.PRIORITY_WARNING_MEDIUM },
+                    []
+                  );
+                });
+              },
+            }
+          : {
+              label: "Download",
+              accessKey: "D",
+              callback() {
+                win.openTrustedLinkIn(url, "tab");
+              },
+            },
       ]
     );
   },

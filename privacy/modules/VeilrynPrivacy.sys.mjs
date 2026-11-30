@@ -66,6 +66,12 @@ const BUTTON_ID = "veilryn-privacy-button";
 const VIEW_ID = "veilryn-privacy-view";
 const PANEL_CSS = "chrome://browser/content/veilryn/panel.css";
 const UBLOCK_ID = "uBlock0@raymondhill.net";
+// Veilryn's own add-ons ship inside the app but are NOT installed until the user opts in
+// (gen_built_in_addons.py leaves them out of the auto-install list, patch 0016).
+const OPTIONAL_ADDONS = {
+  darkmode: { id: "dark-mode@veilryn", url: "resource://builtin-addons/veilryn-dark-mode/" },
+  consent: { id: "consent@veilryn", url: "resource://builtin-addons/veilryn-consent/" },
+};
 const PREF_PENDING_RESTARTS = "veilryn.ublock.pendingRestarts";
 
 const PREF_DARK_AUTOMATIC = "veilryn.darkmode.automatic";
@@ -308,7 +314,7 @@ export const VeilrynPrivacy = {
       { id: "rfp", label: "Resist fingerprinting", on: pref("privacy.resistFingerprinting", "privacy.resistFingerprinting.pbmode"), detail: this._fingerprintGaps() },
       { id: "canvas", label: "Canvas protection", on: !!state.canvas?.supported && state.canvas.mode != "unmodified" },
       { id: "cleaner", label: "Link cleaning", on: !!state.cleaner.enabled },
-      { id: "consent", label: "Consent manager", on: !!c.enabled && !!c.host && !c.site?.off },
+      { id: "consent", label: "Consent manager", on: !!state.addons?.consent && !!c.enabled && !!c.host && !c.site?.off },
       { id: "bounce", label: "Bounce tracking protection", on: Services.prefs.getIntPref("privacy.bounceTrackingProtection.mode", 0) == 1 },
       { id: "https", label: "HTTPS-Only", on: pref("dom.security.https_only_mode", "dom.security.https_only_mode_pbm") },
     ];
@@ -326,6 +332,16 @@ export const VeilrynPrivacy = {
     ui.error = null;
     try {
       switch (action) {
+        case "addon-install":
+        case "addon-uninstall": {
+          let key = target.dataset.addon;
+          await this.setOptionalAddon(key, action == "addon-install");
+          // A side column for an add-on that is gone must not stay open.
+          if (action == "addon-uninstall" && ui.side == (key == "darkmode" ? "dark" : "consent")) {
+            ui.side = null;
+          }
+          break;
+        }
         // Dark mode
         case "dark-site": {
           let host = this._webHost(win.gBrowser.currentURI.spec);
@@ -593,6 +609,11 @@ export const VeilrynPrivacy = {
       version: addon?.version || "",
     };
 
+    let addons = {};
+    for (let [key, { id }] of Object.entries(OPTIONAL_ADDONS)) {
+      addons[key] = !!(await lazy.AddonManager.getAddonByID(id))?.isActive;
+    }
+
     let etpApplies = isWeb && !lazy.ContentBlockingAllowList.includes(browser);
     let dashboard = await this.core("dashboard", {
       contentBlockingLog: isWeb ? browser.getContentBlockingLog() : "{}",
@@ -614,6 +635,7 @@ export const VeilrynPrivacy = {
     return {
       site,
       ublock,
+      addons,
       dashboard,
       presets: await this.core("presets"),
       preset,
@@ -889,6 +911,20 @@ export const VeilrynPrivacy = {
   },
   removeDarkModeListener(fn) {
     this._darkListeners.delete(fn);
+  },
+
+  /** Opt in to (install) or out of (uninstall) one of Veilryn's own add-ons. Settings stay in prefs. */
+  async setOptionalAddon(key, on) {
+    let entry = OPTIONAL_ADDONS[key];
+    if (!entry) {
+      throw new Error(`unknown add-on: ${key}`);
+    }
+    let existing = await lazy.AddonManager.getAddonByID(entry.id);
+    if (on && !existing) {
+      await lazy.AddonManager.installBuiltinAddon(entry.url);
+    } else if (!on && existing) {
+      await existing.uninstall();
+    }
   },
 
   /** One notification per batch of pref changes (a toggle writes two prefs). */

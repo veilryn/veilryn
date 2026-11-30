@@ -64,7 +64,7 @@ step with MAR packages. Whatever is chosen:
 - **Windows code signing** of `setup.exe` (an Authenticode certificate) is separate from this trust root; it
   removes SmartScreen warnings but is not what protects the update channel.
 
-## 5. Decisions needed from you
+## 5. Decisions (answered: notify and one-click; GitHub hosting; hardware-token keys; four-week cadence; code-signing certificate still undecided)
 
 1. Consent model: notify and one-click (recommended), automatic at restart, or manual?
 2. Hosting: GitHub Releases for files plus a small signed manifest on GitHub Pages, or somewhere you control?

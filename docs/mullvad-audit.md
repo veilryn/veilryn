@@ -624,3 +624,118 @@ and MathML rendering at the higher levels. NoScript is a new first-run download 
 the network inventory). NoScript's licence (GPL) means Veilryn installs it from the add-on site rather than
 redistributing it. The Tor-mode profile uses the same module and the same default (Balanced); a stricter default for
 Tor mode is a decision for you.
+
+**Security review of the first version, and what changed.** (1) The NoScript listener fired once, so a NoScript that
+restarted mid-session (reload or update) would have run on its stock policy. It now re-arms after every "started"
+message, also sends once at startup in case NoScript is already running, and keeps a `noscriptApplied` flag.
+(2) The reviewer asked for `javascript.options.asmjs`; **that pref does not exist in Firefox 160** (searched the pref
+lists and the JavaScript engine's pref glue), so there is nothing to set for asm.js. Its second point is right and
+done: `wasm_baselinejit` and `wasm_optimizingjit` are now off at Strict and Maximum, so "JIT off" holds even if a
+site may run WebAssembly. Re-tested after the change: scripts run on the http test page at Balanced and not at
+Strict, and the Strict prefs written include both WebAssembly switches. Not done: showing "unverified" in the
+Settings text when NoScript has not acknowledged the policy (the flag exists; the display does not).
+
+## 17. Extension permission review (spec section 12)
+
+**Method.** Permissions read from the add-on database (`extensions.json`) of a real Veilryn profile after first
+start (the two AMO add-ons), and from the manifests in this repo (the two Veilryn add-ons). Not guessed.
+
+| Extension | Permissions it holds | Needed? |
+|---|---|---|
+| uBlock Origin 1.77.4 | `<all_urls>`, `webRequest`, `webRequestBlocking`, `webNavigation`, `tabs`, `storage`, `unlimitedStorage`, `alarms`, `dns`, `menus`, `privacy`, `publicSuffix`; plus fetch access to easylist.to, fanboy.co.nz, filterlists.com, github.com, reddit r/uBlockOrigin | Yes, it filters every request. Declares `data_collection: none`. |
+| NoScript 13.6.39 | `<all_urls>`, `webRequest`, `webRequestBlocking`, `webRequestFilterResponse` (+ service-worker script), `scripting`, `webNavigation`, `tabs`, `contextMenus`, `storage`, `unlimitedStorage`, `dns`; optional `privacy` | Yes, it limits what every site may run. |
+| Veilryn Dark Mode 0.4.0 | `<all_urls>` content script, `tabs` | Content script yes. `tabs` is used only to read the page address in the background; **not tested whether it can be dropped**, so left. |
+| Veilryn Consent 1.0.0 | `<all_urls>` content script, `tabs`, web-accessible `engine/*.js` | Same. The web-accessible files are reachable only by a page that knows this profile's random extension ID. |
+
+**Findings**
+
+1. **Both Veilryn add-ons see every page.** Unavoidable for a dark mode and a banner clicker; the cost is that they can
+   be detected by page scripts (already in section 5) and, if compromised, read every page. Both are built from this
+   repo, signed with the browser's own build, and carry no network permission, so they cannot send data out themselves.
+2. **`<all_urls>` on four add-ons is the normal price of this feature set.** Mullvad ships two of these (uBlock Origin,
+   NoScript) and removes the ability to install others; Veilryn keeps the extension ecosystem, so users can add more.
+3. **uBlock Origin and NoScript hold `dns`.** That API lets an add-on resolve host names through the browser. In Tor
+   mode the browser's resolver goes through Tor's SOCKS proxy, so it is not a leak path by itself; **I did not test
+   `dns.resolve` from these add-ons in Tor mode.**
+4. **New network contact:** uBlock Origin downloads filter lists from the hosts above. They were already in the network
+   inventory (section 5.9); NoScript's first-run download is in section 16.
+
+**Not built (named, not hidden):** a broad-host warning on install, an update-time permission prompt, a per-site access
+control and a curated extension list. Firefox's own install prompt already lists permissions and re-prompts when an
+update adds one; a Veilryn-specific layer on top was not designed or tested.
+
+**Update: Veilryn's own add-ons are now opt-in.** Dark mode and Cookie and Consent Management still ship inside the
+app but are **no longer installed by default** (`patches/0016` leaves them out of the built-in auto-install list).
+In the Veilryn menu their chips read "Add-on not installed"; clicking one installs it
+(`VeilrynPrivacy.setOptionalAddon`, via `AddonManager.installBuiltinAddon`). Tested in a fresh profile: neither
+installed at first start; after installing both, both were active after a restart; uninstalling dark mode removed
+only dark mode. **Not tested:** the chip's appearance on screen, and that the installed add-ons still change pages
+(the same add-on code, but I did not rerun the dark-mode and consent page tests after this change). The side buttons
+"Consent choices" and "Dark mode settings" are greyed out until the add-on is installed, with an Install button beside
+each (Uninstall once installed; settings are kept). Checked by rendering the panel's real code against a fresh profile:
+chips read "Add-on not installed", buttons greyed and labelled Install; after installing dark mode its button
+turned live and Uninstall appeared; after removing it, back again. Not checked: how it looks on screen, or a real click.
+
+## 18. Leftover items from sections 5, 11 and 15 (this round)
+
+**Tor mode: extension `dns.resolve`.** uBlock Origin and NoScript hold the `dns` permission, and Firefox's
+`dns.resolve` API calls the browser's resolver directly (`ext-dns.js`). Tested in a Tor-mode profile: the same call
+(`Services.dns.asyncResolve`) for two made-up host names was **refused with `NS_ERROR_UNKNOWN_PROXY_HOST`** and
+the resolver log (`nsHostResolver`) shows no lookup for either name. So with SOCKS remote DNS on, an add-on cannot
+force a local name lookup. Not tested: service workers and background requests as separate cases (they use the same
+proxy settings; the connection-table test in section 15 covers everything the browser did in its window). Packet
+capture of DNS (needs administrator rights) is still not done.
+
+**Fingerprinting: decided not to port, with reasons.**
+- *Mullvad's fixed 1400x800 start window.* Needs Base Browser's letterboxing patches (many files). Veilryn's
+  letterboxing already rounds the page area to buckets (section 11, measured); the start size is a smaller gain.
+- *Font allow-list (BB 43322).* Unchanged from section 11: no rendering test, risk of missing glyphs.
+- *WebGL comparison.* Mullvad's WebGL did not start on this machine, so no side-by-side is possible here.
+
+**Telemetry at compile time.** `MOZ_TELEMETRY_REPORTING` defaults to "on only for official Mozilla builds"
+(`toolkit/moz.configure`), and Veilryn's build is not official, so that define is **not set in this build**
+(checked in the build configuration). `MOZ_DATA_REPORTING` (the Settings screens and prefs for data reporting) is
+still on; removing it needs a full rebuild and only changes the UI. Not done.
+
+**UNC paths.** No pref exists in Firefox 160 (section 7, corrected). Blocking needs an engine patch to the file
+protocol; not done. Exposure: a `file://server/share` address typed or opened by the user; web pages cannot load
+`file:` URLs.
+
+**NoScript status in Settings.** At Strict or Maximum the Security level setting now says "NoScript has not
+confirmed this level yet..." when NoScript has not acknowledged the policy in this session. Built; not looked at on
+screen.
+
+## 19. Signed updater (docs/updater-design.md, option B), built and tested with throwaway keys
+
+**Decisions you made:** notify and one click; files on GitHub (Releases for the installer, GitHub Pages for the
+signed `latest.json` and `latest.json.sig`); signing keys on a hardware token; follow Firefox's four-week cadence.
+
+**Built.** `VeilrynUpdateVerify.sys.mjs` (Ed25519 signature check with two accepted keys, manifest shape and
+dates, version check, SHA-256 and size check), `VeilrynUpdates.sys.mjs` (fetch, verify, "Update now" button,
+download, verify, start the installer), `build/update-sign.mjs` (makes the manifest, signs it; key generation for
+**test keys only**). The public key list in the browser is **empty**: the real keys do not exist yet. While it is
+empty the browser keeps today's behaviour (a notice with a link to the release; it installs nothing) and never
+uses the signed path.
+
+**Tested** (local server on 127.0.0.1, throwaway keys, the real browser code):
+
+| Case | Result |
+|---|---|
+| validly signed newer manifest | accepted; installer downloaded, checksum verified, launched (stubbed) |
+| signed by the backup key | accepted |
+| same version / validly signed **older** version | "up to date", nothing offered |
+| **expired** manifest | refused ("expired") |
+| signed by an **unknown key** | refused ("signature") |
+| manifest changed after signing (one field) | refused ("signature") |
+| manifest for another platform | refused |
+| installer changed by **one byte** | refused ("checksum"), installer **not launched** |
+| server unreachable | "Couldn't reach the update server"; browser unaffected |
+| request contents | 21 requests: **no Cookie, no Referer**; it sends the normal user agent (which names Veilryn and its Firefox version), `Sec-GPC` and `Accept-Language` |
+
+**Not done or not verified:** real keys and a real release (nothing is signed for production); the installer was
+**stubbed** in the test (never actually run), so how `setup.exe` behaves when started from a running Veilryn is
+untested; the "Update now" notification was not looked at on screen; only Windows x64 has an installer entry; the
+Windows code-signing certificate (SmartScreen) is a separate purchase you have not decided; no
+incremental (MAR) updates (option A, later).
+**To go live:** generate the two keys on the token, put the two public keys in `UPDATE_PUBLIC_KEYS`, rebuild,
+publish a signed manifest at the Pages address, and test once with a real installer.

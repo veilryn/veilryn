@@ -1,0 +1,24 @@
+diff --git a/toolkit/mozapps/extensions/gen_built_in_addons.py b/toolkit/mozapps/extensions/gen_built_in_addons.py
+index 830cb6b26e..312ee8fd51 100644
+--- a/toolkit/mozapps/extensions/gen_built_in_addons.py
++++ b/toolkit/mozapps/extensions/gen_built_in_addons.py
+@@ -24,6 +24,9 @@ manifest_paths = (
+ )
+ 
+ 
++OPTIONAL_ADDON_IDS = {"dark-mode@veilryn", "consent@veilryn"}
++
++
+ def get_registry(paths):
+     used_paths = set()
+ 
+@@ -97,6 +100,9 @@ def main(output, *args):
+                 "gecko"
+             ]["id"]
+             builtins_entry["addon_version"] = webext_manifest["version"]
++            # Veilryn: its own add-ons ship in the app but install only when the user opts in.
++            if builtins_entry["addon_id"] in OPTIONAL_ADDON_IDS:
++                continue
+             builtins.append(builtins_entry)
+ 
+         def sort_by_dirname(entry):
