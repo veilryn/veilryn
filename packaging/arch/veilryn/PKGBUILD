@@ -7,7 +7,7 @@
 # refuses to build until they are real), and check `makepkg --printsrcinfo > .SRCINFO`.
 
 pkgname=veilryn
-pkgver=161.0_1
+pkgver=161.0_2
 _ffver=${pkgver%_*}        # Firefox version Veilryn is built on
 _vrver=${pkgver/_/-}       # Veilryn version / release tag: 161.0-1
 _torver=16.0.3             # Tor Expert Bundle, as pinned in build/tor-bundle.json
@@ -45,25 +45,35 @@ validpgpkeys=(
 )
 sha256sums=('c649de11e4dc6266bc905ce4b33eb8672a1947c2e210ec53dce285cb86296a5a'
             'SKIP'
-            'NEW-VERSION-run-updpkgsums'
-            'NEW-VERSION-run-updpkgsums'
+            'e0467024f509c27091a9cb4d7099973f6f4643c6ffdd9cddaa9290f40ece8b28'
+            'a3fae0d3c263b81ba09e3446bd2af92bc9f8f6edf5bd8f16ab666c6140dc29f7'
             'SKIP'
-            'NEW-VERSION-run-updpkgsums')
+            'c92934e0021549c20a6647f0145b9381ca60ae64a284f1444353908b32616ed0')
+
+# Development only: VEILRYN_LOCAL_SRC=/path/to/veilryn/checkout makepkg builds the checkout's last commit (as
+# `git archive` exports it, like GitHub's tarball) instead of the release tag, to test fixes before tagging.
+# AUR users never set it.
+_vsrc() { if [[ -n ${VEILRYN_LOCAL_SRC:-} ]]; then echo "$srcdir/veilryn-local"; else echo "$srcdir/veilryn-$_vrver"; fi; }
 
 prepare() {
+  if [[ -n ${VEILRYN_LOCAL_SRC:-} ]]; then
+    echo "Using the last commit of $VEILRYN_LOCAL_SRC, not the release tag"
+    rm -rf "$srcdir/veilryn-local"; mkdir -p "$srcdir/veilryn-local"
+    git -c safe.directory='*' -C "$VEILRYN_LOCAL_SRC" archive --format=tar HEAD | tar -x -C "$srcdir/veilryn-local"
+  fi
   mkdir -p tor-bundle mozbuild
   tar -xzf "tor-expert-bundle-linux-x86_64-$_torver.tar.gz" -C tor-bundle
 
   cd firefox-$_ffver
   local p
-  for p in "$srcdir/veilryn-$_vrver"/patches/*.patch; do
+  for p in "$(_vsrc)"/patches/*.patch; do
     echo "Applying $(basename "$p")"
     patch -Np1 < "$p"
   done
 
-  bash "$srcdir/veilryn-$_vrver/build/linux/prepare-tree.sh" "$PWD" "$srcdir/tor-bundle"
+  bash "$(_vsrc)/build/linux/prepare-tree.sh" "$PWD" "$srcdir/tor-bundle"
 
-  cat "$srcdir/veilryn-$_vrver/build/mozconfig-linux" - > .mozconfig <<END
+  cat "$(_vsrc)/build/mozconfig-linux" - > .mozconfig <<END
 mk_add_options MOZ_OBJDIR=${PWD@Q}/obj
 ac_add_options --prefix=/usr
 ac_add_options --disable-bootstrap
@@ -86,7 +96,7 @@ build() {
   CFLAGS="${CFLAGS/-fexceptions/}"; CXXFLAGS="${CXXFLAGS/-fexceptions/}"
   ulimit -n 4096
   ./mach build --priority normal
-  bash "$srcdir/veilryn-$_vrver/build/linux/prepare-tree.sh" --after-build "$PWD" obj "$srcdir/tor-bundle"
+  bash "$(_vsrc)/build/linux/prepare-tree.sh" --after-build "$PWD" obj "$srcdir/tor-bundle"
 }
 
 package() {

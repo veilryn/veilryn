@@ -7,7 +7,8 @@
 #
 # <tor-bundle-dir> is an extracted Tor Expert Bundle for Linux (folders tor/, data/, docs/), already verified
 # (makepkg checks its signature against the Tor Browser key before this runs).
-# Needs: cargo with the wasm32-unknown-unknown target, and Binaryen's wasm2js (Arch: rust, binaryen).
+# Needs: cargo with the wasm32-unknown-unknown target, and Binaryen's wasm-opt and wasm2js
+# (Arch: rust, rust-wasm, binaryen).
 set -euo pipefail
 REPO=$(cd "$(dirname "$0")/../.." && pwd)
 
@@ -51,10 +52,14 @@ js_ops=$(grep -ohP 'core\("\K\w+' "$REPO"/privacy/modules/*.mjs "$REPO/branding/
 unknown=$(comm -13 <(echo "$rust_ops") <(echo "$js_ops"))
 [ -z "$unknown" ] || { echo "privacy core: dispatch() doesn't handle: $unknown"; exit 1; }
 (cd "$REPO/privacy/core" && cargo build --release --target wasm32-unknown-unknown --target-dir "$REPO/privacy/core/target")
+# Current Rust emits saturating float-to-int instructions, which older wasm2js (Binaryen 130, Arch's) turns into
+# invalid JavaScript. Lowering them first gives the same results (checked: 465 requests, identical answers).
+core_wasm="$REPO/privacy/core/target/wasm32-unknown-unknown/release/privacy_core.wasm"
+wasm-opt "$core_wasm" --enable-bulk-memory --enable-nontrapping-float-to-int --enable-sign-ext --enable-mutable-globals \
+  --llvm-nontrapping-fptoint-lowering -o "$core_wasm.lowered"
 {
   printf '/* GENERATED FILE - do not edit. Built by build/linux/prepare-tree.sh from privacy/core\n * (Rust, MPL-2.0) via wasm32 and Binaryen'"'"'s wasm2js. */\n'
-  wasm2js "$REPO/privacy/core/target/wasm32-unknown-unknown/release/privacy_core.wasm" \
-    --enable-bulk-memory --enable-nontrapping-float-to-int --enable-sign-ext --enable-mutable-globals -O2
+  wasm2js "$core_wasm.lowered" --enable-bulk-memory --enable-sign-ext --enable-mutable-globals -O2
 } > "$REPO/privacy/modules/VeilrynPrivacyCore.sys.mjs"
 mkdir -p "$TREE/browser/components/veilryn"
 cp "$REPO/privacy/moz.build" "$REPO/privacy/jar.mn" "$TREE/browser/components/veilryn/"
