@@ -82,10 +82,13 @@ function Publish-Pages {
         git add -A
         $env:GIT_AUTHOR_NAME = 'Veilryn'; $env:GIT_AUTHOR_EMAIL = 'veilryn@users.noreply.github.com'
         $env:GIT_COMMITTER_NAME = 'Veilryn'; $env:GIT_COMMITTER_EMAIL = 'veilryn@users.noreply.github.com'
-        git commit -q -m "Update files for Veilryn $Version"
-        if ($LASTEXITCODE) { throw 'git commit on gh-pages failed (nothing changed?)' }
-        git push -q origin gh-pages
-        if ($LASTEXITCODE) { throw 'git push of gh-pages failed' }
+        # A re-run (for example after turning Pages on) finds the files already there: nothing to commit or push.
+        if (git status --porcelain) {
+            git commit -q -m "Update files for Veilryn $Version"
+            if ($LASTEXITCODE) { throw 'git commit on gh-pages failed' }
+            git push -q origin gh-pages
+            if ($LASTEXITCODE) { throw 'git push of gh-pages failed' }
+        } else { "The update files for $Version are already on gh-pages." }
     } finally {
         foreach ($v in 'GIT_AUTHOR_NAME', 'GIT_AUTHOR_EMAIL', 'GIT_COMMITTER_NAME', 'GIT_COMMITTER_EMAIL') { Remove-Item "Env:\$v" -ErrorAction SilentlyContinue }
         Pop-Location
