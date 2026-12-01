@@ -551,7 +551,21 @@ Object.assign(VeilrynTorMode, {
     fos.init(userJs, 0x02 | 0x08 | 0x20, 0o600, 0); // write, create, truncate
     fos.write(marker, marker.length);
     fos.close();
-    const exe = Services.dirsvc.get("XREExeF", Ci.nsIFile);
+    let exe = Services.dirsvc.get("XREExeF", Ci.nsIFile);
+    // AppImage: the program lives in a mount that disappears when this instance exits, so start the AppImage file
+    // itself (the runtime's APPIMAGE variable); the Tor-mode instance then has its own mount.
+    const appImage = Services.env.get("APPIMAGE");
+    if (Services.appinfo.OS === "Linux" && appImage.endsWith(".AppImage")) {
+      try {
+        const file = Cc["@mozilla.org/file/local;1"].createInstance(Ci.nsIFile);
+        file.initWithPath(appImage);
+        if (file.isFile() && file.isExecutable()) {
+          exe = file;
+        }
+      } catch (e) {
+        console.warn("Tor mode: not starting through the AppImage", e);
+      }
+    }
     const process = Cc["@mozilla.org/process/util;1"].createInstance(Ci.nsIProcess);
     process.init(exe);
     // --new-instance: without it, a running Veilryn would take the request over

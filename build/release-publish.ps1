@@ -3,7 +3,8 @@
 # Docs: docs/update-signing.md.
 #
 # Where things go:
-#   GitHub release v<v>   only the installer and the portable zip (GitHub adds the source code archives itself).
+#   GitHub release v<v>   the installer and the portable zip, plus the Linux tarball and AppImage when they are in
+#                         release\<v>\ (GitHub adds the source code archives itself).
 #   GitHub Pages          the signed update files that installed browsers read:
 #                         https://veilryn.github.io/veilryn/update/  (delegations.json, latest-win-x64.json, and .sig)
 #                         They live on the gh-pages branch, which this script updates.
@@ -148,7 +149,9 @@ node $tool sign --file "$out\$manifestName" --key $KeyFile --delegations "$meta\
 if ($LASTEXITCODE) { throw 'signing failed' }
 Test-Local
 
-$assets = @($setup, "$out\Veilryn-$Version-portable.zip") | Where-Object { Test-Path $_ }
+# The Linux files (build/linux/release.sh, copied into the same folder) go up too when they are there.
+$assets = @($setup, "$out\Veilryn-$Version-portable.zip",
+    "$out\Veilryn-$Version-linux-x86_64.tar.xz", "$out\Veilryn-$Version-x86_64.AppImage") | Where-Object { Test-Path $_ }
 Confirm-Step "Upload these to a DRAFT release $tag on $slug`n  $($assets -join "`n  ")"
 $flags = @('--draft', '--title', "Veilryn $Version", '--notes', "Veilryn $Version")
 if ($PreRelease) { $flags += '--prerelease' }

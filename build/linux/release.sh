@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
-# Builds the portable Linux release that veilryn-bin repackages: release/<version>/Veilryn-<version>-linux-x86_64.tar.xz
+# Builds the portable Linux release: release/<version>/Veilryn-<version>-linux-x86_64.tar.xz (what veilryn-bin
+# repackages) and Veilryn-<version>-x86_64.AppImage (build/linux/appimage.sh).
+# Built against Mozilla's bootstrapped Linux sysroot (the default when bootstrap is on), like Mozilla's own tarballs,
+# so it runs on older distributions too, not only on the one it was built on.
 #
 #   build/linux/release.sh <firefox-tree> <tor-bundle-dir>
 #
@@ -21,6 +24,7 @@ cat "$REPO/build/mozconfig-linux" - > "$TREE/.mozconfig" <<END
 mk_add_options MOZ_OBJDIR=@TOPSRCDIR@/obj-linux
 END
 cd "$TREE"
+ulimit -n 4096
 ./mach build
 bash "$REPO/build/linux/prepare-tree.sh" --after-build "$TREE" obj-linux "$BUNDLE"
 ./mach package
@@ -29,5 +33,6 @@ out="$REPO/release/$version"
 mkdir -p "$out"
 pkg=$(ls obj-linux/dist/veilryn-*.linux-x86_64.tar.xz | head -1)
 cp "$pkg" "$out/Veilryn-$version-linux-x86_64.tar.xz"
-(cd "$out" && sha256sum "Veilryn-$version-linux-x86_64.tar.xz" | tee -a SHA256SUMS-linux.txt)
-echo "Built $out/Veilryn-$version-linux-x86_64.tar.xz"
+bash "$REPO/build/linux/appimage.sh" "$out/Veilryn-$version-linux-x86_64.tar.xz"
+(cd "$out" && sha256sum "Veilryn-$version-linux-x86_64.tar.xz" "Veilryn-$version-x86_64.AppImage" > SHA256SUMS-linux.txt && cat SHA256SUMS-linux.txt)
+echo "Built $out/Veilryn-$version-linux-x86_64.tar.xz and the AppImage"
