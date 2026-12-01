@@ -3,14 +3,14 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 /**
- * Veilryn updates, the LibreWolf way: Veilryn never updates itself (Firefox's
- * updater is off in distribution/policies.json). New versions are published
- * on GitHub (github.com/veilryn/veilryn/releases). This optional check (off
- * by default, Settings > Veilryn > Updates) asks GitHub for the latest
- * release about once a day and shows a notice with a download link. Nothing else is sent: no cookies, no
- * IDs; GitHub sees the IP address and the browser's user agent.
+ * Veilryn updates (docs/update-architecture.md). Firefox's own updater is off (distribution/policies.json).
+ * This optional check (off by default, Settings > Veilryn > Updates) reads Veilryn's signed update files from
+ * GitHub Pages about once a day. A newer, verified release shows a bar; "Update now" downloads the package, checks
+ * its signed size and SHA-256 and hands it to the installer for this OS. No cookies or identifiers are sent; the
+ * server sees the IP address and the browser's user agent. A build without root keys falls back to a notice
+ * with a download link (from the GitHub releases API).
  *
- * Versions are <Firefox version>-<veilryn.release>, e.g. 160.0.1-1.
+ * Versions are <Firefox version>-<veilryn.release>, e.g. 161.0-2.
  */
 
 const lazy = {};

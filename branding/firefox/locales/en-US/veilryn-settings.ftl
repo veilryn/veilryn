@@ -221,10 +221,10 @@ veilryn-consent-social =
 veilryn-updates-group =
     .label = Updates
 
-# $version: this build's version, e.g. 160.0.1-1
+# $version: this build's version, e.g. 161.0-2
 veilryn-update-check =
-    .label = Tell me when a new version of Veilryn is out
-    .description = You have Veilryn { $version }. Veilryn never updates itself; when this is on, it asks GitHub (where Veilryn is published) about once a day whether there's a newer release and shows a download link. GitHub sees your IP address, nothing else.
+    .label = Check for Veilryn updates
+    .description = You have Veilryn { $version }. When this is on, Veilryn checks about once a day for a newer release and shows a bar. Update now downloads it, checks that it is signed by the Veilryn release keys and unchanged, then starts the installer; nothing installs without your click. The check sends no cookies or identifiers; the update server (GitHub) sees your IP address.
 
 veilryn-update-check-now =
     .label = Check now

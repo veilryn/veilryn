@@ -1,0 +1,28 @@
+From 4dae9463ce5e8090e9c0c512e6ba59eb3f452dac Mon Sep 17 00:00:00 2001
+From: Veilryn <veilryn@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 00:17:59 -0500
+Subject: [PATCH 20/20] Hide Firefox's built-in updates group in Settings > About
+
+Veilryn turns Firefox's updater off by policy, so the group only showed "Updates disabled by your organization". Veilryn's own signed updates are in Settings > Veilryn > Updates.
+---
+ browser/components/preferences/preferences.js | 4 +++-
+ 1 file changed, 3 insertions(+), 1 deletion(-)
+
+diff --git a/browser/components/preferences/preferences.js b/browser/components/preferences/preferences.js
+index 2b269a58eb..f712503c97 100644
+--- a/browser/components/preferences/preferences.js
++++ b/browser/components/preferences/preferences.js
+@@ -275,7 +275,9 @@ const CONFIG_PANES = Object.freeze({
+   about: {
+     l10nId: "about-firefox-header",
+     iconSrc: "chrome://browser/skin/sidebar/firefox.svg",
+-    groupIds: ["updates", "support"],
++    // Veilryn: Firefox's own updater is off (policy), so its "updates" group only said "disabled by your
++    // organization". Veilryn's signed updates are in Settings > Veilryn > Updates.
++    groupIds: ["support"],
+     module: "chrome://browser/content/preferences/config/about-firefox.mjs",
+     visible: () => srdSectionPrefs.all,
+   },
+-- 
+2.56.0.windows.3
+
