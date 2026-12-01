@@ -1,13 +1,15 @@
+From 1356d162d44fc681fedd71c044dc630cd0a4a2c0 Mon Sep 17 00:00:00 2001
 From: Veilryn <veilryn@users.noreply.github.com>
-Subject: [PATCH] Helpers for message passing with extensions (from Base Browser 40069)
+Date: Mon, 30 Nov 2026 20:36:07 -0500
+Subject: [PATCH 14/19] Helpers for message passing with extensions (from Base Browser 40069)
 
-Lets browser code send a message to, and wait for a message from, a given
-extension's background page. Veilryn's security levels use it to configure
-NoScript. Tor Browser / Base Browser patch 40069 (MPL 2.0), renamed
-(veilryn...) and hand-merged: the first hunk's context moved in Firefox 160.
+Veilryn patch 0014, applied to Firefox 161.0.
 ---
+ .../extensions/ExtensionParent.sys.mjs        | 47 +++++++++++++++++++
+ 1 file changed, 47 insertions(+)
+
 diff --git a/toolkit/components/extensions/ExtensionParent.sys.mjs b/toolkit/components/extensions/ExtensionParent.sys.mjs
-index eb60945996..baa289c4a0 100644
+index d91efbb52c..20255b53db 100644
 --- a/toolkit/components/extensions/ExtensionParent.sys.mjs
 +++ b/toolkit/components/extensions/ExtensionParent.sys.mjs
 @@ -240,6 +240,8 @@ const ProxyMessenger = {

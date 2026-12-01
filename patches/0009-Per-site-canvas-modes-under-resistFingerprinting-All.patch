@@ -1,8 +1,8 @@
-From 02ed8e0458b144703fb81f28a0420eb5dcb46603 Mon Sep 17 00:00:00 2001
+From 0d569e694b971eb7a73086572256365ca8e56e56 Mon Sep 17 00:00:00 2001
 From: Veilryn <veilryn@users.noreply.github.com>
-Date: Thu, 26 Nov 2026 00:00:00 +0000
-Subject: [PATCH] Per-site canvas modes under resistFingerprinting; Allow with
- noise on the canvas prompt
+Date: Thu, 26 Nov 2026 00:11:20 -0500
+Subject: [PATCH 9/19] Per-site canvas modes under resistFingerprinting; Allow with noise on the canvas prompt
+ the canvas prompt
 
 A site's entry in privacy.fingerprintingProtection.granularOverrides now decides the three canvas-blocking rules under RFP too (Veilryn writes these from the privacy panel). The canvas prompt's main answer becomes Allow with noise; real data and Block stay as secondary answers. Private windows keep Firefox's two answers.
 
@@ -79,6 +79,3 @@ index 891c2b1bea..7c3fe20418 100644
    if (Maybe<bool> result =
            HandleExceptionalRFPTargets(aTarget, aIsPrivateMode, mode)) {
      return *result;
--- 
-2.56.0.windows.3
-

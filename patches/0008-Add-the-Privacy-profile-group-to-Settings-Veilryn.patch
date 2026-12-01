@@ -1,7 +1,7 @@
-From 5ca55cb2d1f9c15981327f14d85318811e7cf384 Mon Sep 17 00:00:00 2001
+From 4ea8af405af5f14244e98f98965a69747bcdaf39 Mon Sep 17 00:00:00 2001
 From: Veilryn <veilryn@users.noreply.github.com>
-Date: Thu, 26 Nov 2026 00:00:00 +0000
-Subject: [PATCH] Add the Privacy profile group to Settings > Veilryn
+Date: Wed, 25 Nov 2026 23:50:54 -0500
+Subject: [PATCH 8/19] Add the Privacy profile group to Settings > Veilryn
 
 ---
  browser/components/preferences/preferences.js | 1 +
@@ -19,6 +19,3 @@ index 085f2ca132..abb0a00037 100644
        "veilrynNetworkGroup",
        "veilrynCleanupGroup",
        "veilrynConsentGroup",
--- 
-2.56.0.windows.3
-

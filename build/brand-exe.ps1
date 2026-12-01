@@ -23,7 +23,7 @@
 # don't need. Quit the browser first: Windows can't edit a running program.
 
 param(
-    [string]$BinDir = 'C:\mozilla-source\firefox-160.0.1\obj-artifact\dist\bin',
+    [string]$BinDir = "$((Get-Content "$PSScriptRoot\firefox-tree.txt" -TotalCount 1).Trim())\obj-artifact\dist\bin",
     [string]$IcoPath = (Join-Path $PSScriptRoot '..\branding\icons\veilryn.ico')
 )
 $ErrorActionPreference = 'Stop'

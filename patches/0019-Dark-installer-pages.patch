@@ -1,11 +1,14 @@
+From 751cb32aabb00e89ea6f70364d75bdf13707dc65 Mon Sep 17 00:00:00 2001
 From: Veilryn <veilryn@users.noreply.github.com>
-Subject: [PATCH] Dark installer and uninstaller pages
+Date: Mon, 30 Nov 2026 20:36:42 -0500
+Subject: [PATCH 19/19] Dark installer and uninstaller pages
 
-The welcome and finish pages and the page header use Veilryn's dark colours
-(VEILRYN_BG and VEILRYN_TEXT, defined in branding.nsi) instead of the Windows
-window colours, to match the installer art (branding/installer-art). The
-middle pages keep the system colours.
+Veilryn patch 0019, applied to Firefox 161.0.
 ---
+ browser/installer/windows/nsis/installer.nsi  | 18 +++++++++--------
+ .../installer/windows/nsis/uninstaller.nsi    | 20 ++++++++++---------
+ 2 files changed, 21 insertions(+), 17 deletions(-)
+
 diff --git a/browser/installer/windows/nsis/installer.nsi b/browser/installer/windows/nsis/installer.nsi
 index bdae08d333..68920dae97 100644
 --- a/browser/installer/windows/nsis/installer.nsi

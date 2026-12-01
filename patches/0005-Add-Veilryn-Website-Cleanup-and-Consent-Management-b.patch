@@ -1,7 +1,7 @@
-From f9bf4d5802beb406fb60e5bb63291bc708053978 Mon Sep 17 00:00:00 2001
+From 91647ce54bd95e7e8f8a76182848518fcd359061 Mon Sep 17 00:00:00 2001
 From: Veilryn <veilryn@users.noreply.github.com>
-Date: Thu, 26 Nov 2026 00:00:00 +0000
-Subject: [PATCH] Add Veilryn Website Cleanup and Consent Management
+Date: Wed, 25 Nov 2026 14:16:46 -0500
+Subject: [PATCH 5/19] Add Veilryn Website Cleanup and Consent Management (browser/extensions/veilryn-consent, copied in by consent/build.ps1; Settings > Veilryn groups)
  (browser/extensions/veilryn-consent, copied in by consent/build.ps1; Settings
  > Veilryn groups)
 
@@ -35,6 +35,3 @@ index 01d5d660f0..1dd2deb0be 100644
  ]
  
  JAR_MANIFESTS += ["jar.mn"]
--- 
-2.56.0.windows.3
-

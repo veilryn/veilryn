@@ -42,7 +42,7 @@ function Confirm-Step($what) {
 foreach ($c in 'gh', 'node', 'git') { if (-not (Get-Command $c -ErrorAction SilentlyContinue)) { throw "$c is needed (GitHub CLI: winget install GitHub.cli, then gh auth login)." } }
 
 if (-not $Version) {
-    $src = 'C:\mozilla-source\firefox-160.0.1'
+    $src = (Get-Content "$repo\build\firefox-tree.txt" -TotalCount 1).Trim()
     $ff = (Get-Content "$src\browser\config\version_display.txt" -Raw).Trim()
     $m = Select-String -Path "$repo\branding\firefox\pref\firefox-branding.js" -Pattern 'pref\("veilryn\.release",\s*(\d+)\)'
     $Version = "$ff-$($m.Matches[0].Groups[1].Value)"

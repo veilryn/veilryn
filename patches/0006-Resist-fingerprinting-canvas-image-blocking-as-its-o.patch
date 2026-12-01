@@ -1,8 +1,8 @@
-From 3c1685ff91bcaf148454225ae585f3b633c36269 Mon Sep 17 00:00:00 2001
+From a61eacd079c113f27ae34b075f07759c756793f1 Mon Sep 17 00:00:00 2001
 From: Veilryn <veilryn@users.noreply.github.com>
-Date: Thu, 26 Nov 2026 00:00:00 +0000
-Subject: [PATCH 6/7] Resist fingerprinting: canvas image blocking as its own
- switch; dark mode and pixel noise follow Veilryn's overrides
+Date: Wed, 25 Nov 2026 23:30:47 -0500
+Subject: [PATCH 6/19] Resist fingerprinting: canvas image blocking as its own switch; dark mode and pixel noise follow Veilryn's overrides
+ mode and pixel noise follow Veilryn's overrides
 
 ---
  modules/libpref/init/StaticPrefList.yaml      |  9 +++++++
@@ -10,10 +10,10 @@ Subject: [PATCH 6/7] Resist fingerprinting: canvas image blocking as its own
  2 files changed, 36 insertions(+)
 
 diff --git a/modules/libpref/init/StaticPrefList.yaml b/modules/libpref/init/StaticPrefList.yaml
-index 4261b6733f..0efa570496 100644
+index 233832b2af..85cb5a18cc 100644
 --- a/modules/libpref/init/StaticPrefList.yaml
 +++ b/modules/libpref/init/StaticPrefList.yaml
-@@ -18485,6 +18485,15 @@
+@@ -18592,6 +18592,15 @@
    mirror: always
    do_not_use_directly: true
  
@@ -67,6 +67,3 @@ index 6ce393b112..891c2b1bea 100644
    return Nothing();
  }
  
--- 
-2.56.0.windows.3
-

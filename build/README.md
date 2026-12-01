@@ -44,9 +44,27 @@ front-end (UI, branding) locally. A rebuild takes about 2 minutes.
 
 ## Updating to a new Firefox release
 
-Change `MOZ_ARTIFACT_REVISION` in `mozconfig-artifact` to the last path
-segment of the new tarball's `sourcestamp.txt`. Otherwise the build fetches
-binaries for the wrong version.
+Done this way for 160.0.1 to 161.0 (the GitHub "Firefox release watch" issue tells you when one is out). `X` is the
+new version, `OLD` the current tree.
+
+1. Download `firefox-X.source.tar.xz` from `https://archive.mozilla.org/pub/firefox/releases/X/source/` and check it
+   against that release's `SHA256SUMS`.
+2. Add it to the existing history as a new untouched commit, in its own folder (the old tree keeps working):
+   `git -C OLD worktree add --no-checkout -b pristine-X C:\mozilla-source\firefox-X <pristine commit of OLD>`, extract the tarball
+   into it with `--strip-components=1`, then `git add -A` and commit "Firefox X (pristine ...)".
+3. On a new branch `veilryn-X`, replay the Veilryn commits with `git cherry-pick -x <old pristine>..veilryn`, then apply
+   the diff-only patches (`patches/0010`, `0012` onward) in order with `git apply --3way` and commit each. Three-way
+   merges work because the old Firefox is in the same history. Compare the result with the old tree:
+   `git diff --numstat` from each pristine commit must list the same files and line counts.
+4. Link the branding (`mklink /J ...\browser\branding\veilryn ...\branding\firefox`), copy `mozconfig-full` (and
+   `mozconfig-artifact` as `mozconfig`), and put the new tree path in `build\firefox-tree.txt`. Every Veilryn script and
+   `C:\mozilla-source\mach*.cmd` read the tree from that one file. Also give the new folder the MSVC Rust toolchain (your
+   default is the GNU one, which configure rejects): `rustup override set stable-x86_64-pc-windows-msvc` run inside it.
+5. `C:\mozilla-source\mach-full.cmd build` (a fresh tree compiles everything: hours), then re-test, set `veilryn.release`
+   back to 1 and release as usual (`build\release.ps1`, `build\release-publish.ps1`).
+
+For artifact builds also change `MOZ_ARTIFACT_REVISION` in `mozconfig-artifact` to the last path segment of the new
+release's `sourcestamp.txt`, otherwise the build fetches binaries for the wrong version.
 
 ## Changing Firefox itself
 

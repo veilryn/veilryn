@@ -1,0 +1,120 @@
+# Maintainer: Veilryn <veilryn@users.noreply.github.com>
+# Builds Veilryn from source: Mozilla's Firefox source (signature-checked) plus the Veilryn repository at the release
+# tag (patches, branding, add-ons, privacy core, Tor mode) and the Tor Expert Bundle (signature-checked).
+# Based on Arch Linux's firefox PKGBUILD (no PGO, no Google API keys, Veilryn's own branding and settings).
+#
+# Before publishing a new version: set pkgver, run `updpkgsums` (fills the hashes marked NEW-VERSION below; makepkg
+# refuses to build until they are real), and check `makepkg --printsrcinfo > .SRCINFO`.
+
+pkgname=veilryn
+pkgver=161.0_1
+_ffver=${pkgver%_*}        # Firefox version Veilryn is built on
+_vrver=${pkgver/_/-}       # Veilryn version / release tag: 161.0-1
+_torver=16.0.3             # Tor Expert Bundle, as pinned in build/tor-bundle.json
+pkgrel=1
+pkgdesc="Private web browser based on Firefox, with privacy defaults, uBlock Origin and an optional Tor mode"
+url="https://github.com/veilryn/veilryn"
+arch=(x86_64)
+license=(MPL-2.0)
+depends=(
+  alsa-lib at-spi2-core bash cairo dbus ffmpeg fontconfig freetype2 gdk-pixbuf2 glib2 glibc gtk3
+  hicolor-icon-theme libgcc libpulse libstdc++ libx11 libxcb libxcomposite libxdamage libxext libxfixes
+  libxrandr libxss libxt mime-types nspr nss pango ttf-font
+)
+makedepends=(
+  binaryen cbindgen clang diffutils imake lld llvm mesa nasm nodejs python rust rust-wasm unzip
+  wasi-compiler-rt wasi-libc wasi-libc++ wasi-libc++abi yasm zip
+)
+optdepends=(
+  'hunspell-dictionary: Spell checking'
+  'libnotify: Notification integration'
+  'xdg-desktop-portal: Screen sharing with Wayland'
+)
+conflicts=(veilryn-bin)
+options=(!emptydirs !lto !makeflags)
+source=(
+  "https://archive.mozilla.org/pub/firefox/releases/$_ffver/source/firefox-$_ffver.source.tar.xz"{,.asc}
+  "veilryn-$_vrver.tar.gz::https://github.com/veilryn/veilryn/archive/refs/tags/v$_vrver.tar.gz"
+  "https://dist.torproject.org/torbrowser/$_torver/tor-expert-bundle-linux-x86_64-$_torver.tar.gz"{,.asc}
+  veilryn.desktop
+)
+noextract=("tor-expert-bundle-linux-x86_64-$_torver.tar.gz")
+validpgpkeys=(
+  14F26682D0916CDD81E37B6D61B7B526D98F0353 # Mozilla Software Releases <release@mozilla.com>
+  EF6E286DDA85EA2A4BA7DE684E2C6E8793298290 # Tor Browser Developers <torbrowser@torproject.org>
+)
+sha256sums=('c649de11e4dc6266bc905ce4b33eb8672a1947c2e210ec53dce285cb86296a5a'
+            'SKIP'
+            'NEW-VERSION-run-updpkgsums'
+            'NEW-VERSION-run-updpkgsums'
+            'SKIP'
+            'NEW-VERSION-run-updpkgsums')
+
+prepare() {
+  mkdir -p tor-bundle mozbuild
+  tar -xzf "tor-expert-bundle-linux-x86_64-$_torver.tar.gz" -C tor-bundle
+
+  cd firefox-$_ffver
+  local p
+  for p in "$srcdir/veilryn-$_vrver"/patches/*.patch; do
+    echo "Applying $(basename "$p")"
+    patch -Np1 < "$p"
+  done
+
+  bash "$srcdir/veilryn-$_vrver/build/linux/prepare-tree.sh" "$PWD" "$srcdir/tor-bundle"
+
+  cat "$srcdir/veilryn-$_vrver/build/mozconfig-linux" - > .mozconfig <<END
+mk_add_options MOZ_OBJDIR=${PWD@Q}/obj
+ac_add_options --prefix=/usr
+ac_add_options --disable-bootstrap
+ac_add_options --with-wasi-sysroot=/usr/share/wasi-sysroot
+ac_add_options --with-system-nspr
+ac_add_options --with-system-nss
+ac_add_options --enable-alsa
+ac_add_options --with-distribution-id=io.github.veilryn
+END
+}
+
+build() {
+  cd firefox-$_ffver
+  export MACH_BUILD_PYTHON_NATIVE_PACKAGE_SOURCE=pip
+  export MOZBUILD_STATE_PATH="$srcdir/mozbuild"
+  export MOZ_BUILD_DATE="$(date -u${SOURCE_DATE_EPOCH:+d @$SOURCE_DATE_EPOCH} +%Y%m%d%H%M%S)"
+  export MOZ_NOSPAM=1
+  # As Arch's firefox: malloc_usable_size is used, and -fexceptions breaks the build.
+  CFLAGS="${CFLAGS/_FORTIFY_SOURCE=3/_FORTIFY_SOURCE=2}"; CXXFLAGS="${CXXFLAGS/_FORTIFY_SOURCE=3/_FORTIFY_SOURCE=2}"
+  CFLAGS="${CFLAGS/-fexceptions/}"; CXXFLAGS="${CXXFLAGS/-fexceptions/}"
+  ulimit -n 4096
+  ./mach build --priority normal
+  bash "$srcdir/veilryn-$_vrver/build/linux/prepare-tree.sh" --after-build "$PWD" obj "$srcdir/tor-bundle"
+}
+
+package() {
+  cd firefox-$_ffver
+  DESTDIR="$pkgdir" ./mach install
+
+  local appdir="$pkgdir/usr/lib/$pkgname"
+  touch "$appdir/is-packaged-app"
+  install -Dvm644 /dev/stdin "$appdir/browser/defaults/preferences/vendor.js" <<END
+// Use system-provided dictionaries
+pref("spellchecker.dictionary_path", "/usr/share/hunspell");
+// Updates come from pacman, not from inside the browser
+pref("veilryn.update.check", false);
+END
+
+  local i
+  for i in 16 22 24 32 48 64 128 256; do
+    install -Dvm644 browser/branding/veilryn/default$i.png "$pkgdir/usr/share/icons/hicolor/${i}x${i}/apps/$pkgname.png"
+  done
+  install -Dvm644 browser/branding/veilryn/content/about-logo@2x.png "$pkgdir/usr/share/icons/hicolor/384x384/apps/$pkgname.png"
+  install -Dvm644 "$srcdir/veilryn.desktop" -t "$pkgdir/usr/share/applications"
+
+  install -Dvm755 /dev/stdin "$pkgdir/usr/bin/$pkgname" <<END
+#!/bin/sh
+exec /usr/lib/$pkgname/$pkgname "\$@"
+END
+  # https://bugzilla.mozilla.org/show_bug.cgi?id=658850
+  ln -srfv "$pkgdir/usr/bin/$pkgname" "$appdir/$pkgname-bin"
+  # Use the system certificate store
+  if [[ -e $appdir/libnssckbi.so ]]; then ln -srfv "$pkgdir/usr/lib/libnssckbi.so" "$appdir/libnssckbi.so"; fi
+}

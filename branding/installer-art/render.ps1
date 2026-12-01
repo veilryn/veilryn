@@ -3,7 +3,7 @@
 # Uses Veilryn's own build in headless mode (exact pixel size, real fonts). Serves the repository on a local
 # port only while rendering, so the fonts load.
 #   powershell -ExecutionPolicy Bypass -File branding\installer-art\render.ps1
-param([string]$Firefox = 'C:\mozilla-source\firefox-160.0.1\obj-full\dist\bin\firefox.exe', [int]$Port = 8798)
+param([string]$Firefox = "$((Get-Content "$PSScriptRoot\..\..\build\firefox-tree.txt" -TotalCount 1).Trim())\obj-full\dist\bin\firefox.exe", [int]$Port = 8798)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
 $repo = Resolve-Path "$PSScriptRoot\..\.."

@@ -15,7 +15,7 @@
 #
 # Usage:  powershell -ExecutionPolicy Bypass -File tor\build.ps1 [-AfterBuild] [-ObjDir obj-full] [-Tree <firefox source>]
 
-param([switch]$AfterBuild, [string]$Tree = 'C:\mozilla-source\firefox-160.0.1', [string]$ObjDir = 'obj-full',
+param([switch]$AfterBuild, [string]$Tree = (Get-Content "$PSScriptRoot\..\build\firefox-tree.txt" -TotalCount 1).Trim(), [string]$ObjDir = 'obj-full',
       [string]$BundleRoot = 'C:\mozilla-source\tor-bundle')
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path $PSScriptRoot

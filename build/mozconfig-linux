@@ -1,0 +1,20 @@
+# Veilryn Linux build (x86_64). Shared by packaging/arch/veilryn/PKGBUILD (which adds Arch's system libraries and
+# install prefix) and build/linux/release.sh (portable tarball for veilryn-bin). Same Veilryn choices as
+# mozconfig-full; on Linux the program is named "veilryn" so it never collides with an installed Firefox
+# (binary name, install folder, window class and desktop entry).
+ac_add_options --enable-application=browser
+ac_add_options --with-branding=browser/branding/veilryn
+ac_add_options --with-app-name=veilryn
+ac_add_options --with-app-basename=Veilryn
+export MOZ_APP_REMOTINGNAME=veilryn
+
+ac_add_options --enable-release
+ac_add_options --enable-optimize
+ac_add_options --enable-hardening
+ac_add_options --enable-rust-simd
+ac_add_options --enable-linker=lld
+ac_add_options --disable-debug
+ac_add_options --disable-tests
+ac_add_options --disable-crashreporter
+# Veilryn has its own signed update check; Linux packages are updated by the package manager.
+ac_add_options --disable-updater

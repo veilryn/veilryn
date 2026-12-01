@@ -1,12 +1,15 @@
+From 6eb3f53e99c0d0cda3571667a335ce924b924ae7 Mon Sep 17 00:00:00 2001
 From: Veilryn <veilryn@users.noreply.github.com>
-Subject: [PATCH] Package Tor mode's files
+Date: Mon, 30 Nov 2026 20:36:39 -0500
+Subject: [PATCH 18/19] Package Tor mode's files
 
-The packaging list did not include Tor mode's torbutton chrome files or the
-Tor Expert Bundle copied into tor/, so installers and the portable zip had no
-tor.exe. Development builds (dist/bin) worked because the files sit there.
+Veilryn patch 0018, applied to Firefox 161.0.
 ---
+ browser/installer/package-manifest.in | 5 +++++
+ 1 file changed, 5 insertions(+)
+
 diff --git a/browser/installer/package-manifest.in b/browser/installer/package-manifest.in
-index 04bd23515e..971edeea4d 100644
+index 5ac007dc17..971edeea4d 100644
 --- a/browser/installer/package-manifest.in
 +++ b/browser/installer/package-manifest.in
 @@ -227,6 +227,11 @@

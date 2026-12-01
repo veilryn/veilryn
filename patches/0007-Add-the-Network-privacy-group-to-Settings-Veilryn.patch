@@ -1,7 +1,7 @@
-From 2c56f6f290fc2cab3385e7a6005b26c9b72872b5 Mon Sep 17 00:00:00 2001
+From 47aba16658d806219f416c5b4e624d07d091c461 Mon Sep 17 00:00:00 2001
 From: Veilryn <veilryn@users.noreply.github.com>
-Date: Thu, 26 Nov 2026 00:00:00 +0000
-Subject: [PATCH 7/7] Add the Network privacy group to Settings > Veilryn
+Date: Wed, 25 Nov 2026 23:30:49 -0500
+Subject: [PATCH 7/19] Add the Network privacy group to Settings > Veilryn
 
 ---
  browser/components/preferences/preferences.js | 1 +
@@ -19,6 +19,3 @@ index 3c689009d4..085f2ca132 100644
        "veilrynCleanupGroup",
        "veilrynConsentGroup",
        "veilrynDeveloper",
--- 
-2.56.0.windows.3
-

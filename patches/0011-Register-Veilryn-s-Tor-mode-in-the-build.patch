@@ -1,9 +1,10 @@
-From 6b2aff03d4b37a35fa03ce903d1611c8f4805cef Mon Sep 17 00:00:00 2001
+From a136aba6930e7e3308356662692c1b3340c8c6d5 Mon Sep 17 00:00:00 2001
 From: Veilryn <veilryn@users.noreply.github.com>
 Date: Sat, 28 Nov 2026 17:50:36 +0000
-Subject: [PATCH] Register Veilryn's Tor mode in the build
+Subject: [PATCH 11/19] Register Veilryn's Tor mode in the build
 
 Adds Tor Browser's tor launcher (toolkit/components/tor-launcher), its strings (toolkit/torbutton), TorSettings, TorConnect, Moat, BridgeDB and DomainFrontedRequests (toolkit/modules), pt_config.json and moat_countries.json (toolkit/content), and Veilryn's Tor-mode component (browser/components/veilryn-tor). The files themselves are copied in by tor/build.ps1 in the Veilryn repository.
+
 ---
  browser/components/moz.build | 2 ++
  toolkit/components/moz.build | 2 ++
@@ -54,7 +55,7 @@ index b68ce16f73..1ea5a3b461 100644
     content/global/aboutNetError.mjs
     content/global/aboutNetError.html
 diff --git a/toolkit/modules/moz.build b/toolkit/modules/moz.build
-index d560cc59e3..a3526036de 100644
+index 399188a01d..b63a297b59 100644
 --- a/toolkit/modules/moz.build
 +++ b/toolkit/modules/moz.build
 @@ -227,6 +227,15 @@ MOZ_SRC_FILES += [
@@ -74,7 +75,7 @@ index d560cc59e3..a3526036de 100644
      EXTRA_JS_MODULES += [
          "AsanReporter.sys.mjs",
 diff --git a/toolkit/moz.build b/toolkit/moz.build
-index a7d7361df4..57560183d3 100644
+index a3bab6b7df..27c88216da 100644
 --- a/toolkit/moz.build
 +++ b/toolkit/moz.build
 @@ -20,6 +20,8 @@ DIRS += [
@@ -86,6 +87,3 @@ index a7d7361df4..57560183d3 100644
  ]
  
  if CONFIG["OS_ARCH"] == "WINNT":
--- 
-2.56.0.windows.3
-

@@ -1,3 +1,14 @@
+From dc881b67bc2ef2bb9dd346f72a661ab272848732 Mon Sep 17 00:00:00 2001
+From: Veilryn <veilryn@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 20:36:00 -0500
+Subject: [PATCH 10/19] Updates group and release packaging
+
+Veilryn patch 0010, applied to Firefox 161.0.
+---
+ browser/components/preferences/preferences.js | 1 +
+ browser/installer/package-manifest.in         | 6 ++++++
+ 2 files changed, 7 insertions(+)
+
 diff --git a/browser/components/preferences/preferences.js b/browser/components/preferences/preferences.js
 index abb0a00037..91427b719c 100644
 --- a/browser/components/preferences/preferences.js

@@ -15,7 +15,7 @@
 #
 # Usage:  powershell -ExecutionPolicy Bypass -File darkmode\build.ps1 [-Test] [-AfterBuild] [-Tree <firefox source>]
 
-param([switch]$Test, [switch]$AfterBuild, [string]$Tree = 'C:\mozilla-source\firefox-160.0.1', [string]$ObjDir = 'obj-artifact')
+param([switch]$Test, [switch]$AfterBuild, [string]$Tree = (Get-Content "$PSScriptRoot\..\build\firefox-tree.txt" -TotalCount 1).Trim(), [string]$ObjDir = 'obj-artifact')
 $ErrorActionPreference = 'Stop'
 
 if ($AfterBuild) {

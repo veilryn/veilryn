@@ -1,0 +1,27 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Veilryn
+GenericName=Web Browser
+Comment=Private web browser
+Exec=/usr/lib/veilryn/veilryn %u
+Icon=veilryn
+Terminal=false
+StartupNotify=true
+StartupWMClass=veilryn
+Categories=Network;WebBrowser;
+MimeType=text/html;text/xml;application/xhtml+xml;application/vnd.mozilla.xul+xml;x-scheme-handler/http;x-scheme-handler/https;
+Keywords=Internet;WWW;Browser;Web;Explorer;Privacy;
+Actions=new-window;new-private-window;open-profile-manager;
+
+[Desktop Action new-window]
+Name=New Window
+Exec=/usr/lib/veilryn/veilryn --new-window %u
+
+[Desktop Action new-private-window]
+Name=New Private Window
+Exec=/usr/lib/veilryn/veilryn --private-window %u
+
+[Desktop Action open-profile-manager]
+Name=Open Profile Manager
+Exec=/usr/lib/veilryn/veilryn --ProfileManager

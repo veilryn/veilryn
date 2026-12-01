@@ -1,12 +1,17 @@
+From 07a86d5d640fe258c8cbe39153c4712107c16333 Mon Sep 17 00:00:00 2001
 From: Veilryn <veilryn@users.noreply.github.com>
-Subject: [PATCH] Base Browser hardening ports: no app probing, no chrome locale/branding probing, optional NTLM/Negotiate block
+Date: Mon, 30 Nov 2026 20:36:02 -0500
+Subject: [PATCH 12/19] Base Browser hardening ports: no app probing, no chrome locale/branding probing, optional NTLM/Negotiate block
+ locale/branding probing, optional NTLM/Negotiate block
 
-From Tor Browser's Base Browser patches (MPL 2.0): 40432 (external protocol
-handlers can't be probed when the prefs forbid launching them), 44865 (block
-chrome://*/locale), 29745 (chrome://branding only for non-content about pages),
-and 12974 made optional: network.auth.veilryn.block_ntlm_negotiate refuses NTLM
-and Negotiate challenges (Tor mode locks it on).
+Veilryn patch 0012, applied to Firefox 161.0.
 ---
+ caps/nsScriptSecurityManager.cpp              | 48 +++++++++++++++++++
+ extensions/auth/nsHttpNegotiateAuth.cpp       |  9 ++++
+ netwerk/protocol/http/nsHttpNTLMAuth.cpp      |  7 +++
+ .../exthandler/nsExternalHelperAppService.cpp | 31 ++++++++++--
+ 4 files changed, 90 insertions(+), 5 deletions(-)
+
 diff --git a/caps/nsScriptSecurityManager.cpp b/caps/nsScriptSecurityManager.cpp
 index ddeb7ec7d1..409fe98db7 100644
 --- a/caps/nsScriptSecurityManager.cpp
@@ -126,7 +131,7 @@ index 4b6e5f7208..3130e40874 100644
    // If native NTLM auth apis are available and enabled through prefs,
    // try to use them.
 diff --git a/uriloader/exthandler/nsExternalHelperAppService.cpp b/uriloader/exthandler/nsExternalHelperAppService.cpp
-index ccebdcc8fe..bc283ec279 100644
+index bef8847298..614c49084b 100644
 --- a/uriloader/exthandler/nsExternalHelperAppService.cpp
 +++ b/uriloader/exthandler/nsExternalHelperAppService.cpp
 @@ -925,8 +925,34 @@ nsresult nsExternalHelperAppService::GetFileTokenForPath(

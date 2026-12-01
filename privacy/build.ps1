@@ -12,7 +12,7 @@
 
 param(
     [switch]$Test,
-    [string]$Tree = 'C:\mozilla-source\firefox-160.0.1',
+    [string]$Tree = (Get-Content "$PSScriptRoot\..\build\firefox-tree.txt" -TotalCount 1).Trim(),
     [string]$Wasm2Js = 'C:\Projects\tools\binaryen-version_133\bin\wasm2js.exe'
 )
 $ErrorActionPreference = 'Stop'

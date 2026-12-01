@@ -240,7 +240,7 @@ export const VeilrynTorMode = {
       };
       const profile = Services.dirsvc.get("ProfD", Ci.nsIFile);
       const paths = {
-        tor: path(torDir, "tor.exe"),
+        tor: path(torDir, lazy.TorLauncherUtil.isWindows ? "tor.exe" : "tor"),
         "torrc-defaults": path(torDir, "data", "torrc-defaults"),
         torappdatadir: path(torDir, "data"),
         "pt-startup-dir": torDir.path,

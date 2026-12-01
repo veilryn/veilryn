@@ -1,14 +1,15 @@
+From 35812ac335e764c338c9916a657c800cb5342755 Mon Sep 17 00:00:00 2001
 From: Veilryn <veilryn@users.noreply.github.com>
-Subject: [PATCH] Remote Settings: sync only an allowlist of collections
+Date: Mon, 30 Nov 2026 20:36:05 -0500
+Subject: [PATCH 13/19] Remote Settings: sync only an allowlist of collections
 
-Optional (services.settings.veilryn.allowed_collections; "bucket/*" allows a
-whole bucket; empty = Mozilla's behaviour). The rest keep the data shipped with
-the browser. Same goal as Base Browser patches 42730/31740 (no Remote Settings
-requests for unused features), done as a small filter in the poll loop instead
-of removing clients.
+Veilryn patch 0013, applied to Firefox 161.0.
 ---
+ services/settings/remote-settings.sys.mjs | 26 +++++++++++++++++++++++
+ 1 file changed, 26 insertions(+)
+
 diff --git a/services/settings/remote-settings.sys.mjs b/services/settings/remote-settings.sys.mjs
-index b180cfc850..1c6756f689 100644
+index 959b907250..3063c86861 100644
 --- a/services/settings/remote-settings.sys.mjs
 +++ b/services/settings/remote-settings.sys.mjs
 @@ -529,9 +529,35 @@ function remoteSettingsFunction() {

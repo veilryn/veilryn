@@ -1,11 +1,13 @@
+From a131181c0a2ac6f5c747985128eeec1e83129c0a Mon Sep 17 00:00:00 2001
 From: Veilryn <veilryn@users.noreply.github.com>
-Subject: [PATCH] Let the language-pack step skip resource and category lines
+Date: Mon, 30 Nov 2026 20:36:37 -0500
+Subject: [PATCH 17/19] Let the language-pack step skip resource and category lines
 
-Tor mode's toolkit/torbutton/jar.mn registers a "resource" and a "category"
-entry. mach package builds the en-US language pack by reading every chrome
-manifest and aborted with "Unknown type torbutton". A language pack only needs
-the locale entries, so the others are skipped.
+Veilryn patch 0017, applied to Firefox 161.0.
 ---
+ python/mozbuild/mozbuild/action/langpack_manifest.py | 4 ++++
+ 1 file changed, 4 insertions(+)
+
 diff --git a/python/mozbuild/mozbuild/action/langpack_manifest.py b/python/mozbuild/mozbuild/action/langpack_manifest.py
 index 8012f4f1aa..5c6ec4021a 100644
 --- a/python/mozbuild/mozbuild/action/langpack_manifest.py

@@ -13,7 +13,7 @@
 #
 # Usage:  powershell -ExecutionPolicy Bypass -File consent\build.ps1 [-AfterBuild] [-Tree <firefox source>]
 
-param([switch]$AfterBuild, [string]$Tree = 'C:\mozilla-source\firefox-160.0.1', [string]$ObjDir = 'obj-artifact')
+param([switch]$AfterBuild, [string]$Tree = (Get-Content "$PSScriptRoot\..\build\firefox-tree.txt" -TotalCount 1).Trim(), [string]$ObjDir = 'obj-artifact')
 $ErrorActionPreference = 'Stop'
 $src = Join-Path $PSScriptRoot 'extension'
 

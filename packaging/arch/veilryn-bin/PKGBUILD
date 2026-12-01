@@ -1,0 +1,61 @@
+# Maintainer: Veilryn <veilryn@users.noreply.github.com>
+# Repackages Veilryn's prebuilt Linux release (built by build/linux/release.sh, published on GitHub Releases).
+# The tarball's SHA-256 is pinned below: update it with `updpkgsums` for every release, after checking the file
+# against the release's checksum. (veilryn builds the same browser from source.)
+
+pkgname=veilryn-bin
+_pkgname=veilryn
+pkgver=161.0_1
+_vrver=${pkgver/_/-}
+pkgrel=1
+pkgdesc="Private web browser based on Firefox, with privacy defaults, uBlock Origin and an optional Tor mode (prebuilt)"
+url="https://github.com/veilryn/veilryn"
+arch=(x86_64)
+license=(MPL-2.0)
+depends=(
+  alsa-lib at-spi2-core bash cairo dbus ffmpeg fontconfig freetype2 gdk-pixbuf2 glib2 glibc gtk3
+  hicolor-icon-theme libgcc libpulse libstdc++ libx11 libxcb libxcomposite libxdamage libxext libxfixes
+  libxrandr libxss libxt mime-types pango ttf-font
+)
+optdepends=(
+  'hunspell-dictionary: Spell checking'
+  'libnotify: Notification integration'
+  'xdg-desktop-portal: Screen sharing with Wayland'
+)
+provides=(veilryn)
+conflicts=(veilryn)
+options=(!emptydirs !strip !debug)
+source=(
+  "https://github.com/veilryn/veilryn/releases/download/v$_vrver/Veilryn-$_vrver-linux-x86_64.tar.xz"
+  veilryn.desktop
+)
+sha256sums=('NEW-VERSION-run-updpkgsums'
+            'NEW-VERSION-run-updpkgsums')
+
+package() {
+  local appdir="$pkgdir/usr/lib/$_pkgname"
+  install -dm755 "$appdir" "$pkgdir/usr/bin"
+  cp -a "$srcdir/$_pkgname/." "$appdir/"
+  touch "$appdir/is-packaged-app"
+
+  install -Dvm644 /dev/stdin "$appdir/browser/defaults/preferences/vendor.js" <<END
+// Use system-provided dictionaries
+pref("spellchecker.dictionary_path", "/usr/share/hunspell");
+// Updates come from pacman, not from inside the browser
+pref("veilryn.update.check", false);
+END
+
+  local i
+  for i in 16 32 48 64 128; do
+    install -Dvm644 "$appdir/browser/chrome/icons/default/default$i.png" \
+      "$pkgdir/usr/share/icons/hicolor/${i}x${i}/apps/$_pkgname.png"
+  done
+  install -Dvm644 "$srcdir/veilryn.desktop" -t "$pkgdir/usr/share/applications"
+
+  install -Dvm755 /dev/stdin "$pkgdir/usr/bin/$_pkgname" <<END
+#!/bin/sh
+exec /usr/lib/$_pkgname/$_pkgname "\$@"
+END
+  # https://bugzilla.mozilla.org/show_bug.cgi?id=658850
+  ln -srfv "$pkgdir/usr/bin/$_pkgname" "$appdir/$_pkgname-bin"
+}

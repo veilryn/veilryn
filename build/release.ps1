@@ -13,7 +13,7 @@
 param([switch]$SkipBuild)
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path $PSScriptRoot
-$src = 'C:\mozilla-source\firefox-160.0.1'
+$src = (Get-Content "$repo\build\firefox-tree.txt" -TotalCount 1).Trim()
 $dist = "$src\obj-full\dist"
 $mach = 'C:\mozilla-source\mach-full.cmd'
 

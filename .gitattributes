@@ -4,3 +4,7 @@ build/mozconfig-artifact text eol=lf
 patches/*.patch -text
 build/hooks/* text eol=lf
 release-metadata/* -text
+# Linux build and Arch packaging files run under bash/makepkg: CRLF would break them.
+*.sh text eol=lf
+packaging/** text eol=lf
+build/mozconfig-linux text eol=lf

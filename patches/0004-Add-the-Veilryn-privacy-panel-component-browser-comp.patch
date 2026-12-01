@@ -1,8 +1,8 @@
-From e43ef17f5521dc5df8ae269127b4bbdc768309f8 Mon Sep 17 00:00:00 2001
+From 848d1eedbb2d79089179825dc43fb9c66d45624c Mon Sep 17 00:00:00 2001
 From: Veilryn <veilryn@users.noreply.github.com>
-Date: Thu, 26 Nov 2026 00:00:00 +0000
-Subject: [PATCH 4/4] Add the Veilryn privacy panel component
- (browser/components/veilryn, copied in by privacy/build.ps1)
+Date: Tue, 24 Nov 2026 21:27:46 -0500
+Subject: [PATCH 4/19] Add the Veilryn privacy panel component (browser/components/veilryn, copied in by privacy/build.ps1)
+ copied in by privacy/build.ps1)
 
 ---
  browser/components/BrowserGlue.sys.mjs | 9 +++++++++
@@ -10,10 +10,10 @@ Subject: [PATCH 4/4] Add the Veilryn privacy panel component
  2 files changed, 11 insertions(+)
 
 diff --git a/browser/components/BrowserGlue.sys.mjs b/browser/components/BrowserGlue.sys.mjs
-index d98db8058b..f528186a53 100644
+index 7994d1f203..157c02b227 100644
 --- a/browser/components/BrowserGlue.sys.mjs
 +++ b/browser/components/BrowserGlue.sys.mjs
-@@ -408,6 +408,15 @@ BrowserGlue.prototype = {
+@@ -417,6 +417,15 @@ BrowserGlue.prototype = {
        }
      }
  
@@ -42,6 +42,3 @@ index f9ac509165..bcd4581bb8 100644
      "webrtc",
      "widgets",
  ]
--- 
-2.56.0.windows.3
-

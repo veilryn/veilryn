@@ -1,18 +1,18 @@
-From bc8cb1cb33549e131f1bc7cd2a443eaf06e4e979 Mon Sep 17 00:00:00 2001
+From 3c89b84b8099a1c688d46c2d86b9584a2431fe2f Mon Sep 17 00:00:00 2001
 From: Veilryn <veilryn@users.noreply.github.com>
-Date: Thu, 26 Nov 2026 00:00:00 +0000
-Subject: [PATCH 1/4] Load the Veilryn look (chrome + content CSS) as user
- sheets at startup
+Date: Tue, 24 Nov 2026 16:23:10 -0500
+Subject: [PATCH 1/19] Load the Veilryn look (chrome + content CSS) as user sheets at startup
+ startup
 
 ---
  browser/components/BrowserGlue.sys.mjs | 21 +++++++++++++++++++++
  1 file changed, 21 insertions(+)
 
 diff --git a/browser/components/BrowserGlue.sys.mjs b/browser/components/BrowserGlue.sys.mjs
-index c51e55f12c..d98db8058b 100644
+index ea26e8ed36..7994d1f203 100644
 --- a/browser/components/BrowserGlue.sys.mjs
 +++ b/browser/components/BrowserGlue.sys.mjs
-@@ -387,6 +387,27 @@ BrowserGlue.prototype = {
+@@ -396,6 +396,27 @@ BrowserGlue.prototype = {
    _beforeUIStartup: function BG__beforeUIStartup() {
      lazy.SessionStartup.init();
  
@@ -40,6 +40,3 @@ index c51e55f12c..d98db8058b 100644
      // check if we're in safe mode
      if (Services.appinfo.inSafeMode) {
        Services.ww.openWindow(
--- 
-2.56.0.windows.3
-
