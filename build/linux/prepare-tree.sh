@@ -20,6 +20,8 @@ if [ "${1:-}" = "--after-build" ]; then
   rm -rf "$out"; mkdir -p "$out"
   cp -a "$BUNDLE/tor/." "$out/"
   cp -a "$BUNDLE/data" "$BUNDLE/docs" "$out/"
+  # The bundle's tarball is owner-only (rwx------); installed as root, users couldn't run tor (exit 127).
+  chmod -R u+rwX,go+rX "$out"
   # torrc-defaults: one ClientTransportPlugin line per transport, from the bundle's own pt_config.json,
   # with paths relative to tor's working directory (the tor/ folder).
   python3 - "$out" <<'PY'

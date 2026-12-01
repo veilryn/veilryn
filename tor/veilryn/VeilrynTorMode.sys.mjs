@@ -448,8 +448,16 @@ Object.assign(VeilrynTorMode, {
     image.className = "urlbar-icon";
     const label = doc.createXULElement("label");
     button.append(image, label);
+    // The circuit panel opens on the press: Wayland compositors dismiss a popup opened by the later click (after the
+    // release). The rest (dialogs, starting Tor mode) stays on click.
+    const opensPanel = () => this.isTorProfile && torState().state === "connected";
+    button.addEventListener("mousedown", event => {
+      if (event.button === 0 && opensPanel()) {
+        this._toggleCircuitPanel(win);
+      }
+    });
     button.addEventListener("click", event => {
-      if (event.button === 0) {
+      if (event.button === 0 && !opensPanel()) {
         this._onClick(win);
       }
     });

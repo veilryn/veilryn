@@ -31,7 +31,7 @@ optdepends=(
   'xdg-desktop-portal: Screen sharing with Wayland'
 )
 conflicts=(veilryn-bin)
-options=(!emptydirs !lto !makeflags)
+options=(!debug !emptydirs !lto !makeflags)
 source=(
   "https://archive.mozilla.org/pub/firefox/releases/$_ffver/source/firefox-$_ffver.source.tar.xz"{,.asc}
   "veilryn-$_vrver.tar.gz::https://github.com/veilryn/veilryn/archive/refs/tags/v$_vrver.tar.gz"
