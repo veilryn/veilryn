@@ -7,7 +7,7 @@
 # refuses to build until they are real), and check `makepkg --printsrcinfo > .SRCINFO`.
 
 pkgname=veilryn
-pkgver=161.0_2
+pkgver=161.0_3
 _ffver=${pkgver%_*}        # Firefox version Veilryn is built on
 _vrver=${pkgver/_/-}       # Veilryn version / release tag: 161.0-1
 _torver=16.0.3             # Tor Expert Bundle, as pinned in build/tor-bundle.json
@@ -45,7 +45,7 @@ validpgpkeys=(
 )
 sha256sums=('c649de11e4dc6266bc905ce4b33eb8672a1947c2e210ec53dce285cb86296a5a'
             'SKIP'
-            'e0467024f509c27091a9cb4d7099973f6f4643c6ffdd9cddaa9290f40ece8b28'
+            '2fa0d9329d366afcd130f675bbc35714191eec5cd37f69d9b41cadc5e7f10e5a'
             'a3fae0d3c263b81ba09e3446bd2af92bc9f8f6edf5bd8f16ab666c6140dc29f7'
             'SKIP'
             'c92934e0021549c20a6647f0145b9381ca60ae64a284f1444353908b32616ed0')

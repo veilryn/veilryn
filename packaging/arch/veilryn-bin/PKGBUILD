@@ -5,7 +5,7 @@
 
 pkgname=veilryn-bin
 _pkgname=veilryn
-pkgver=161.0_2
+pkgver=161.0_3
 _vrver=${pkgver/_/-}
 pkgrel=1
 pkgdesc="Private web browser based on Firefox, with privacy defaults, uBlock Origin and an optional Tor mode (prebuilt)"
@@ -15,8 +15,8 @@ license=(MPL-2.0)
 depends=(
   alsa-lib at-spi2-core bash cairo dbus ffmpeg fontconfig freetype2 gdk-pixbuf2 glib2 glibc gtk3
   hicolor-icon-theme libgcc libpulse libstdc++ libx11 libxcb libxcomposite libxdamage libxext libxfixes
-  libxrandr libxss libxt mime-types nspr nss pango ttf-font
-)
+  libxrandr libxss libxt mime-types pango ttf-font
+)  # no nss/nspr: the prebuilt release bundles its own (build/linux/release.sh)
 optdepends=(
   'hunspell-dictionary: Spell checking'
   'libnotify: Notification integration'
@@ -29,8 +29,8 @@ source=(
   "https://github.com/veilryn/veilryn/releases/download/v$_vrver/Veilryn-$_vrver-linux-x86_64.tar.xz"
   veilryn.desktop
 )
-sha256sums=('NEW-VERSION-run-updpkgsums'
-            'NEW-VERSION-run-updpkgsums')
+sha256sums=('cd5a06c5c6c4ad86bd95c46c753646d7d3dca284c97a27655d7c1f597fb8302f'
+            'c92934e0021549c20a6647f0145b9381ca60ae64a284f1444353908b32616ed0')
 
 package() {
   local appdir="$pkgdir/usr/lib/$_pkgname"
