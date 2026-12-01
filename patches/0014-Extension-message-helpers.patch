@@ -9,7 +9,7 @@ Veilryn patch 0014, applied to Firefox 161.0.
  1 file changed, 47 insertions(+)
 
 diff --git a/toolkit/components/extensions/ExtensionParent.sys.mjs b/toolkit/components/extensions/ExtensionParent.sys.mjs
-index d91efbb52c..20255b53db 100644
+index d91efbb52c..c093e9d82c 100644
 --- a/toolkit/components/extensions/ExtensionParent.sys.mjs
 +++ b/toolkit/components/extensions/ExtensionParent.sys.mjs
 @@ -240,6 +240,8 @@ const ProxyMessenger = {
@@ -32,7 +32,7 @@ index d91efbb52c..20255b53db 100644
      let kind = await this.normalizeArgs(arg, sender);
      arg.query = true;
      let { promises } = this.conduit.castRuntimeMessage(kind, arg);
-@@ -2569,6 +2575,45 @@ export var StartupCache = {
+@@ -2569,6 +2575,47 @@ export var StartupCache = {
  
  Services.obs.addObserver(StartupCache, "startupcache-invalidate");
  
@@ -61,7 +61,9 @@ index d91efbb52c..20255b53db 100644
 +    const msgListener = msg => {
 +      try {
 +        if (msg && msg.extensionId === extensionId) {
-+          const deserialized = msg.holder.deserialize({});
++          // keepData: Firefox forwards this same holder to the extension afterwards; deserializing
++          // without it empties the holder, and every message from the extension arrived empty.
++          const deserialized = msg.holder.deserialize({}, true);
 +          if (checker(deserialized)) {
 +            const idx =
 +              ProxyMessenger._veilrynRuntimeMessageListeners.indexOf(msgListener);
@@ -78,7 +80,7 @@ index d91efbb52c..20255b53db 100644
  export var ExtensionParent = {
    GlobalManager,
    HiddenExtensionPage,
-@@ -2581,6 +2626,8 @@ export var ExtensionParent = {
+@@ -2581,6 +2628,8 @@ export var ExtensionParent = {
    watchExtensionProxyContextLoad,
    watchExtensionWorkerContextLoaded,
    DebugUtils,
@@ -87,3 +89,4 @@ index d91efbb52c..20255b53db 100644
  };
  
  // browserPaintedPromise and browserStartupPromise are promises that
+-- 
