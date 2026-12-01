@@ -1,0 +1,53 @@
+# Daily check: is there a Firefox release newer than the one the latest Veilryn release is built on?
+# If so, opens one issue per Firefox version ("Firefox X is out"); GitHub emails everyone watching the repository.
+# Reads only Mozilla's public version file and this repository's releases. No secrets, nothing is signed here.
+name: Firefox release watch
+
+on:
+  schedule:
+    - cron: "17 7 * * *" # daily, 07:17 UTC
+  workflow_dispatch: {} # "Run workflow" button, for testing
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Compare Firefox with Veilryn's base
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          latest=$(curl -fsS https://product-details.mozilla.org/1.0/firefox_versions.json | jq -r .LATEST_FIREFOX_VERSION)
+          [[ "$latest" =~ ^[0-9]+(\.[0-9]+){1,3}$ ]] || { echo "Unexpected Firefox version: $latest"; exit 1; }
+
+          # Newest published Veilryn release (pre-releases count, drafts don't); tags are v<Firefox>-<release>.
+          tag=$(gh api "repos/$REPO/releases?per_page=30" --jq '[.[] | select(.draft == false)][0].tag_name // ""')
+          if [ -z "$tag" ]; then echo "No published Veilryn release yet; nothing to compare."; exit 0; fi
+          base=${tag#v}; base=${base%-*}
+          echo "Firefox $latest; Veilryn ($tag) is based on Firefox $base"
+
+          newest=$(printf '%s\n%s\n' "$latest" "$base" | sort -V | tail -1)
+          if [ "$latest" = "$base" ] || [ "$newest" = "$base" ]; then echo "Up to date."; exit 0; fi
+
+          title="Firefox $latest is out (Veilryn is on $base)"
+          if gh issue list --repo "$REPO" --state all --search "\"Firefox $latest is out\" in:title" --json number --jq '.[].number' | grep -q .; then
+            echo "Issue for Firefox $latest already exists."; exit 0
+          fi
+          gh issue create --repo "$REPO" --title "$title" --body "$(cat <<EOF
+          Mozilla has released **Firefox $latest**. The latest Veilryn release ($tag) is built on Firefox $base.
+
+          - Release notes: https://www.mozilla.org/firefox/$latest/releasenotes/
+          - Security advisories: https://www.mozilla.org/security/advisories/
+
+          A dot release (for example 160.0.2) is usually a security fix: rebuild soon. Steps: get the Firefox $latest
+          source, re-apply \`patches/\`, set \`veilryn.release\` to 1, run \`build/release.ps1\`, publish with
+          \`build/release-publish.ps1\`.
+
+          _Opened by the Firefox release watch workflow (.github/workflows/firefox-watch.yml)._
+          EOF
+          )"
