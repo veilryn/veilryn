@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds the portable Linux release: release/<version>/Veilryn-<version>-linux-x86_64.tar.xz (what veilryn-bin
 # repackages) and Veilryn-<version>-x86_64.AppImage (build/linux/appimage.sh).
-# Built against Mozilla's bootstrapped Linux sysroot (the default when bootstrap is on), like Mozilla's own tarballs,
+# Built with --enable-bootstrap against Mozilla's Linux sysroot, like Mozilla's own tarballs,
 # so it runs on older distributions too, not only on the one it was built on.
 #
 #   build/linux/release.sh <firefox-tree> <tor-bundle-dir>
@@ -22,6 +22,9 @@ node "$REPO/build/release-sign.mjs" check-keys | grep -q '^root-' || { echo "No 
 bash "$REPO/build/linux/prepare-tree.sh" "$TREE" "$BUNDLE"
 cat "$REPO/build/mozconfig-linux" - > "$TREE/.mozconfig" <<END
 mk_add_options MOZ_OBJDIR=@TOPSRCDIR@/obj-linux
+# Mozilla's own clang, Linux sysroot and WASI sysroot (downloaded once into ~/.mozbuild). Off by default outside
+# nightly checkouts; without it the system compiler is used and the result only runs on distributions like this one.
+ac_add_options --enable-bootstrap
 END
 cd "$TREE"
 ulimit -n 4096
