@@ -1,0 +1,14 @@
+<!doctype html>
+<!-- Installer banner image (wizHeader.bmp 150x57; ?rtl for wizHeaderRTL.bmp). Rendered by render.ps1. -->
+<meta charset="utf-8"><link rel="stylesheet" href="art.css">
+<style>
+.head { width: 150px; height: 57px; position: relative; overflow: hidden; background: linear-gradient(90deg, #101012, #18181b); }
+.head::after { content: ""; position: absolute; left: 18px; top: 0; bottom: 0; width: 70px;
+  background: repeating-linear-gradient(115deg, transparent 0 7px, rgba(255,255,255,.05) 7px 8px); }
+.head img { position: absolute; right: 14px; top: 50%; width: 34px; transform: translateY(-50%); z-index: 1; }
+.rtl .head { background: linear-gradient(270deg, #101012, #18181b); }
+.rtl .head::after { left: auto; right: 18px; }
+.rtl .head img { right: auto; left: 14px; }
+</style>
+<div id="w"><div class="head"><img src="../firefox/content/about-logo.png" alt=""></div></div>
+<script>if (location.search.includes("rtl")) document.getElementById("w").className = "rtl";</script>

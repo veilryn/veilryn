@@ -1,0 +1,4 @@
+@font-face { font-family: "Veilryn Aquire"; font-weight: 400 600; src: url("../firefox/content/fonts/Aquire-Regular.otf"); }
+@font-face { font-family: "Veilryn Aquire"; font-weight: 700; src: url("../firefox/content/fonts/Aquire-Bold.otf"); }
+html, body { margin: 0; overflow: hidden; background: #101012; }
+.display { font-family: "Veilryn Aquire", sans-serif; }

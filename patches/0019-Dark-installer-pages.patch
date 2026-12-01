@@ -1,0 +1,141 @@
+From: Veilryn <veilryn@users.noreply.github.com>
+Subject: [PATCH] Dark installer and uninstaller pages
+
+The welcome and finish pages and the page header use Veilryn's dark colours
+(VEILRYN_BG and VEILRYN_TEXT, defined in branding.nsi) instead of the Windows
+window colours, to match the installer art (branding/installer-art). The
+middle pages keep the system colours.
+---
+diff --git a/browser/installer/windows/nsis/installer.nsi b/browser/installer/windows/nsis/installer.nsi
+index bdae08d333..68920dae97 100644
+--- a/browser/installer/windows/nsis/installer.nsi
++++ b/browser/installer/windows/nsis/installer.nsi
+@@ -181,7 +181,9 @@ ShowInstDetails nevershow
+ ; Windows theme or high-contrast mode hasn't changed it, so we need to
+ ; override that with GetSysColor(COLOR_WINDOW) (this string ends up getting
+ ; passed to SetCtlColors, which uses this custom syntax to mean that).
+-!define MUI_BGCOLOR SYSCLR:WINDOW
++; Veilryn: dark welcome/finish pages and header to match the installer art.
++!define MUI_BGCOLOR ${VEILRYN_BG}
++!define MUI_TEXTCOLOR ${VEILRYN_TEXT}
+ 
+ ; Use a right to left header image when the language is right to left
+ !ifdef ${AB_CD}_rtl
+@@ -1183,9 +1185,9 @@ Function showWelcome
+   ; InstallOptions .ini file instead of from a dialog resource like the others.
+   ; Field 2 is the header and Field 3 is the body text.
+   ReadINIStr $0 "$PLUGINSDIR\ioSpecial.ini" "Field 2" "HWND"
+-  SetCtlColors $0 SYSCLR:WINDOWTEXT SYSCLR:WINDOW
++  SetCtlColors $0 ${VEILRYN_TEXT} ${VEILRYN_BG}
+   ReadINIStr $0 "$PLUGINSDIR\ioSpecial.ini" "Field 3" "HWND"
+-  SetCtlColors $0 SYSCLR:WINDOWTEXT SYSCLR:WINDOW
++  SetCtlColors $0 ${VEILRYN_TEXT} ${VEILRYN_BG}
+ 
+   ; We need to overwrite the sidebar image so that we get it drawn with proper
+   ; scaling if the display is scaled at anything above 100%.
+@@ -1205,9 +1207,9 @@ Function preOptions
+   ; The header and subheader on the wizard pages don't get the correct text
+   ; color by default for some reason, even though the other controls do.
+   GetDlgItem $0 $HWNDPARENT 1037
+-  SetCtlColors $0 SYSCLR:WINDOWTEXT SYSCLR:WINDOW
++  SetCtlColors $0 ${VEILRYN_TEXT} ${VEILRYN_BG}
+   GetDlgItem $0 $HWNDPARENT 1038
+-  SetCtlColors $0 SYSCLR:WINDOWTEXT SYSCLR:WINDOW
++  SetCtlColors $0 ${VEILRYN_TEXT} ${VEILRYN_BG}
+ 
+   StrCpy $PageName "Options"
+   ${If} ${FileExists} "$EXEDIR\core\distribution\modern-header.bmp"
+@@ -1531,10 +1533,10 @@ FunctionEnd
+ 
+ Function showFinish
+   ReadINIStr $0 "$PLUGINSDIR\ioSpecial.ini" "Field 2" "HWND"
+-  SetCtlColors $0 SYSCLR:WINDOWTEXT SYSCLR:WINDOW
++  SetCtlColors $0 ${VEILRYN_TEXT} ${VEILRYN_BG}
+ 
+   ReadINIStr $0 "$PLUGINSDIR\ioSpecial.ini" "Field 3" "HWND"
+-  SetCtlColors $0 SYSCLR:WINDOWTEXT SYSCLR:WINDOW
++  SetCtlColors $0 ${VEILRYN_TEXT} ${VEILRYN_BG}
+ 
+   ; We need to overwrite the sidebar image so that we get it drawn with proper
+   ; scaling if the display is scaled at anything above 100%.
+@@ -1544,7 +1546,7 @@ Function showFinish
+   ; clear the theme from it before we can set its background color.
+   ReadINIStr $0 "$PLUGINSDIR\ioSpecial.ini" "Field 4" "HWND"
+   System::Call 'uxtheme::SetWindowTheme(i $0, w " ", w " ")'
+-  SetCtlColors $0 SYSCLR:WINDOWTEXT SYSCLR:WINDOW
++  SetCtlColors $0 ${VEILRYN_TEXT} ${VEILRYN_BG}
+ FunctionEnd
+ 
+ Function postFinish
+diff --git a/browser/installer/windows/nsis/uninstaller.nsi b/browser/installer/windows/nsis/uninstaller.nsi
+index 7a39e2f813..9fffc600d5 100644
+--- a/browser/installer/windows/nsis/uninstaller.nsi
++++ b/browser/installer/windows/nsis/uninstaller.nsi
+@@ -172,7 +172,9 @@ ShowUnInstDetails nevershow
+ ; the Windows theme or high-contrast mode hasn't changed it, so we need to
+ ; override that with GetSysColor(COLOR_WINDOW) (this string ends up getting
+ ; passed to SetCtlColors, which uses this custom syntax to mean that).
+-!define MUI_BGCOLOR SYSCLR:WINDOW
++; Veilryn: dark welcome/finish pages and header to match the installer art.
++!define MUI_BGCOLOR ${VEILRYN_BG}
++!define MUI_TEXTCOLOR ${VEILRYN_TEXT}
+ 
+ ; Use a right to left header image when the language is right to left
+ !ifdef ${AB_CD}_rtl
+@@ -849,15 +851,15 @@ Function un.ShowWelcome
+   ; InstallOptions .ini file instead of from a dialog resource like the others.
+   ; Field 2 is the header and Field 3 is the body text.
+   ReadINIStr $0 "$PLUGINSDIR\ioSpecial.ini" "Field 2" "HWND"
+-  SetCtlColors $0 SYSCLR:WINDOWTEXT SYSCLR:WINDOW
++  SetCtlColors $0 ${VEILRYN_TEXT} ${VEILRYN_BG}
+ 
+   ReadINIStr $0 "$PLUGINSDIR\ioSpecial.ini" "Field 3" "HWND"
+-  SetCtlColors $0 SYSCLR:WINDOWTEXT SYSCLR:WINDOW
++  SetCtlColors $0 ${VEILRYN_TEXT} ${VEILRYN_BG}
+ 
+   ${If} $ShouldPromptForRefresh == "1"
+     ; Field 4 is the profile refresh help link
+     ReadINIStr $0 "$PLUGINSDIR\ioSpecial.ini" "Field 4" "HWND"
+-    SetCtlColors $0 SYSCLR:HOTLIGHT SYSCLR:WINDOW
++    SetCtlColors $0 FFFFFF ${VEILRYN_BG}
+   ${EndIf}
+ 
+   ; We need to overwrite the sidebar image so that we get it drawn with proper
+@@ -938,7 +940,7 @@ Function un.preConfirm
+   ; The header on the wizard pages doesn't get the correct text
+   ; color by default for some reason, even though the other controls do.
+   GetDlgItem $0 $HWNDPARENT 1037
+-  SetCtlColors $0 SYSCLR:WINDOWTEXT SYSCLR:WINDOW
++  SetCtlColors $0 ${VEILRYN_TEXT} ${VEILRYN_BG}
+   ; Hide unused subheader (to avoid overlapping moved header)
+   GetDlgItem $0 $HWNDPARENT 1038
+   ShowWindow $0 ${SW_HIDE}
+@@ -1022,10 +1024,10 @@ FunctionEnd
+ 
+ Function un.ShowFinish
+   ReadINIStr $0 "$PLUGINSDIR\ioSpecial.ini" "Field 2" "HWND"
+-  SetCtlColors $0 SYSCLR:WINDOWTEXT SYSCLR:WINDOW
++  SetCtlColors $0 ${VEILRYN_TEXT} ${VEILRYN_BG}
+ 
+   ReadINIStr $0 "$PLUGINSDIR\ioSpecial.ini" "Field 3" "HWND"
+-  SetCtlColors $0 SYSCLR:WINDOWTEXT SYSCLR:WINDOW
++  SetCtlColors $0 ${VEILRYN_TEXT} ${VEILRYN_BG}
+ 
+   ; We need to overwrite the sidebar image so that we get it drawn with proper
+   ; scaling if the display is scaled at anything above 100%.
+@@ -1036,13 +1038,13 @@ Function un.ShowFinish
+   ; clear the theme from them before we can set their background colors.
+   ReadINIStr $0 "$PLUGINSDIR\ioSpecial.ini" "Field 4" "HWND"
+   System::Call 'uxtheme::SetWindowTheme(i $0, w " ", w " ")'
+-  SetCtlColors $0 SYSCLR:WINDOWTEXT SYSCLR:WINDOW
++  SetCtlColors $0 ${VEILRYN_TEXT} ${VEILRYN_BG}
+ 
+   ClearErrors
+   ReadINIStr $0 "$PLUGINSDIR\ioSpecial.ini" "Field 5" "HWND"
+   ${IfNot} ${Errors}
+     System::Call 'uxtheme::SetWindowTheme(i $0, w " ", w " ")'
+-    SetCtlColors $0 SYSCLR:WINDOWTEXT SYSCLR:WINDOW
++    SetCtlColors $0 ${VEILRYN_TEXT} ${VEILRYN_BG}
+   ${EndIf}
+ FunctionEnd
+ 

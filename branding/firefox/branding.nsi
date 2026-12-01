@@ -8,17 +8,22 @@
 
 # BrandFullNameInternal is used for some registry and file system values
 # instead of BrandFullName and typically should not be modified.
-!define BrandFullNameInternal "Mozilla Developer Preview"
-!define BrandFullName         "Mozilla Developer Preview"
-!define CompanyName           "mozilla.org"
-!define URLInfoAbout          "https://www.mozilla.org"
-!define HelpLink              "https://support.mozilla.org"
+!define BrandFullNameInternal "Veilryn"
+!define BrandFullName         "Veilryn"
 
-!define URLStubDownloadX86 "https://download.mozilla.org/?os=win&lang=${AB_CD}&product=firefox-latest"
-!define URLStubDownloadAMD64 "https://download.mozilla.org/?os=win64&lang=${AB_CD}&product=firefox-latest"
-!define URLStubDownloadAArch64 "https://download.mozilla.org/?os=win64-aarch64&lang=${AB_CD}&product=firefox-latest"
-!define URLManualDownload "https://www.mozilla.org/${AB_CD}/firefox/installer-help/?channel=release&installer_lang=${AB_CD}"
-!define URLSystemRequirements "https://www.mozilla.org/firefox/system-requirements/"
+; Veilryn installer colours (the art in branding/installer-art is drawn on this background).
+; Used for the welcome and finish pages and the page header, in installer.nsi and uninstaller.nsi.
+!define VEILRYN_BG   101012
+!define VEILRYN_TEXT E5E5E8
+!define CompanyName           "Veilryn"
+!define URLInfoAbout          "https://github.com/veilryn/veilryn"
+!define HelpLink              "https://github.com/veilryn/veilryn/issues"
+
+!define URLStubDownloadX86 "https://github.com/veilryn/veilryn/releases/latest"
+!define URLStubDownloadAMD64 "https://github.com/veilryn/veilryn/releases/latest"
+!define URLStubDownloadAArch64 "https://github.com/veilryn/veilryn/releases/latest"
+!define URLManualDownload "https://github.com/veilryn/veilryn/releases/latest"
+!define URLSystemRequirements "https://github.com/veilryn/veilryn#readme"
 !define Channel "unofficial"
 
 # The installer's certificate name and issuer expected by the stub installer

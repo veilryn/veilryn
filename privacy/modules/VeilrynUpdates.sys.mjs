@@ -31,8 +31,9 @@ const PREF_DELEGATIONS = "veilryn.update.delegationsVersion";
 const LATEST_URL = "https://api.github.com/repos/veilryn/veilryn/releases/latest";
 const DAY_SECONDS = 24 * 60 * 60;
 // Signed metadata (docs/update-architecture.md): delegations.json, and latest-<os>-<arch>.json, each with a .sig.
-// GitHub redirects /releases/latest/download/<asset> to the newest published (non-draft, non-prerelease) release.
-const BASE_URL = "https://github.com/veilryn/veilryn/releases/latest/download/";
+// Served by GitHub Pages from the gh-pages branch (build/release-publish.ps1 puts them there); the installer itself
+// is a GitHub release asset named in the signed manifest.
+const BASE_URL = "https://veilryn.github.io/veilryn/update/";
 const MAX_META_BYTES = 64 * 1024;
 
 export const VeilrynUpdates = {

@@ -1,0 +1,14 @@
+<!doctype html>
+<!-- Installer side image (wizWatermark.bmp, 164x314). Rendered by render.ps1; design from prototypes/installer "Watermark". -->
+<meta charset="utf-8"><link rel="stylesheet" href="art.css">
+<style>
+.mark { width: 164px; height: 314px; position: relative; overflow: hidden; background: linear-gradient(160deg, #1d1d21 0%, #0a0a0c 70%); box-shadow: inset -1px 0 0 #303034; }
+.mark::before { content: ""; position: absolute; inset: 0;
+  background: repeating-linear-gradient(0deg, transparent 0 15px, rgba(255,255,255,.04) 15px 16px),
+              repeating-linear-gradient(90deg, transparent 0 15px, rgba(255,255,255,.04) 15px 16px); }
+.mark img { position: absolute; left: 50%; top: 40%; width: 76px; transform: translate(-50%, -50%); filter: drop-shadow(0 0 14px rgba(255,255,255,.14)); }
+.corner { position: absolute; right: 9px; top: 9px; width: 14px; height: 14px; border-top: 1px solid #414146; border-right: 1px solid #414146; }
+.tag { position: absolute; left: 13px; bottom: 14px; color: #85858B; font-size: 7px; letter-spacing: .22em; }
+.tag b { display: block; color: #E5E5E8; font-size: 11px; letter-spacing: .14em; font-weight: 400; margin-bottom: 3px; }
+</style>
+<div class="mark"><span class="corner"></span><img src="../firefox/content/about-logo.png" alt=""><div class="tag display"><b>VEILRYN</b>PRIVATE BY DESIGN</div></div>

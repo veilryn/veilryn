@@ -104,26 +104,32 @@ into the browser signs it; and refuses a release manifest unless the key is dele
 ## 5. Release workflow (Windows x64 today)
 
 ```text
-build\release.ps1                          # build, package: setup.exe, portable zip, SHA256SUMS.txt
-build\release-publish.ps1 -KeyFile D:\keys\veilryn-win.vkey
+build\release.ps1                          # build, package: setup.exe and the portable zip
+build\release-publish.ps1 -KeyFile C:\VeilrynKeys\veilryn-win.vkey
       # makes latest-win-x64.json, asks for the passphrase, signs, verifies against delegations, asks YES,
-      # uploads a DRAFT release (installer, zip, sums, manifest, delegations)
+      # uploads a DRAFT release with only the installer and the zip
 (look at the draft; test the installer from it)
 build\release-publish.ps1 -Version <v> -Publish
-      # asks YES, makes it public, downloads the metadata from the stable address and verifies the whole chain
+      # asks YES, makes it public; for a full release asks YES again, puts the four signed update files on
+      # GitHub Pages, waits until Pages serves exactly those bytes, and verifies the whole chain there
 ```
-Needs the GitHub CLI (`winget install GitHub.cli`, `gh auth login`: an upload login, not a signing secret). `-PreRelease`
-uploads a trial release that installed browsers do not see. **Order:** embed keys, rebuild, run `release.ps1`, then
-publish: the installer must contain the keys so it can verify the next update.
+Needs the GitHub CLI (`winget install GitHub.cli`, `gh auth login`: an upload login, not a signing secret) and git.
+`-PreRelease` publishes a trial release whose update files are **not** put on Pages, so nobody is offered it. **Order:**
+embed keys, rebuild, run `release.ps1`, then publish: the installer must contain the keys so it can verify the next
+update. The release itself shows only the installer, the portable zip and GitHub's automatic source-code archives.
 
-## 6. The stable metadata addresses
+## 6. The update address (GitHub Pages)
 
-`https://github.com/veilryn/veilryn/releases/latest/download/<file>` for `delegations.json`, `latest-win-x64.json`
-(and later `latest-mac-arm64.json` and so on) and each `.sig`. GitHub redirects to the newest **published, non-draft,
-non-pre-release** release, so drafts are invisible and no extra hosting is needed. Each release must therefore carry the
-delegations files (the publish script does). If a platform has no manifest in the newest release the client sees a 404
-and treats it as "no update yet". Trade-offs: two files are fetched separately (a publish at that instant can make one
-check fail harmlessly); to use an address you control, change `BASE_URL` in `VeilrynUpdates.sys.mjs`.
+Installed browsers read `https://veilryn.github.io/veilryn/update/<file>`: `delegations.json`, `latest-win-x64.json`
+(later `latest-mac-arm64.json` and so on) and each `.sig`. The files live on the `gh-pages` branch, which the publish
+script updates (byte for byte; that branch never converts line endings). The signed manifest names the installer by
+its GitHub release address, and the script makes the release public **before** it puts the files on Pages, so a
+browser is never pointed at a download that does not exist yet. **One-time setup:** after the first full release has
+created the `gh-pages` branch, turn Pages on in the repository: Settings > Pages > Source "Deploy from a branch",
+branch `gh-pages`, folder `/ (root)`. The script waits up to 10 minutes for Pages to serve the new files and stops
+with that hint if it does not. If a platform has no manifest yet the client sees a 404 and treats it as "no update
+yet". Trade-off: four files are fetched separately, so a check at the moment of a publish can fail once harmlessly.
+To use an address you control instead, change `BASE_URL` in `VeilrynUpdates.sys.mjs` and `$pages` in the script.
 
 ## 7. Hardware token: what I could and could not find out
 
@@ -154,7 +160,7 @@ Because the platform keys are delegated, most incidents are fixed by a new deleg
 **A. A platform key (for example `win`) is lost or may be stolen.**
 1. Generate a new platform key (section 1 step 3, new passphrase).
 2. On the root machine: `delegations ... --version <old + 1> --win <new key>` (leave the old key out), sign with a root
-   key, verify, commit `release-metadata/`, and publish a release so the files are on the stable address.
+   key, verify, commit `release-metadata/`, and publish a release so the new files reach GitHub Pages.
 3. Clients refuse manifests signed by the old key at their next check. **Limit:** a client that does not check before an
    attacker's manifest is served (an attacker also needs control of the download address) is not protected; short
    manifest lifetimes (default 30 days) limit replay. To stop an old delegations file being replayed to a **fresh**
@@ -202,7 +208,7 @@ manifest on a Linux target. The production tool's refusals (key in the repositor
 delegations without a root key, overwriting built-in keys) were tested too.
 
 **Not yet done:** real keys; the publish script against GitHub (parses; needs `gh` and your approval); the redirect
-from the stable address; a real installer run on a machine with an older Veilryn; the "Update now" bar on screen; your
+from GitHub Pages; a real installer run on a machine with an older Veilryn; the "Update now" bar on screen; your
 token; any macOS or Linux build, adapter or signing.
 
 **Go-live checklist:** approve the key set; generate keys (section 1) and record fingerprints; I embed the roots;
