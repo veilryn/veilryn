@@ -53,22 +53,9 @@ export default class ConsentEngine {
      * Generates or removes a temporary custom stylesheet that enforces the currently stored scroll behaviours
      */
     static enforceScrollBehaviours(shouldEnforce) {
-        //Make sure we enforce on parent if inside iframe
-        let insideIframe = window !== window.parent;
-    
-        if(insideIframe) {
-            //find top most window
-            let top = window.parent;
-            while(top !== top.parent){
-                top = top.parent;
-            }
+        // Veilryn: Consent-O-Matic posted {enforceScrollBehaviours} from frames to the top page here. Nothing in
+        // Veilryn listens for it, and the page itself could read it and detect the add-on, so it is not sent.
 
-            chrome.runtime.sendMessage("GetTabUrl", (url)=>{
-                url = url.substring(0, url.indexOf("/", 8));
-                top.postMessage({"enforceScrollBehaviours": shouldEnforce}, url);
-            });
-        }
-    
         let stylesheetElement = document.querySelector("#consent-scrollbehaviour-override");
         if (stylesheetElement) {
             stylesheetElement.textContent = "";

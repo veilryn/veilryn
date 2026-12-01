@@ -21,7 +21,7 @@ ChromeUtils.defineESModuleGetters(lazy, {
 });
 import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 import { UPDATE_ROOT_KEYS, UpdateError, verifyDelegations, verifyFile, verifyManifest } from "resource:///modules/VeilrynUpdateVerify.sys.mjs";
-import { currentTarget, installers } from "resource:///modules/VeilrynUpdatePlatform.sys.mjs";
+import { currentTarget, installers, isPortable } from "resource:///modules/VeilrynUpdatePlatform.sys.mjs";
 
 const PREF_ENABLED = "veilryn.update.check";
 const PREF_LAST = "veilryn.update.lastCheck";
@@ -42,6 +42,7 @@ export const VeilrynUpdates = {
   _baseUrl: BASE_URL,
   _target: null, // test override of currentTarget()
   _installers: installers,
+  _portable: isPortable,
 
   get version() {
     return `${AppConstants.MOZ_APP_VERSION}-${Services.prefs.getIntPref("veilryn.release", 1)}`;
@@ -152,9 +153,13 @@ export const VeilrynUpdates = {
     return result;
   },
 
-  /** True when this operating system's adapter can install the manifest's package format itself. */
+  /**
+   * True when this operating system's adapter can install the manifest's package format itself. Never for the
+   * portable build: the installer would install a second copy and leave the portable folder out of date, so the
+   * notice offers the download page instead.
+   */
   canInstall(manifest) {
-    return !!this._installers[manifest.os]?.formats.includes(manifest.format);
+    return !this._portable() && !!this._installers[manifest.os]?.formats.includes(manifest.format);
   },
 
   /**

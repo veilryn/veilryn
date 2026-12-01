@@ -34,12 +34,13 @@ ChromeUtils.defineESModuleGetters(lazy, {
   TorProviderBuilder:
     "moz-src:///toolkit/components/tor-launcher/TorProviderBuilder.sys.mjs",
   TorSettings: "moz-src:///toolkit/modules/TorSettings.sys.mjs",
+  isPortable: "resource:///modules/VeilrynUpdatePlatform.sys.mjs",
 });
 
 export const PREF_TOR_PROFILE = "veilryn.tormode.profile";
 export const PREF_FAILURE = "veilryn.tormode.failure";
 
-// Control port: not Tor Browser's 9151 (or a system tor's 9051), so both can
+// Control port (Windows; Linux and macOS use a Unix socket instead): not Tor Browser's 9151 (or a system tor's 9051), so both can
 // run at once. A program squatting on it can't pose as tor: the connection
 // uses SAFECOOKIE, which makes tor prove it read the cookie in this profile.
 // SOCKS port: chosen by tor ("auto"); TorProvider reads it back over the
@@ -135,7 +136,9 @@ export const TOR_MODE_PREFS = [
   ["extensions.torlauncher.prompt_at_startup", false, false],
   ["extensions.torlauncher.control_host", "127.0.0.1", true],
   ["extensions.torlauncher.control_port", CONTROL_PORT, true],
-  ["extensions.torlauncher.control_port_use_ipc", false, true],
+  // Linux and macOS: a Unix socket in a private per-user directory (as Tor Browser does), so two users
+  // on one machine never compete for CONTROL_PORT. Windows has no such socket and uses the port.
+  ["extensions.torlauncher.control_port_use_ipc", Services.appinfo.OS !== "WINNT", true],
   ["extensions.torlauncher.socks_port_use_ipc", false, true],
   [
     "extensions.torlauncher.socks_port_flags",
@@ -530,8 +533,13 @@ Object.assign(VeilrynTorMode, {
    * a new Tor-mode window there.
    */
   openTorInstance() {
-    const dir = Services.dirsvc.get("DefProfRt", Ci.nsIFile);
-    dir.append(TOR_PROFILE_DIR);
+    // Portable: next to the portable copy's own Profile folder (<folder>\Veilryn\firefox.exe ->
+    // <folder>\TorProfile), so Tor mode leaves nothing in the computer's AppData either.
+    const portable = lazy.isPortable();
+    const dir = portable
+      ? Services.dirsvc.get("XREExeF", Ci.nsIFile).parent.parent
+      : Services.dirsvc.get("DefProfRt", Ci.nsIFile);
+    dir.append(portable ? "TorProfile" : TOR_PROFILE_DIR);
     if (!dir.exists()) {
       dir.create(Ci.nsIFile.DIRECTORY_TYPE, 0o700);
     }

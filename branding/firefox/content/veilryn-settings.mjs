@@ -432,7 +432,7 @@ Preferences.addSetting({ id: "veilrynWebMIDI", pref: "dom.webmidi.enabled" });
 Preferences.addSetting({ id: "veilrynBrowserToolbox", pref: "devtools.chrome.enabled" });
 
 // --- Updates ------------------------------------------------------------------
-// Veilryn doesn't update itself; this only says when a newer version is out.
+// The opt-in check for signed releases (VeilrynUpdates.sys.mjs); nothing installs without the user's click.
 const { VeilrynUpdates } = ChromeUtils.importESModule("resource:///modules/VeilrynUpdates.sys.mjs");
 Preferences.addSetting({
   id: "veilrynUpdateCheck",
@@ -447,7 +447,7 @@ Preferences.addSetting({
     try {
       let r = await VeilrynUpdates.check();
       message = r.newer
-        ? `Veilryn ${r.version} is available. Use Download in the bar at the top of the browser window.`
+        ? `Veilryn ${r.version} is available. Use the bar at the top of the browser window.`
         : `You have the latest version (${VeilrynUpdates.version}).`;
     } catch (e) {
       message = String(e.message).replace(/^privacy core: /, "");
@@ -581,6 +581,8 @@ SettingGroupManager.registerGroups({
     ],
   },
   veilrynUpdatesGroup: {
+    // Linux packages (AUR) update through the package manager; no Linux release is published for this check.
+    hidden: Services.appinfo.OS === "Linux",
     l10nId: "veilryn-updates-group",
     headingLevel: 2,
     items: [

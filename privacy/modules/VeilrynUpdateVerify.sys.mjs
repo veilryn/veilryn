@@ -208,7 +208,8 @@ export async function verifyManifest({ manifestText, signature, delegations, now
   } catch (e) {
     bad("format", "Update manifest is not valid JSON.");
   }
-  let role = delegations.roles[m?.os];
+  // Only real OS names: "__proto__" or "constructor" would otherwise find Object's own properties.
+  let role = OSES.includes(m?.os) && Object.hasOwn(delegations.roles, m.os) ? delegations.roles[m.os] : null;
   if (!role) {
     bad("delegation", "No signing key is delegated for that operating system.");
   }

@@ -56,6 +56,9 @@ $tmp = Join-Path ([IO.Path]::GetTempPath()) "veilryn-portable-$version"
 if (Test-Path $tmp) { Remove-Item -Recurse -Force $tmp }
 Expand-Archive $zip.FullName $tmp
 Rename-Item "$tmp\firefox" 'Veilryn'
+# Tells the browser it is portable (VeilrynUpdatePlatform isPortable): Tor mode's profile stays in this folder,
+# and updates offer the download page instead of running the installer.
+[IO.File]::WriteAllText("$tmp\Veilryn\veilryn-portable", "")
 [IO.File]::WriteAllLines("$tmp\Veilryn Portable.cmd", @(
     '@echo off',
     'rem Runs Veilryn with its profile in the Profile folder next to this file.',

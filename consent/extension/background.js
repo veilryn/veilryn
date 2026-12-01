@@ -8,8 +8,6 @@
 browser.runtime.onMessage.addListener((msg, sender) => {
   const tab = sender.tab;
   if (!tab || tab.id == null) return;
-  // Consent-O-Matic's engine asks for the top page's address (iframes).
-  if (msg === "GetTabUrl") return Promise.resolve(tab.url || "");
   if (!msg || typeof msg !== "object") return;
   switch (msg.veilrynConsent) {
     case "settings":
