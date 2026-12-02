@@ -29,12 +29,16 @@ $version = "$ff-$($m.Matches[0].Groups[1].Value)"
 "Veilryn $version"
 
 if (-not $SkipBuild) {
+    # The installer's outer program is Mozilla's 7-Zip stub, with Firefox's icon and name: use a Veilryn-branded copy.
+    $stub = "$src\obj-full\veilryn-7zSD.Win32.sfx"
+    Copy-Item "$src\other-licenses\7zstub\firefox\7zSD.Win32.sfx" $stub -Force
+    & "$repo\build\brand-exe.ps1" -Exe $stub
     # The installer step is what Mozilla's `installer` make rule runs
     # (toolkit/mozapps/installer/windows/nsis/makensis.mk); setup.exe comes from the build.
     $installer = "repackage installer -o obj-full/dist/install/sea/firefox-$ff.en-US.win64.installer.exe" +
         " --package-name firefox --package obj-full/dist/firefox-$ff.en-US.win64.zip" +
         ' --tag browser/installer/windows/app.tag --setupexe obj-full/browser/installer/windows/instgen/setup.exe' +
-        ' --sfx-stub other-licenses/7zstub/firefox/7zSD.Win32.sfx'
+        " --sfx-stub obj-full/veilryn-7zSD.Win32.sfx"
     foreach ($step in @('build', 'package', $installer)) {
         "mach $($step.Split(' ')[0..1] -join ' ')..."
         cmd /c "$mach $step" | Out-Null

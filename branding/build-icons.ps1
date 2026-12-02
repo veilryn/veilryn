@@ -136,6 +136,7 @@ $map = [ordered]@{
     'content\about-logo-private.png' = 'veilryn-192.png'; 'content\about-logo-private@2x.png' = 'veilryn-384.png'
     'firefox.ico' = 'veilryn.ico'; 'firefox64.ico' = 'veilryn.ico'; 'firefox.icns' = 'veilryn.icns'
     'pbmode.ico' = 'veilryn.ico'   # private windows and private_browsing.exe
+    'disk.icns' = 'veilryn.icns'   # the macOS dmg's volume icon
 }
 foreach ($k in $map.Keys) { Copy-Item (Join-Path $outDir $map[$k]) (Join-Path $ff $k) -Force }
 # Firefox's own pages load about-logo.svg; it wraps the 512 px PNG.

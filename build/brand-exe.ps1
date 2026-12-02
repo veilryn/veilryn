@@ -24,7 +24,9 @@
 
 param(
     [string]$BinDir = "$((Get-Content "$PSScriptRoot\firefox-tree.txt" -TotalCount 1).Trim())\obj-artifact\dist\bin",
-    [string]$IcoPath = (Join-Path $PSScriptRoot '..\branding\icons\veilryn.ico')
+    [string]$IcoPath = (Join-Path $PSScriptRoot '..\branding\icons\veilryn.ico'),
+    # Brand only this installer stub (7-Zip SFX, icon 1) instead of the browser in BinDir: build\release.ps1.
+    [string]$Exe
 )
 $ErrorActionPreference = 'Stop'
 
@@ -231,8 +233,16 @@ public static class VeilrynExe {
 }
 '@
 
-$bin = (Resolve-Path -LiteralPath $BinDir).Path
 $ico = (Resolve-Path -LiteralPath $IcoPath).Path
+if ($Exe) {
+    $strings = New-Object 'System.Collections.Generic.Dictionary[string,string]'
+    $strings['FileDescription'] = 'Veilryn Setup'
+    foreach ($k in 'ProductName', 'InternalName', 'CompanyName') { $strings[$k] = 'Veilryn' }
+    $result = [VeilrynExe]::Apply((Resolve-Path -LiteralPath $Exe).Path, $ico, @(1), 0x7E00, $strings, 0, '')
+    Write-Host "Branded $Exe ($result)"
+    return
+}
+$bin = (Resolve-Path -LiteralPath $BinDir).Path
 $targets = [ordered]@{
     'firefox.exe'          = @{ Icons = @(1, 5, 32512); Description = 'Veilryn'; StartMenuString = 103 }
     'private_browsing.exe' = @{ Icons = @(1); Description = 'Veilryn Private Browsing'; StartMenuString = 0 }

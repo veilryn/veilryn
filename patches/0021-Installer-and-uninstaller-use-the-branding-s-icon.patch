@@ -1,0 +1,46 @@
+From a0fb4b57c3a4180be7982769446d2883ca1a8efe Mon Sep 17 00:00:00 2001
+From: Veilryn <veilryn@users.noreply.github.com>
+Date: Wed, 2 Dec 2026 02:49:13 +0000
+Subject: [PATCH 21/21] Installer and uninstaller use the branding's icon
+
+NSIS took Firefox's setup.ico (toolkit/mozapps/installer/windows/nsis) for the
+installer and uninstaller windows. Use the branding's firefox64.ico, which the
+installer build already copies next to the scripts.
+---
+ browser/installer/windows/nsis/installer.nsi   | 4 ++--
+ browser/installer/windows/nsis/uninstaller.nsi | 4 ++--
+ 2 files changed, 4 insertions(+), 4 deletions(-)
+
+diff --git a/browser/installer/windows/nsis/installer.nsi b/browser/installer/windows/nsis/installer.nsi
+index 68920dae97..c4e1134ea7 100644
+--- a/browser/installer/windows/nsis/installer.nsi
++++ b/browser/installer/windows/nsis/installer.nsi
+@@ -171,8 +171,8 @@ ShowInstDetails nevershow
+ 
+ !define MOZ_MUI_CUSTOM_ABORT
+ !define MUI_CUSTOMFUNCTION_ABORT "CustomAbort"
+-!define MUI_ICON setup.ico
+-!define MUI_UNICON setup.ico
++!define MUI_ICON firefox64.ico
++!define MUI_UNICON firefox64.ico
+ !define MUI_WELCOMEPAGE_TITLE_3LINES
+ !define MUI_HEADERIMAGE
+ !define MUI_HEADERIMAGE_RIGHT
+diff --git a/browser/installer/windows/nsis/uninstaller.nsi b/browser/installer/windows/nsis/uninstaller.nsi
+index 9fffc600d5..3cafb63f7b 100644
+--- a/browser/installer/windows/nsis/uninstaller.nsi
++++ b/browser/installer/windows/nsis/uninstaller.nsi
+@@ -162,8 +162,8 @@ ShowUnInstDetails nevershow
+ # Modern User Interface - MUI
+ 
+ !define MUI_ABORTWARNING
+-!define MUI_ICON setup.ico
+-!define MUI_UNICON setup.ico
++!define MUI_ICON firefox64.ico
++!define MUI_UNICON firefox64.ico
+ !define MUI_WELCOMEPAGE_TITLE_3LINES
+ !define MUI_HEADERIMAGE
+ !define MUI_HEADERIMAGE_RIGHT
+-- 
+2.56.0.windows.3
+
