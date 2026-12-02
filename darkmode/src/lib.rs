@@ -12,6 +12,8 @@ pub mod color;
 pub mod detect;
 pub mod dynamic;
 pub mod fixes;
+pub mod hints;
+pub mod image;
 pub mod url;
 
 use std::cell::RefCell;
@@ -19,18 +21,38 @@ use std::cell::RefCell;
 thread_local! {
     // Loaded once by the background page (load_fixes); content scripts never load them.
     static FIXES: RefCell<Vec<fixes::Fix>> = const { RefCell::new(Vec::new()) };
+    // Likewise the detector hints and the dark sites (load_hints, load_dark_sites).
+    static HINTS: RefCell<Vec<hints::Hint>> = const { RefCell::new(Vec::new()) };
+    static DARK_SITES: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
 }
 
-/// Request: theme line, host, path, protocol, port. Answer: the site-fix
-/// stylesheet, then a line holding only U+0001, then one ignore-inline-style
-/// selector per line.
+/// Request: theme line, host, path, protocol, port. Answer, in four parts separated by lines
+/// holding only U+0001: the site-fix stylesheet, then one selector per line for INVERT,
+/// IGNORE INLINE STYLE and IGNORE IMAGE ANALYSIS.
 pub fn site_fixes(request: &str) -> String {
     let mut l = request.split('\n');
     let p = dynamic::painter_from(l.next().unwrap_or(""));
     let mut next = || l.next().unwrap_or("");
     let url = url::PageUrl { host: next(), path: next(), protocol: next(), port: next() };
     let fix = FIXES.with(|f| fixes::for_url(&url, &f.borrow()));
-    format!("{}\n\u{1}\n{}", fixes::stylesheet(&p, &fix), fix.ignore_inline.join("\n"))
+    [fixes::stylesheet(&p, &fix), fix.invert.join("\n"), fix.ignore_inline.join("\n"), fix.ignore_images.join("\n")]
+        .join("\n\u{1}\n")
+}
+
+fn page_url(request: &str) -> url::PageUrl<'_> {
+    let mut l = request.split('\n');
+    let mut next = || l.next().unwrap_or("");
+    url::PageUrl { host: next(), path: next(), protocol: next(), port: next() }
+}
+
+/// Request: host, path, protocol, port of a frame. Answer: its detector hints (hints::format).
+pub fn detector_hints_for(request: &str) -> String {
+    HINTS.with(|h| hints::format(&hints::for_url(&page_url(request), &h.borrow())))
+}
+
+/// Request: host, path, protocol, port of a tab's page. True when it is in the dark-sites list.
+pub fn dark_site(request: &str) -> bool {
+    DARK_SITES.with(|d| hints::is_dark_site(&page_url(request), &d.borrow()))
 }
 
 // --- WebAssembly interface ----------------------------------------------------
@@ -135,4 +157,64 @@ pub unsafe extern "C" fn declared_theme(ptr: *const u8, len: usize) -> u32 {
         Some(false) => 0,
         None => 2,
     }
+}
+
+/// The filter style for inverted elements (see image::filter_css).
+///
+/// # Safety
+/// As `dynamic_css`.
+#[no_mangle]
+pub unsafe extern "C" fn filter_css(ptr: *const u8, len: usize) -> u64 {
+    text_out(image::filter_css(text_in(ptr, len)))
+}
+
+/// Sets the page's IGNORE IMAGE ANALYSIS selectors, one per line (content scripts).
+///
+/// # Safety
+/// As `dynamic_css`.
+#[no_mangle]
+pub unsafe extern "C" fn set_ignore_images(ptr: *const u8, len: usize) {
+    dynamic::set_ignore_images(text_in(ptr, len));
+}
+
+/// Parses and keeps extension/detector-hints.config; returns how many sections it has.
+///
+/// # Safety
+/// As `dynamic_css`.
+#[no_mangle]
+pub unsafe extern "C" fn load_hints(ptr: *const u8, len: usize) -> u32 {
+    let parsed = hints::parse(text_in(ptr, len));
+    let n = parsed.len() as u32;
+    HINTS.with(|h| *h.borrow_mut() = parsed);
+    n
+}
+
+/// Parses and keeps extension/dark-sites.config; returns how many sites it lists.
+///
+/// # Safety
+/// As `dynamic_css`.
+#[no_mangle]
+pub unsafe extern "C" fn load_dark_sites(ptr: *const u8, len: usize) -> u32 {
+    let parsed = hints::parse_dark_sites(text_in(ptr, len));
+    let n = parsed.len() as u32;
+    DARK_SITES.with(|d| *d.borrow_mut() = parsed);
+    n
+}
+
+/// A frame's detector hints (see `detector_hints_for`).
+///
+/// # Safety
+/// As `dynamic_css`.
+#[no_mangle]
+pub unsafe extern "C" fn detector_hints(ptr: *const u8, len: usize) -> u64 {
+    text_out(detector_hints_for(text_in(ptr, len)))
+}
+
+/// 1 if the page (see `dark_site`) is listed as dark already, 0 otherwise.
+///
+/// # Safety
+/// As `dynamic_css`.
+#[no_mangle]
+pub unsafe extern "C" fn is_dark_site(ptr: *const u8, len: usize) -> u32 {
+    dark_site(text_in(ptr, len)) as u32
 }

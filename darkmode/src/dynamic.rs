@@ -16,6 +16,7 @@
 
 use crate::color::{self, Hsla};
 use crate::detect::Rgba;
+use crate::image;
 use std::cell::RefCell;
 use std::collections::HashMap;
 
@@ -120,7 +121,7 @@ fn border_hsl(c: Hsla, fg_pole: Hsla, bg_pole: Hsla) -> Hsla {
 
 // --- brightness / contrast / grayscale / sepia as one 5x5 colour matrix -----
 
-type Matrix = [[f64; 5]; 5];
+pub(crate) type Matrix = [[f64; 5]; 5];
 
 fn identity() -> Matrix {
     let mut m = [[0.0; 5]; 5];
@@ -130,7 +131,7 @@ fn identity() -> Matrix {
     m
 }
 
-fn multiply(a: &Matrix, b: &Matrix) -> Matrix {
+pub(crate) fn multiply(a: &Matrix, b: &Matrix) -> Matrix {
     let mut m = [[0.0; 5]; 5];
     for i in 0..5 {
         for j in 0..5 {
@@ -140,7 +141,7 @@ fn multiply(a: &Matrix, b: &Matrix) -> Matrix {
     m
 }
 
-fn filter_matrix(adj: &Adjust) -> Matrix {
+pub(crate) fn filter_matrix(adj: &Adjust) -> Matrix {
     let mut m = identity();
     if adj.sepia != 0.0 {
         let v = adj.sepia / 100.0;
@@ -513,7 +514,130 @@ const KEEP: &[&str] = &[
 
 /// Overrides for one declaration (zero, one, or for variables several).
 pub fn declaration(p: &Painter, prop: &str, value: &str, has_mask: bool) -> Vec<(String, String)> {
+    declaration_in(p, prop, value, &RuleCtx { mask: has_mask, ..RuleCtx::default() }, &mut Ctx::default())
+}
+
+/// The rule a declaration belongs to, as far as images need it.
+#[derive(Default)]
+pub struct RuleCtx<'a> {
+    pub selector: &'a str,
+    /// Enclosing @media conditions, joined with " and " (getRuleMediaText).
+    pub media: String,
+    pub mask: bool,
+    /// Its background tiles or stretches (isSafeToInvert is false): no filters on its elements.
+    pub unsafe_to_invert: bool,
+    /// An inline style: Dark Reader filters no elements for those.
+    pub inline: bool,
+}
+
+/// State shared by one stylesheet request: the images the content script has measured, and
+/// what the answer asks of it.
+#[derive(Default)]
+pub struct Ctx {
+    /// Absolute URL -> measurements; None: couldn't be measured.
+    pub images: HashMap<String, Option<image::Image>>,
+    /// IGNORE IMAGE ANALYSIS selectors of the page's site fixes.
+    pub ignore_images: Vec<String>,
+    /// Images to measure: (url, the rule's selector).
+    pub needs: Vec<(String, String)>,
+    /// Filters on elements: (kind, media, selector).
+    pub filters: Vec<(image::Filter, String, String)>,
+}
+
+const IMAGE_PROPS: &[&str] = &["background-image", "list-style-image"];
+
+/// Splits a value into text and url("...") parts. The content script hands every url() over
+/// as an absolute URL in double quotes with no quote, backslash or line break inside; anything
+/// else is refused (None).
+fn url_parts(v: &str) -> Option<Vec<(bool, &str)>> {
+    let lower = v.to_ascii_lowercase();
+    let mut parts = Vec::new();
+    let mut i = 0;
+    while let Some(off) = lower[i..].find("url(") {
+        let start = i + off;
+        if start > 0 && is_ident_char(lower.as_bytes()[start - 1]) {
+            return None; // some-url(...): not ours to read
+        }
+        let rest = &v[start + 4..];
+        let body = rest.trim_start();
+        let body = body.strip_prefix('"')?;
+        let end = body.find('"')?;
+        let url = &body[..end];
+        let after = body[end + 1..].trim_start();
+        let after = after.strip_prefix(')')?;
+        if url.contains(['\\', '\n', '\r']) {
+            return None;
+        }
+        parts.push((false, &v[i..start]));
+        parts.push((true, url));
+        i = v.len() - after.len();
+    }
+    parts.push((false, &v[i..]));
+    Some(parts)
+}
+
+/// background-image / list-style-image with images: each image decided from its measurements
+/// (image.rs), gradients beside it adapted like any background. While an image hasn't been
+/// measured the page's own value stays (nothing is written), as Dark Reader writes an image
+/// declaration only once it is ready.
+fn image_declaration(p: &Painter, prop: &str, v: &str, rule: &RuleCtx, ctx: &mut Ctx) -> Vec<(String, String)> {
+    let lower = v.to_ascii_lowercase();
+    if lower.contains("var(") || lower.contains("image-set(") || lower.contains("element(") || lower.contains("cross-fade(") {
+        return vec![];
+    }
+    let Some(parts) = url_parts(v) else { return vec![] };
+    if parts.iter().any(|(is_url, text)| !is_url && text.contains(['{', '}', ';', '<', '\\', '"', '\''])) {
+        return vec![];
+    }
+    let quoted = |u: &str| format!("url(\"{u}\")");
+    if image::ignored(rule.selector, &ctx.ignore_images) {
+        let text: String = parts.iter().map(|&(is_url, t)| if is_url { quoted(t) } else { t.to_string() }).collect();
+        return vec![(prop.into(), text)];
+    }
+    let mut out = String::with_capacity(v.len());
+    let mut missing = false;
+    for &(is_url, text) in &parts {
+        if !is_url {
+            out.push_str(&p.rewrite(text, Role::Bg).text);
+            continue;
+        }
+        if text.is_empty() {
+            out.push_str("url('')");
+            continue;
+        }
+        match ctx.images.get(text) {
+            None => {
+                missing = true;
+                if !ctx.needs.iter().any(|(u, s)| u == text && s == rule.selector) {
+                    ctx.needs.push((text.to_string(), rule.selector.to_string()));
+                }
+            }
+            Some(None) => out.push_str(&quoted(text)),
+            Some(Some(img)) => {
+                let d = image::decide(p, img, !rule.unsafe_to_invert);
+                out.push_str(&d.value.unwrap_or_else(|| quoted(text)));
+                if let Some(kind) = d.filter {
+                    if !rule.inline && !rule.selector.is_empty() && !rule.selector.contains('&') {
+                        ctx.filters.push((kind, rule.media.clone(), rule.selector.to_string()));
+                    }
+                }
+            }
+        }
+    }
+    if missing {
+        return vec![];
+    }
+    // A value the browser computed for a shorthand can end in ", initial" (Dark Reader strips it).
+    let out = out.strip_suffix(", initial").map(str::to_string).unwrap_or(out);
+    vec![(prop.into(), out)]
+}
+
+fn declaration_in(p: &Painter, prop: &str, value: &str, rule: &RuleCtx, ctx: &mut Ctx) -> Vec<(String, String)> {
+    let has_mask = rule.mask;
     let v = value.trim();
+    if IMAGE_PROPS.contains(&prop) && v.to_ascii_lowercase().contains("url(") {
+        return image_declaration(p, prop, v, rule, ctx);
+    }
     // Never let a value close the rule or open another (values can come from raw page text).
     if v.contains(['{', '}', ';', '<', '\\']) || !prop.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_') {
         return vec![];
@@ -535,9 +659,8 @@ pub fn declaration(p: &Painter, prop: &str, value: &str, has_mask: bool) -> Vec<
         // Unchanged, but still repeated so the overrides keep the page's cascade order.
         return vec![(prop.into(), v.into())];
     }
-    // Images are left to the page: url()s in a copied rule would resolve
-    // against the wrong base, and Veilryn doesn't analyse images (yet).
-    if lower.contains("url(") || lower.contains("image-set(") || lower.contains("element(") {
+    // Other images (in a shorthand, a variable, image-set()) are left to the page.
+    if lower.contains("url(")|| lower.contains("image-set(") || lower.contains("element(") {
         return vec![];
     }
     vec![(prop.into(), p.rewrite(v, role).text)]
@@ -623,7 +746,10 @@ fn variable(p: &Painter, name: &str, v: &str) -> Vec<(String, String)> {
 //   theme line:  brightness contrast grayscale sepia
 //   "@\t<at-rule prelude>"        opens a group (@media, @supports, @layer, @container)
 //   "R\t<selector>\t<flags>"      opens a style rule; flags: m = has mask-image,
-//                                  i = make every declaration !important (inline styles)
+//                                  i = make every declaration !important (inline styles),
+//                                  k = keep the values as they are, u = its background tiles or
+//                                  stretches (no filters on its elements for its images)
+//   "I\t<url>\t<measurements>"    a measured image (image::parse_line)
 //   "D\t<property>\t<value>\t<1 if !important>"
 //   "}"                           closes the innermost open group or rule
 // Groups and rules that end up empty are left out.
@@ -635,6 +761,8 @@ struct Block {
     force_important: bool,
     /// Values are the page's own, already right: write them unchanged (flag k).
     keep: bool,
+    /// Its background tiles or stretches (flag u).
+    unsafe_to_invert: bool,
 }
 
 pub fn painter_from(line: &str) -> Painter {
@@ -649,19 +777,45 @@ pub fn painter_from(line: &str) -> Painter {
     })
 }
 
+thread_local! {
+    // The page's IGNORE IMAGE ANALYSIS selectors (set_ignore_images), for every request after.
+    static IGNORE_IMAGES: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
+}
+
+/// One selector per line.
+pub fn set_ignore_images(text: &str) {
+    let list = text.split('\n').map(str::trim).filter(|s| !s.is_empty()).map(String::from).collect();
+    IGNORE_IMAGES.with(|i| *i.borrow_mut() = list);
+}
+
+/// The override stylesheet; when images need measuring or elements need a filter, followed by a
+/// line holding only U+0001 and one line per request to the content script:
+///   "N\t<url>\t<selector>"            measure this image (wanted by rules with this selector)
+///   "F\t<kind>\t<media>\t<selector>"  give these elements a filter (see image::filter_css)
+/// Request lines as above, plus "I\t<url>\t..." lines with measured images (image::parse_line)
+/// anywhere before the declarations that show them.
 pub fn stylesheet(request: &str) -> String {
     let mut lines = request.split('\n');
     let p = painter_from(lines.next().unwrap_or(""));
-    sheet_with(&p, lines)
+    let mut ctx = Ctx { ignore_images: IGNORE_IMAGES.with(|i| i.borrow().clone()), ..Ctx::default() };
+    let css = sheet_with(&p, lines, &mut ctx);
+    if ctx.needs.is_empty() && ctx.filters.is_empty() {
+        return css;
+    }
+    let mut out = vec![css, "\u{1}".to_string()];
+    out.extend(ctx.needs.iter().map(|(u, s)| format!("N\t{u}\t{s}")));
+    out.extend(ctx.filters.iter().map(|(k, m, s)| format!("F\t{}\t{m}\t{s}", k.tag())));
+    out.join("\n")
 }
 
-fn sheet_with<'a>(p: &Painter, lines: impl Iterator<Item = &'a str>) -> String {
+fn sheet_with<'a>(p: &Painter, lines: impl Iterator<Item = &'a str>, ctx: &mut Ctx) -> String {
     let block = |head: &str, flags: &str| Block {
         head: head.to_string(),
         body: Vec::new(),
         mask: flags.contains('m'),
         force_important: flags.contains('i'),
         keep: flags.contains('k'),
+        unsafe_to_invert: flags.contains('u'),
     };
     let mut stack: Vec<Block> = vec![block("", "")];
     for line in lines {
@@ -669,13 +823,30 @@ fn sheet_with<'a>(p: &Painter, lines: impl Iterator<Item = &'a str>) -> String {
         match f[0] {
             "@" => stack.push(block(f.get(1).unwrap_or(&""), "")),
             "R" => stack.push(block(f.get(1).unwrap_or(&""), f.get(2).copied().unwrap_or(""))),
+            "I" => {
+                if let Some((url, img)) = image::parse_line(&f) {
+                    ctx.images.insert(url, img);
+                }
+            }
             "D" if f.len() >= 3 => {
+                let media = stack
+                    .iter()
+                    .filter_map(|b| b.head.strip_prefix("@media "))
+                    .collect::<Vec<_>>()
+                    .join(" and ");
                 let top = stack.last_mut().expect("root block");
                 let important = top.force_important || f.get(3) == Some(&"1");
                 let decls = if top.keep {
                     vec![(f[1].to_string(), f[2].to_string())]
                 } else {
-                    declaration(p, f[1], f[2], top.mask)
+                    let rule = RuleCtx {
+                        selector: &top.head,
+                        media,
+                        mask: top.mask,
+                        unsafe_to_invert: top.unsafe_to_invert,
+                        inline: top.force_important,
+                    };
+                    declaration_in(p, f[1], f[2], &rule, ctx)
                 };
                 for (prop, value) in decls {
                     let imp = if important { " !important" } else { "" };
@@ -887,6 +1058,67 @@ mod tests {
         assert!(declaration(&p, "color", "red; background: red", false).is_empty());
         assert!(declaration(&p, "co}lor", "red", false).is_empty());
         assert_eq!(declaration(&p, "color", "red", false).len(), 1);
+    }
+
+    #[test]
+    fn images_wait_for_their_measurements() {
+        // Not measured yet: nothing written (the page's own image stays), and the image is asked for.
+        let req = "100 100 0 0\nR\t.hero\t\nD\tbackground-image\turl(\"https://a.test/bg.jpg\")\t0\n}";
+        let out = stylesheet(req);
+        assert_eq!(out, "\n\u{1}\nN\thttps://a.test/bg.jpg\t.hero");
+        // Measured: large, light, opaque -> removed.
+        let req = "100 100 0 0\nI\thttps://a.test/bg.jpg\tlL\t1920\t1080\t\t\nR\t.hero\t\nD\tbackground-image\turl(\"https://a.test/bg.jpg\")\t0\n}";
+        assert_eq!(stylesheet(req), ".hero {\n  background-image: none;\n}");
+        // Couldn't be measured: kept, with its absolute URL.
+        let req = "100 100 0 0\nI\thttps://a.test/bg.jpg\tx\nR\t.hero\t\nD\tbackground-image\turl(\"https://a.test/bg.jpg\")\t1\n}";
+        assert_eq!(stylesheet(req), ".hero {\n  background-image: url(\"https://a.test/bg.jpg\") !important;\n}");
+    }
+
+    #[test]
+    fn gradients_beside_images_are_adapted() {
+        let req = "100 100 0 0\nI\thttps://a.test/i.png\tdf\t300\t300\t\t\nR\t.a\t\n\
+D\tbackground-image\tlinear-gradient(rgb(255, 255, 255), rgba(255, 255, 255, 0)), url(\"https://a.test/i.png\")\t0\n}";
+        assert_eq!(
+            stylesheet(req),
+            ".a {\n  background-image: linear-gradient(#181a1b, rgba(24, 26, 27, 0)), url(\"https://a.test/i.png\");\n}"
+        );
+    }
+
+    #[test]
+    fn cross_origin_icons_get_element_filters() {
+        let req = "100 100 0 0\nI\thttps://cdn.test/i.png\tdt\t24\t24\t\t\n@\t@media (min-width: 600px)\n\
+R\t.icon, .btn::before\t\nD\tbackground-image\turl(\"https://cdn.test/i.png\")\t0\n}\n}\n\
+R\t.tile\tu\nD\tbackground-image\turl(\"https://cdn.test/i.png\")\t0\n}\n\
+R\t[data-vr-inline=\"1\"]\ti\nD\tbackground-image\turl(\"https://cdn.test/i.png\")\t0\n}";
+        let out = stylesheet(req);
+        let extras = out.split("\n\u{1}\n").nth(1).unwrap();
+        // Tiled (u) and inline rules get no filter, as in Dark Reader.
+        assert_eq!(extras, "F\tinvert\t(min-width: 600px)\t.icon, .btn::before");
+    }
+
+    #[test]
+    fn image_values_cannot_break_out_either() {
+        let p = p();
+        let mut ctx = Ctx::default();
+        ctx.images.insert("https://a.test/x.png".into(), None);
+        let rule = RuleCtx { selector: ".a", ..RuleCtx::default() };
+        let d = |v: &str, ctx: &mut Ctx| declaration_in(&p, "background-image", v, &rule, ctx);
+        assert_eq!(d("url(\"https://a.test/x.png\")", &mut ctx).len(), 1);
+        assert!(d("url(\"https://a.test/x.png\") ; color: red", &mut ctx).is_empty());
+        assert!(d("url(https://a.test/x.png)", &mut ctx).is_empty()); // not in the form the script sends
+        assert!(d("url(\"a\\\"b\")", &mut ctx).is_empty());
+        assert!(d("url(\"x\") } body {", &mut ctx).is_empty());
+        assert!(d("image-set(url(\"https://a.test/x.png\") 1x)", &mut ctx).is_empty());
+    }
+
+    #[test]
+    fn ignored_images_keep_the_page_value() {
+        let p = p();
+        let mut ctx = Ctx { ignore_images: vec![".logo".into()], ..Ctx::default() };
+        let rule = RuleCtx { selector: ".logo", ..RuleCtx::default() };
+        let out = declaration_in(&p, "background-image", "url(\"https://a.test/l.png\")", &rule, &mut ctx);
+        assert_eq!(out, vec![("background-image".into(), "url(\"https://a.test/l.png\")".into())]);
+        assert!(ctx.needs.is_empty());
     }
 
     #[test]

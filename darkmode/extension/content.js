@@ -63,18 +63,20 @@ function ownStyle(kind, text = "") {
 const isOwnNode = (n) => n?.nodeType === Node.ELEMENT_NODE && n.hasAttribute(OWN);
 
 // --- Reading CSS rules into engine requests ---------------------------------
-const WANTED = /color|background|border|outline|shadow|^fill$|^stroke$|text-decoration|column-rule/;
+const WANTED = /color|background|border|outline|shadow|^fill$|^stroke$|text-decoration|column-rule|^list-style-image$/;
+const IMAGE_PROPS = ["background-image", "list-style-image"];
 const SHORTHANDS = ["background", "border", "border-top", "border-right", "border-bottom", "border-left",
   "border-block", "border-inline", "border-color", "outline", "text-decoration", "column-rule"];
 const clean = (s) => s.replace(/[\t\n\r]/g, " ");
 
-function declarations(style, lines) {
+function declarations(style, lines, base = currentBase) {
   for (let i = 0; i < style.length; i++) {
     const prop = style[i];
     if (!prop.startsWith("--") && !WANTED.test(prop)) continue;
-    const value = style.getPropertyValue(prop);
+    let value = style.getPropertyValue(prop);
     // Longhands of a shorthand that uses var() read as "": the shorthand is sent below.
     if (!value) continue;
+    if (IMAGE_PROPS.includes(prop) && value.includes("url(")) value = absoluteImages(value, base);
     lines.push(`D\t${prop}\t${clean(value)}\t${style.getPropertyPriority(prop) ? 1 : 0}`);
   }
   for (const prop of SHORTHANDS) {
@@ -115,18 +117,31 @@ function hasMask(style) {
   const m = style.getPropertyValue("mask-image") || style.getPropertyValue("mask");
   return !!m && !m.startsWith("none");
 }
+// m: mask icon; u: its background image tiles or stretches, so a filter on its elements would
+// change more than the image (Dark Reader: modify-css.ts, isSafeToInvert).
+function ruleFlags(style) {
+  let flags = hasMask(style) ? "m" : "";
+  if (style.getPropertyValue("background-image").includes("url(")) {
+    const repeat = style.getPropertyValue("background-repeat").toLowerCase();
+    const size = style.getPropertyValue("background-size").toLowerCase();
+    const tiled = repeat.length > 0 && repeat !== "no-repeat" && !repeat.includes("no-repeat");
+    const stretched = size.includes("cover") || size.includes("contain") || size.includes("100%");
+    if (tiled || stretched) flags += "u";
+  }
+  return flags;
+}
 
 const has = (name) => typeof window[name] === "function";
 function serialize(rules, lines) {
   for (const rule of rules) {
     if (rule instanceof CSSStyleRule) {
-      lines.push(`R\t${clean(rule.selectorText)}\t${hasMask(rule.style) ? "m" : ""}`);
+      lines.push(`R\t${clean(rule.selectorText)}\t${ruleFlags(rule.style)}`);
       declarations(rule.style, lines);
       emptyShorthands(rule, lines);
       if (rule.cssRules?.length) serialize(rule.cssRules, lines); // CSS nesting
       lines.push("}");
     } else if (has("CSSNestedDeclarations") && rule instanceof CSSNestedDeclarations) {
-      lines.push(`R\t&\t${hasMask(rule.style) ? "m" : ""}`);
+      lines.push(`R\t&\t${ruleFlags(rule.style)}`);
       declarations(rule.style, lines);
       lines.push("}");
     } else if (rule instanceof CSSMediaRule) {
@@ -154,7 +169,10 @@ function serialize(rules, lines) {
       const media = rule.media?.mediaText;
       if (media) lines.push(`@\t@media ${media}`);
       if (rule.layerName !== null && rule.layerName !== undefined) lines.push(`@\t@layer ${rule.layerName}`);
-      serialize(inner, lines);
+      // The imported sheet's url()s are relative to it.
+      const outerBase = currentBase;
+      currentBase = rule.styleSheet.href || currentBase;
+      try { serialize(inner, lines); } finally { currentBase = outerBase; }
       if (rule.layerName !== null && rule.layerName !== undefined) lines.push("}");
       if (media) lines.push("}");
     }
@@ -185,11 +203,11 @@ const corsHosts = new Set();
 const checkedOrigins = new Set();
 const corsCache = new Map(); // absolute URL -> { sheet: CSSStyleSheet | null, done, waiting: Set(rec) }
 
-function corsAllowed(url) {
-  if (url.origin === location.origin || checkedOrigins.has(url.origin)) return true;
+function corsAllowed(url, hosts = corsHosts, max = MAX_CORS_HOSTS) {
+  if (url.origin === location.origin || (hosts.has(url.host) && checkedOrigins.has(url.origin))) return true;
   const host = url.hostname.replace(/\.$/, "");
-  corsHosts.add(url.host);
-  if (corsHosts.size > MAX_CORS_HOSTS || url.protocol !== "https:" || url.port !== "" ||
+  hosts.add(url.host);
+  if (hosts.size > max || url.protocol !== "https:" || url.port !== "" ||
       LOCAL_ALIASES.includes(host) || LOCAL_SUFFIXES.some((s) => host.endsWith(s)) ||
       /^\d+\.\d+\.\d+\.\d+$/.test(host) || host.startsWith("[")) {
     return false;
@@ -301,6 +319,307 @@ function corsRules(href, rec, owner) {
   return null;
 }
 
+// --- Background images ------------------------------------------------------------
+// Like Dark Reader (modify-css.ts getBgImageModifier, image.ts getImageDetails), every image a
+// rule's background-image or list-style-image shows is fetched and measured: dark, light,
+// transparent, large, one solid colour. The engine decides what to do with it (src/image.rs).
+// The fetch is made here, as for cross-origin stylesheets (see fetchCSS), so it keeps the page's
+// partition and normally comes from the copy the page already downloaded. An image is only
+// measured once an element its rule styles exists (as Dark Reader waits), so images the page
+// never shows aren't requested.
+const MAX_IMAGES = 500;
+const MAX_IMAGE_HOSTS = 32;
+const IMAGE_CONCURRENCY = 4;
+const LARGE_IMAGE_PIXELS = 512 * 512;
+const MAX_IMAGE_BYTES = 10 * 1024 * 1024; // larger images are left as they are
+const ANALYSIS_PIXELS = 32 * 32;
+const imageHosts = new Set();
+const images = new Map(); // absolute URL -> { done, line ("I" request line), waiters: Set(fn) }
+const pendingImages = new Map(); // "selector\nurl" -> { url, selector, roots: Set, waiters: Set }
+const imageQueue = [];
+let imagesRunning = 0;
+let imageCount = 0;
+let currentBase = document.baseURI; // what relative url()s of the rules being read resolve against
+
+// url(...) -> url("<absolute>"), with nothing inside that could end the string (the engine
+// refuses any other form).
+function absoluteImages(value, base) {
+  return value.replace(CSS_URL, (m) => {
+    const rel = cssURLValue(m);
+    if (!rel) return 'url("")';
+    let abs;
+    try { abs = absolute(base, rel); } catch { return m; }
+    return `url("${abs.replace(/["\\\n\r\t]/g, (c) => encodeURIComponent(c))}")`;
+  });
+}
+
+function bytesToBase64(bytes) {
+  let s = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+const blobToDataURL = (blob) => new Promise((resolve, reject) => {
+  const r = new FileReader();
+  r.onload = () => resolve(r.result);
+  r.onerror = () => reject(r.error);
+  r.readAsDataURL(blob);
+});
+function loadImage(src) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const timer = setTimeout(() => reject(new Error("image timeout")), 10000);
+    img.onload = () => { clearTimeout(timer); resolve(img); };
+    img.onerror = () => { clearTimeout(timer); reject(new Error("image error")); };
+    img.src = src;
+  });
+}
+
+// Privacy: an image is fetched only after the page has loaded it itself (its Resource Timing
+// entry; cache hits count too). Images the page never loads (a rule under a media query that
+// doesn't apply, :hover, a request a content blocker stopped) are never requested, so the add-on
+// sends nothing the page didn't, and the fetch can be answered from the page's own copy.
+// Dark Reader fetches every image it sees in a rule; this is stricter on purpose.
+const loadedByPage = new Set(); // URLs the page has loaded
+const loadWaiters = new Map(); // url -> [resolve]
+try {
+  new PerformanceObserver((list) => {
+    for (const e of list.getEntries()) {
+      loadedByPage.add(e.name);
+      for (const r of loadWaiters.get(e.name) || []) r();
+      loadWaiters.delete(e.name);
+    }
+  }).observe({ type: "resource", buffered: true });
+} catch {}
+function pageHasLoaded(url) {
+  if (loadedByPage.has(url)) return Promise.resolve();
+  try {
+    if (performance.getEntriesByName(url, "resource").length) return Promise.resolve();
+  } catch {}
+  // Settles only if the page loads it; otherwise the rule keeps the page's own image.
+  return new Promise((resolve) => {
+    if (!loadWaiters.has(url)) loadWaiters.set(url, []);
+    loadWaiters.get(url).push(resolve);
+  });
+}
+
+// Dark Reader: image.ts getImageDetails (SVG sizing) and analyzeImage (the measurements).
+async function measureImage(url) {
+  let blob;
+  if (url.startsWith("data:")) {
+    blob = await (await fetch(url)).blob();
+  } else {
+    const parsed = new URL(url);
+    if (!/^https?:$/.test(parsed.protocol) || !corsAllowed(parsed, imageHosts, MAX_IMAGE_HOSTS)) {
+      throw new Error(`not fetched: ${parsed.origin}`);
+    }
+    const response = await fetch(url, { cache: "force-cache", credentials: "include" });
+    if (!response.ok) throw new Error(`${response.status} ${url}`);
+    if (!/^image\//i.test(response.headers.get("Content-Type") || "")) throw new Error(`not an image: ${url}`);
+    if (Number(response.headers.get("Content-Length")) > MAX_IMAGE_BYTES) throw new Error(`too large: ${url}`);
+    blob = await response.blob();
+  }
+  if (blob.size > MAX_IMAGE_BYTES) throw new Error(`too large: ${url}`);
+  let source, width, height, dataURL = "", viewBox = false;
+  if (blob.type === "image/svg+xml" || url.startsWith("data:image/svg+xml")) {
+    let text = await blob.text();
+    // An SVG sized only by its viewBox draws at an unexpected size: give it one.
+    const at = text.indexOf("<svg ");
+    if (at >= 0) {
+      const open = text.slice(at, text.indexOf(">", at) + 1).toLowerCase();
+      if (open.includes(" viewbox") && !open.includes(" width") && !open.includes(" height")) {
+        viewBox = true;
+        const vbAt = open.indexOf(" viewbox=") + 1;
+        const quote = open[vbAt + 8];
+        const vb = open.slice(vbAt + 9, open.indexOf(quote, vbAt + 9)).split(" ").map((x) => parseFloat(x));
+        if (vb.length === 4 && !vb.some((x) => isNaN(x))) {
+          text = `${text.slice(0, at)}<svg width="${vb[2] - vb[0]}" height="${vb[3] - vb[1]}" ${text.slice(at + 5)}`;
+        }
+      }
+    }
+    dataURL = `data:image/svg+xml;base64,${bytesToBase64(new TextEncoder().encode(text))}`;
+    source = await loadImage(dataURL);
+    width = source.naturalWidth;
+    height = source.naturalHeight;
+  } else {
+    source = await createImageBitmap(blob);
+    width = source.width;
+    height = source.height;
+  }
+  if (!width || !height || width * height > 64 * 1024 * 1024) throw new Error(`empty or huge image: ${url}`);
+  const large = width * height > LARGE_IMAGE_PIXELS;
+  const k = Math.min(1, Math.sqrt(ANALYSIS_PIXELS / (width * height)));
+  const w = Math.ceil(width * k), h = Math.ceil(height * k);
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const g = canvas.getContext("2d", { willReadFrequently: true });
+  g.imageSmoothingEnabled = false;
+  g.drawImage(source, 0, 0, width, height, 0, 0, w, h);
+  const d = g.getImageData(0, 0, w, h).data;
+  source.close?.();
+  let transparent = 0, dark = 0, light = 0, minL = 1, maxL = 0, sumR = 0, sumG = 0, sumB = 0, sumA = 0;
+  for (let i = 0; i < d.length; i += 4) {
+    const r = d[i], gr = d[i + 1], b = d[i + 2], a = d[i + 3];
+    sumR += r; sumG += gr; sumB += b; sumA += a;
+    if (a / 255 < 0.05) {
+      transparent++;
+    } else {
+      const l = (0.2126 * r + 0.7152 * gr + 0.0722 * b) / 255;
+      if (l < 0.4) dark++;
+      if (l > 0.7) light++;
+      if (l < minL) minL = l;
+      if (l > maxL) maxL = l;
+    }
+  }
+  const total = w * h, opaque = total - transparent;
+  const solid = sumA === total * 255 && maxL - minL < 0.1 ?
+    [sumR, sumG, sumB].map((v) => Math.round(v / opaque)).join(",") : "";
+  let flags = "";
+  if (dark / opaque >= 0.7) flags += "d";
+  if (light / opaque >= 0.7) flags += "l";
+  if (transparent / total >= 0.1) flags += "t";
+  if (large) flags += "L";
+  if (viewBox) flags += "v";
+  // Dark Reader redraws only same-origin and data: images (canFilterImage).
+  if (url.startsWith("data:") || new URL(url).origin === location.origin) flags += "f";
+  if (large) dataURL = "";
+  else if (!dataURL) dataURL = url.startsWith("data:") ? url : await blobToDataURL(blob);
+  return `I\t${url}\t${flags}\t${width}\t${height}\t${solid}\t${dataURL.replace(/[\t\n\r]/g, "")}`;
+}
+
+function pumpImages() {
+  while (imagesRunning < IMAGE_CONCURRENCY && imageQueue.length) {
+    imagesRunning++;
+    imageQueue.shift()().finally(() => {
+      imagesRunning--;
+      pumpImages();
+    });
+  }
+}
+function startImage(url) {
+  let entry = images.get(url);
+  if (entry) return entry;
+  images.set(url, (entry = { done: false, line: null, waiters: new Set() }));
+  const finish = (line) => {
+    entry.done = true;
+    entry.line = line;
+    for (const w of entry.waiters) w();
+    entry.waiters.clear();
+  };
+  if (++imageCount > MAX_IMAGES) {
+    finish(`I\t${url}\tx`);
+    return entry;
+  }
+  const queue = () => {
+    imageQueue.push(() => measureImage(url).then(finish, () => finish(`I\t${url}\tx`)));
+    pumpImages();
+  };
+  if (url.startsWith("data:")) queue();
+  else pageHasLoaded(url).then(queue);
+  return entry;
+}
+
+// Whether an element the rule styles exists (pseudo-elements: their element).
+function selectorShown(selector, root) {
+  if (!selector || selector.includes("&") || selector.startsWith(`[${INLINE}=`) || selector.startsWith(`:where([${INLINE}=`)) {
+    return true;
+  }
+  try {
+    return !!root.querySelector(selector.replaceAll("::before", "").replaceAll("::after", ""));
+  } catch {
+    return false;
+  }
+}
+function needImage(url, selector, root, waiter) {
+  const entry = images.get(url);
+  if (entry) {
+    if (!entry.done) entry.waiters.add(waiter);
+    return;
+  }
+  if (selectorShown(selector, root)) {
+    startImage(url).waiters.add(waiter);
+    return;
+  }
+  const key = `${selector}\n${url}`;
+  let p = pendingImages.get(key);
+  if (!p) pendingImages.set(key, (p = { url, selector, roots: new Set(), waiters: new Set() }));
+  p.roots.add(root);
+  p.waiters.add(waiter);
+  watchPendingImages();
+}
+// Rules waiting for their elements: checked again when elements or classes change.
+let pendingTimer = 0;
+let classObserver = null;
+function checkPendingImagesSoon() {
+  if (!pendingImages.size || pendingTimer) return;
+  pendingTimer = setTimeout(() => {
+    pendingTimer = 0;
+    if (!active) return;
+    for (const [key, p] of pendingImages) {
+      if (![...p.roots].some((r) => selectorShown(p.selector, r))) continue;
+      pendingImages.delete(key);
+      const entry = startImage(p.url);
+      for (const w of p.waiters) entry.done ? w() : entry.waiters.add(w);
+    }
+    if (!pendingImages.size) {
+      classObserver?.disconnect();
+      classObserver = null;
+    }
+  }, 200);
+}
+function watchPendingImages() {
+  if (classObserver) return;
+  classObserver = new MutationObserver(checkPendingImagesSoon);
+  classObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["class"], subtree: true });
+}
+
+// Filters on elements whose image can't be redrawn, with the site fixes' INVERT selectors.
+const filterLines = new Set();
+let fixInvert = [];
+let fixCSS = "";
+let fixStyleQueued = false;
+function updateFixStyle() {
+  fixStyleQueued = false;
+  if (!active || !fixStyle) return;
+  const req = [themeLine(), ...fixInvert.map((s) => `C\t${clean(s)}`), ...filterLines].join("\n");
+  const css = [callText("filter_css", req), fixCSS].filter(Boolean).join("\n");
+  if (fixStyle.textContent !== css) fixStyle.textContent = css;
+  placeFixes();
+}
+
+// dynamic_css with the measured images its rules show; asks for the others, and collects the
+// element filters it wants. `waiter` processes the request again once an image is measured.
+function callDynamic(lines, root, waiter) {
+  const known = [];
+  const seen = new Set();
+  for (const l of lines) {
+    if (!l.startsWith("D\t") || !l.includes('url("')) continue;
+    for (const m of l.matchAll(/url\("([^"]*)"\)/g)) {
+      const line = images.get(m[1])?.line;
+      if (line && !seen.has(m[1])) {
+        seen.add(m[1]);
+        known.push(line);
+      }
+    }
+  }
+  const out = callText("dynamic_css", known.length ? [lines[0], ...known, ...lines.slice(1)].join("\n") : lines.join("\n"));
+  const cut = out.indexOf("\n\u0001\n");
+  if (cut < 0) return out;
+  for (const l of out.slice(cut + 3).split("\n")) {
+    const f = l.split("\t");
+    if (f[0] === "N") {
+      needImage(f[1], f[2], root, waiter);
+    } else if (f[0] === "F" && !filterLines.has(l)) {
+      filterLines.add(l);
+      if (!fixStyleQueued) {
+        fixStyleQueued = true;
+        microtask(updateFixStyle);
+      }
+    }
+  }
+  return out.slice(0, cut);
+}
+
 // --- Stylesheets: one override sheet per page sheet ---------------------------
 // sheet -> { root, key, el (our <style> after its owner node) | adopted (our constructed sheet) }
 const overrides = new Map();
@@ -352,12 +671,18 @@ function processSheet(sheet, root) {
   const lines = [themeLine()];
   currentRec = rec;
   currentOwner = sheet.ownerNode;
+  currentBase = sheet.href || sheet.ownerNode?.baseURI || document.baseURI;
   try {
     if (rules) serialize(rules, lines);
   } finally {
     currentRec = currentOwner = null;
   }
-  const css = lines.length > 1 ? callText("dynamic_css", lines.join("\n")) : "";
+  // Processed again once an image its rules show has been measured.
+  rec.redo ??= () => {
+    rec.key = null;
+    if (active) schedule(rec.root);
+  };
+  const css = lines.length > 1 ? callDynamic(lines, root, rec.redo) : "";
   const owner = sheet.ownerNode;
   if (owner) {
     if (!rec.el) rec.el = ownStyle("sheet");
@@ -438,7 +763,7 @@ function inlineRequest(el) {
   const style = el.style;
   if (style && style.length) {
     const decls = [];
-    declarations(style, decls);
+    declarations(style, decls, el.baseURI);
     if (decls.length) lines.push(`R\t[${INLINE}="${ensureId()}"]\ti${hasMask(style) ? "m" : ""}`, ...decls, "}");
   }
   const attrs = [];
@@ -479,6 +804,12 @@ function scanInline(node) {
   if (node.matches(INLINE_SELECTOR)) trackInline(node);
   for (const el of node.querySelectorAll(INLINE_SELECTOR)) trackInline(el);
 }
+// Once an image an inline style shows has been measured: every inline style again.
+function redoInline() {
+  if (!active) return;
+  for (const rec of inline.values()) rec.dirty = true;
+  schedule(null);
+}
 function flushInline() {
   for (const [root, rec] of inline) {
     if (!rec.dirty) continue;
@@ -490,7 +821,7 @@ function flushInline() {
         else map.delete(el);
       }
     }
-    rec.style.textContent = lines.length > 1 ? callText("dynamic_css", lines.join("\n")) : "";
+    rec.style.textContent = lines.length > 1 ? callDynamic(lines, root, redoInline) : "";
     const parent = root === document ? (document.head || document.documentElement) : root;
     if (rec.style.parentNode !== parent || rec.style !== parent.lastElementChild) parent.append(rec.style);
   }
@@ -552,6 +883,7 @@ const observer = new MutationObserver((mutations) => {
       if (target.parentNode?.localName === "style") schedule(root);
     } else {
       if (target.localName === "style") schedule(root);
+      if (m.addedNodes.length) checkPendingImagesSoon();
       for (const node of m.addedNodes) {
         if (isOwnNode(node) || node.nodeType !== Node.ELEMENT_NODE) continue;
         if (node.localName === "style" || node.localName === "link" || node.querySelector?.("style, link")) schedule(root);
@@ -803,6 +1135,11 @@ function deactivate() {
   }
   for (const rec of inline.values()) rec.style.remove();
   for (const root of roots) for (const el of root.querySelectorAll(`[${INLINE}]`)) el.removeAttribute(INLINE);
+  stopHintWatch();
+  filterLines.clear();
+  pendingImages.clear();
+  classObserver?.disconnect();
+  classObserver = null;
   overrides.clear();
   inline.clear();
   roots.clear();
@@ -822,8 +1159,14 @@ async function activate() {
   deactivate(); // start clean: new settings mean every colour changes
   active = true;
   ignoreInline = fixes?.ignoreInline?.join(", ") || "";
-  fixStyle = ownStyle("fixes", fixes?.css || "");
-  placeFixes();
+  fixInvert = fixes?.invert || [];
+  fixCSS = fixes?.css || "";
+  pageHints = fixes?.hints || [];
+  const [ptr, len] = writeText((fixes?.ignoreImages || []).join("\n"));
+  engine.set_ignore_images(ptr, len);
+  engine.dealloc(ptr, len);
+  fixStyle = ownStyle("fixes");
+  updateFixStyle();
   if (topFrame && !wasActive && document.readyState !== "complete") {
     fallbackStyle.textContent = callText("fallback_css", themeLine());
     document.documentElement.append(fallbackStyle);
@@ -849,7 +1192,7 @@ async function activate() {
   poll();
 }
 
-// --- Dark theme detection (top frame) ----------------------------------------
+// --- Dark theme detection ------------------------------------------------------
 // Dark Reader's detector.ts: a theme the markup declares is read without layout (forcing layout
 // before the page's stylesheets load makes Firefox paint it unstyled); otherwise wait until the
 // page has content and a stylesheet of its own (canCheckForStyle, hasSomeStyle), then measure.
@@ -908,6 +1251,7 @@ function describePage() {
 }
 function checkForDarkTheme() {
   if (!active || forced) return; // settings changed while waiting for the page
+  if (!topFrame) return;
   const declared = declaredTheme();
   let dark;
   if (declared !== 2) {
@@ -920,10 +1264,64 @@ function checkForDarkTheme() {
     if (fallbackWasOn && !dark) document.documentElement.append(fallbackStyle);
     setOwnDisabled(false);
   }
-  if (dark) {
-    deactivate();
-    browser.runtime.sendMessage({ veilrynDarkMode: "off" });
+  if (dark) darkThemeFound();
+}
+function darkThemeFound() {
+  if (!active || forced) return;
+  deactivate();
+  if (topFrame) browser.runtime.sendMessage({ veilrynDarkMode: "off" });
+}
+
+// --- Detector hints (Dark Reader: detector-hints.config, detector.ts runDarkThemeDetector) ---
+// For listed sites the generic measurement is replaced by what the site is known to do:
+// NO DARK THEME (never switch off), SYSTEM THEME (dark exactly when the system is), or a
+// TARGET element that is dark once it MATCHes a selector (a theme switch's class or attribute).
+// Only the first hint counts; frames run the detector only when a hint says IFRAME.
+let pageHints = [];
+let stopHint = null;
+function stopHintWatch() {
+  stopHint?.();
+  stopHint = null;
+}
+function runDetector() {
+  const hint = pageHints[0];
+  if (!hint) {
+    if (topFrame) whenPageReady(checkForDarkTheme);
+    return;
   }
+  if (hint.noDarkTheme) return;
+  if (hint.systemTheme && matchMedia("(prefers-color-scheme: dark)").matches) return darkThemeFound();
+  detectUsingHint(hint, darkThemeFound);
+}
+function detectUsingHint(hint, found) {
+  stopHintWatch();
+  const matchSelector = hint.match; // its MATCH selectors, joined with ", "
+  const matches = (el) => {
+    try { return el.matches(matchSelector); } catch { return false; }
+  };
+  const watchTarget = (target) => {
+    stopHintWatch();
+    if (matches(target)) return found();
+    const mo = new MutationObserver(() => {
+      if (!matches(target)) return;
+      stopHintWatch();
+      found();
+    });
+    mo.observe(target, { attributes: true });
+    stopHint = () => mo.disconnect();
+  };
+  let target;
+  try { target = document.querySelector(hint.target); } catch { return; }
+  if (target) return watchTarget(target);
+  const mo = new MutationObserver((mutations) => {
+    for (const m of mutations) {
+      if (m.target.nodeType !== Node.ELEMENT_NODE) continue;
+      const t = m.target.querySelector(hint.target);
+      if (t) return watchTarget(t);
+    }
+  });
+  mo.observe(document.documentElement, { childList: true, subtree: true });
+  stopHint = () => mo.disconnect();
 }
 function whenPageReady(callback) {
   if (pageIsReady()) return callback();
@@ -959,7 +1357,7 @@ async function evaluate() {
   }
   await activate();
   if (me !== run) return;
-  if (topFrame && !forced) whenPageReady(checkForDarkTheme);
+  if (!forced && (topFrame || pageHints.some((h) => h.iframe))) runDetector();
 }
 
 browser.runtime.onMessage.addListener((msg) => {

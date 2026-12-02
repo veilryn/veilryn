@@ -19,6 +19,7 @@ pub struct Fix {
     pub invert: Vec<String>,
     pub css: String,
     pub ignore_inline: Vec<String>,
+    pub ignore_images: Vec<String>,
 }
 
 pub fn parse(text: &str) -> Vec<Fix> {
@@ -43,6 +44,7 @@ pub fn parse(text: &str) -> Vec<Fix> {
                 Some(_) if t.is_empty() => {}
                 Some("INVERT") => fix.invert.push(t.trim_end_matches(',').to_string()),
                 Some("IGNORE INLINE STYLE") => fix.ignore_inline.push(t.trim_end_matches(',').to_string()),
+                Some("IGNORE IMAGE ANALYSIS") => fix.ignore_images.push(t.trim_end_matches(',').to_string()),
                 _ => {}
             }
         }
@@ -62,6 +64,7 @@ pub fn for_url(url: &PageUrl, fixes: &[Fix]) -> Fix {
         if common || is_url_in_list(url, &f.urls) {
             merged.invert.extend(f.invert.iter().cloned());
             merged.ignore_inline.extend(f.ignore_inline.iter().cloned());
+            merged.ignore_images.extend(f.ignore_images.iter().cloned());
             if !f.css.is_empty() {
                 if !merged.css.is_empty() {
                     merged.css.push('\n');
@@ -96,16 +99,10 @@ pub fn resolve_templates(p: &Painter, css: &str) -> String {
     out
 }
 
-/// The stylesheet a page's fixes add: inverted elements, then the site's CSS.
+/// The site's CSS of a page's fixes. Its INVERT selectors go to the content script, which
+/// joins them with the elements images want inverted (image::filter_css), as Dark Reader does.
 pub fn stylesheet(p: &Painter, fix: &Fix) -> String {
-    let mut l = Vec::new();
-    if !fix.invert.is_empty() {
-        l.push(format!("{} {{\n  filter: invert(100%) hue-rotate(180deg) !important;\n}}", fix.invert.join(",\n")));
-    }
-    if !fix.css.is_empty() {
-        l.push(resolve_templates(p, &fix.css));
-    }
-    l.join("\n")
+    resolve_templates(p, &fix.css)
 }
 
 #[cfg(test)]
@@ -113,7 +110,7 @@ mod tests {
     use super::*;
     use crate::dynamic::Adjust;
 
-    const SAMPLE: &str = "*\n\nINVERT\n.icon-common\n\n================================\n\nexample.com\n\nINVERT\n.logo\n\nCSS\n.box {\n    background-color: ${#fff} !important;\n    color: ${black};\n}\n\nIGNORE INLINE STYLE\n.chart *\n\n================================\n\nother.org\n\nINVERT\n.x\n";
+    const SAMPLE: &str = "*\n\nINVERT\n.icon-common\n\n================================\n\nexample.com\n\nINVERT\n.logo\n\nCSS\n.box {\n    background-color: ${#fff} !important;\n    color: ${black};\n}\n\nIGNORE INLINE STYLE\n.chart *\n\nIGNORE IMAGE ANALYSIS\n.hero\n^.banner\n\n================================\n\nother.org\n\nINVERT\n.x\n";
 
     #[test]
     fn parses_and_merges_for_a_site() {
@@ -123,9 +120,10 @@ mod tests {
         let f = for_url(&url, &fixes);
         assert_eq!(f.invert, vec![".icon-common", ".logo"]);
         assert_eq!(f.ignore_inline, vec![".chart *"]);
+        assert_eq!(f.ignore_images, vec![".hero", "^.banner"]);
         let p = Painter::new(Adjust::default());
         let css = stylesheet(&p, &f);
-        assert!(css.starts_with(".icon-common,\n.logo {\n  filter: invert(100%)"));
+        assert!(css.starts_with(".box {"));
         assert!(css.contains("background-color: #181a1b !important;"));
         assert!(css.contains("color: #e8e6e3;"));
     }
