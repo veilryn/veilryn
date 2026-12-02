@@ -161,9 +161,15 @@ github.com\n\nSYSTEM THEME\n\nTARGET\nhtml\n\nMATCH\n[data-color-mode=\"dark\"]\
         assert!(hints.iter().all(|h| !h.urls.is_empty()));
         // Every hint either says what to watch or what the site is.
         assert!(hints.iter().all(|h| h.no_dark_theme || h.system_theme || (!h.target.is_empty() && !h.matches.is_empty())));
-        let mdn = for_url(&u("developer.mozilla.org"), &hints);
-        assert_eq!(mdn.len(), 1);
-        assert_eq!(mdn[0].target, "html");
+        let euronews = for_url(&u("www.euronews.com"), &hints);
+        assert_eq!(euronews.len(), 1);
+        assert_eq!(euronews[0].target, "body");
+        // Removed from Dark Reader's list: MDN's default is data-theme="light dark" (follow the
+        // system), which [data-theme*="dark"] matched although the page renders light whenever
+        // the browser reports a light preference (resistFingerprinting always does). Without a
+        // hint, an explicit data-theme="dark" is read as a declared theme and "light dark" is
+        // measured, which is right either way.
+        assert!(for_url(&u("developer.mozilla.org"), &hints).is_empty());
         let sites = parse_dark_sites(include_str!("../extension/dark-sites.config"));
         assert!(sites.len() > 1000, "{}", sites.len());
     }
