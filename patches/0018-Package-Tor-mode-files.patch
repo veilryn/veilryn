@@ -5,22 +5,26 @@ Subject: [PATCH 18/19] Package Tor mode's files
 
 Veilryn patch 0018, applied to Firefox 161.0.
 ---
- browser/installer/package-manifest.in | 5 +++++
- 1 file changed, 5 insertions(+)
+ browser/installer/package-manifest.in | 9 +++++++++
+ 1 file changed, 9 insertions(+)
 
 diff --git a/browser/installer/package-manifest.in b/browser/installer/package-manifest.in
-index 5ac007dc17..971edeea4d 100644
+index 5ac007dc17..43cfbdd5ee 100644
 --- a/browser/installer/package-manifest.in
 +++ b/browser/installer/package-manifest.in
-@@ -227,6 +227,11 @@
+@@ -227,6 +227,15 @@
  @RESPATH@/browser/chrome/browser.manifest
  @RESPATH@/chrome/toolkit@JAREXT@
  @RESPATH@/chrome/toolkit.manifest
 +; Veilryn: Tor mode. Its strings (toolkit/torbutton) and the Tor Expert Bundle that tor/build.ps1 copies
 +; into tor/ (tor.exe, pluggable transports, geoip). Without these the packaged browser has no Tor.
++; macOS: programs in Contents/MacOS/tor, data in Contents/Resources/tor (build/mac/prepare-tree.sh).
 +@RESPATH@/chrome/torbutton@JAREXT@
 +@RESPATH@/chrome/torbutton.manifest
 +@BINPATH@/tor/*
++#ifdef XP_MACOSX
++@RESPATH@/tor/*
++#endif
  #ifdef MOZ_GTK
  @RESPATH@/browser/chrome/icons/default/default16.png
  @RESPATH@/browser/chrome/icons/default/default32.png

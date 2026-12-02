@@ -582,7 +582,8 @@ SettingGroupManager.registerGroups({
   },
   veilrynUpdatesGroup: {
     // Linux packages (AUR) update through the package manager; no Linux release is published for this check.
-    hidden: Services.appinfo.OS === "Linux",
+    // macOS: no signed macOS release or dmg installer yet (VeilrynUpdatePlatform installers.mac is a stub).
+    hidden: Services.appinfo.OS === "Linux" || Services.appinfo.OS === "Darwin",
     l10nId: "veilryn-updates-group",
     headingLevel: 2,
     items: [

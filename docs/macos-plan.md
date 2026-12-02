@@ -110,3 +110,20 @@ what that session needs to know.
 - **Tor bundle permissions.** The Tor bundle's tarball is owner-only (`rwx------`). `prepare-tree.sh` runs
   `chmod -R u+rwX,go+rX` on the copied files; the Mac needs the same.
 - **Local builds.** A Firefox "artifact" build doesn't include the engine patches. Test a full build.
+
+## Status (2026-12-01, first Mac build)
+
+- `build/mac/release.sh <firefox-tree> <tor-expert-bundle-macos-aarch64-16.0.3.tar.gz>` builds
+  `release/161.0-3/Veilryn-161.0-3-macos-arm64.dmg` (unsigned). It checks the Tor bundle against
+  `build/tor-bundle-macos.json` and the Tor Browser key, runs `build/mac/prepare-tree.sh` (which reuses the Linux
+  script, now portable: `GREP=ggrep`, no `install -D`), builds with `build/mozconfig-mac`, and packages.
+- Mac needs: Xcode command-line tools, Homebrew `python@3.13` (mach needs 3.10+; macOS has 3.9), `rustup` (its
+  proxies are in `/opt/homebrew/opt/rustup/bin`), `binaryen`, `grep`, `gnupg`; `./mach bootstrap` once.
+- Bundle ID `io.github.veilryn.veilryn` (`--with-distribution-id`), executable `Contents/MacOS/veilryn`.
+- Tor layout: Mach-O files in `Contents/MacOS/tor`, data in `Contents/Resources/tor` (patch 0018 packages both).
+  The control socket goes in `$TMPDIR/veilryn-tor/` (0700): macOS has no `XDG_RUNTIME_DIR`, and the launcher's
+  fallback folder didn't exist, so tor refused to start.
+- Tested by Marionette: start-up, page loads, uBlock Origin and NoScript active, Veilryn modules load, Updates group
+  hidden, Tor mode bootstraps and check.torproject.org reports Tor, tor exits with the browser.
+- Still to test by hand: circuit panel (real click), Tor window from normal mode (Dock/menu bar with two
+  instances), dark mode and the privacy panel, security levels, uploads/downloads, Gatekeeper "Open Anyway".

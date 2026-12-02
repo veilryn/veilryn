@@ -9,8 +9,12 @@
 # (makepkg checks its signature against the Tor Browser key before this runs).
 # Needs: cargo with the wasm32-unknown-unknown target, and Binaryen's wasm-opt and wasm2js
 # (Arch: rust, rust-wasm, binaryen).
+#
+# build/mac/prepare-tree.sh runs the before-build part of this script on macOS, with GREP=ggrep (Homebrew's GNU grep:
+# BSD grep has no -P). Keep it portable: no GNU-only install/cp/sed options.
 set -euo pipefail
 REPO=$(cd "$(dirname "$0")/../.." && pwd)
+GREP=${GREP:-grep}
 
 copy_dir() { rm -rf "$2"; mkdir -p "$2"; cp -a "$1/." "$2/"; }
 
@@ -49,8 +53,8 @@ cp "$REPO/darkmode/moz.build" "$REPO/darkmode/jar.mn" "$TREE/browser/extensions/
 copy_dir "$REPO/darkmode/extension" "$TREE/browser/extensions/veilryn-dark-mode/extension"
 
 # Privacy core: every operation name the JavaScript calls must be one the Rust dispatch() handles.
-rust_ops=$(grep -oP '^\s+"\K\w+(?=" =>)' "$REPO/privacy/core/src/lib.rs" | sort -u)
-js_ops=$(grep -ohP 'core\("\K\w+' "$REPO"/privacy/modules/*.mjs "$REPO/branding/firefox/content/veilryn-settings.mjs" | sort -u)
+rust_ops=$($GREP -oP '^\s+"\K\w+(?=" =>)' "$REPO/privacy/core/src/lib.rs" | sort -u)
+js_ops=$($GREP -ohP 'core\("\K\w+' "$REPO"/privacy/modules/*.mjs "$REPO/branding/firefox/content/veilryn-settings.mjs" | sort -u)
 unknown=$(comm -13 <(echo "$rust_ops") <(echo "$js_ops"))
 [ -z "$unknown" ] || { echo "privacy core: dispatch() doesn't handle: $unknown"; exit 1; }
 (cd "$REPO/privacy/core" && cargo build --release --target wasm32-unknown-unknown --target-dir "$REPO/privacy/core/target")
@@ -75,7 +79,7 @@ copy_dir "$REPO/consent/extension" "$TREE/browser/extensions/veilryn-consent/ext
 # Tor mode: Tor Browser's launcher files at their tree paths (only Veilryn's files, never mirrored into shared
 # folders), Veilryn's Tor-mode component, and the bundle's built-in bridges.
 (cd "$REPO/tor/tree" && find . -type f) | while read -r f; do
-  install -Dm644 "$REPO/tor/tree/$f" "$TREE/$f"
+  mkdir -p "$(dirname "$TREE/$f")" && cp "$REPO/tor/tree/$f" "$TREE/$f" && chmod 644 "$TREE/$f"
 done
 copy_dir "$REPO/tor/veilryn" "$TREE/browser/components/veilryn-tor"
 cp "$BUNDLE/tor/pluggable_transports/pt_config.json" "$TREE/toolkit/content/pt_config.json"

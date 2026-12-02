@@ -1,0 +1,22 @@
+# Veilryn macOS build (Apple Silicon, aarch64). Used by build/mac/release.sh, which adds the objdir and
+# --enable-bootstrap (Mozilla's clang, and the macOS SDK when the host has none). Same Veilryn choices as
+# mozconfig-linux. The bundle is <MOZ_APP_DISPLAYNAME>.app, i.e. Veilryn.app (from the branding); the executable
+# inside Contents/MacOS is "veilryn", as on Linux.
+ac_add_options --enable-application=browser
+ac_add_options --target=aarch64-apple-darwin
+ac_add_options --with-branding=browser/branding/veilryn
+ac_add_options --with-app-name=veilryn
+ac_add_options --with-app-basename=Veilryn
+export MOZ_APP_REMOTINGNAME=veilryn
+# Bundle ID io.github.veilryn.veilryn (as the Linux package's distribution ID), not Mozilla's org.mozilla.*.
+ac_add_options --with-distribution-id=io.github.veilryn
+
+ac_add_options --enable-release
+ac_add_options --enable-optimize
+ac_add_options --enable-hardening
+ac_add_options --enable-rust-simd
+ac_add_options --disable-debug
+ac_add_options --disable-tests
+ac_add_options --disable-crashreporter
+# Veilryn has its own signed update check (no macOS release in it yet; the Updates group is hidden on macOS).
+ac_add_options --disable-updater

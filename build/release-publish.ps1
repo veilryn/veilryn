@@ -149,9 +149,11 @@ node $tool sign --file "$out\$manifestName" --key $KeyFile --delegations "$meta\
 if ($LASTEXITCODE) { throw 'signing failed' }
 Test-Local
 
-# The Linux files (build/linux/release.sh, copied into the same folder) go up too when they are there.
+# The Linux files (build/linux/release.sh) and the macOS dmg (build/mac/release.sh), copied into the same folder, go up
+# too when they are there. The dmg has no update manifest: updates are off on macOS for now.
 $assets = @($setup, "$out\Veilryn-$Version-portable.zip",
-    "$out\Veilryn-$Version-linux-x86_64.tar.xz", "$out\Veilryn-$Version-x86_64.AppImage") | Where-Object { Test-Path $_ }
+    "$out\Veilryn-$Version-linux-x86_64.tar.xz", "$out\Veilryn-$Version-x86_64.AppImage",
+    "$out\Veilryn-$Version-macos-arm64.dmg") | Where-Object { Test-Path $_ }
 Confirm-Step "Upload these to a DRAFT release $tag on $slug`n  $($assets -join "`n  ")"
 $flags = @('--draft', '--title', "Veilryn $Version", '--notes', "Veilryn $Version")
 if ($PreRelease) { $flags += '--prerelease' }

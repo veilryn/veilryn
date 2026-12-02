@@ -230,12 +230,20 @@ export const VeilrynTorMode = {
   /**
    * tor's files: the verified Tor Expert Bundle in <install>\tor\ (copied by
    * tor/build.ps1), and per-profile state inside the Tor-mode profile.
+   * On macOS the bundle is split for code signing (build/mac/prepare-tree.sh):
+   * programs in Veilryn.app/Contents/MacOS/tor, data in Contents/Resources/tor.
    */
   _applyPaths(branch, problems) {
     try {
       const bin = Services.dirsvc.get("XREExeF", Ci.nsIFile).parent;
       const torDir = bin.clone();
       torDir.append("tor");
+      let dataRoot = torDir;
+      if (Services.appinfo.OS === "Darwin") {
+        dataRoot = bin.parent.clone(); // Contents
+        dataRoot.append("Resources");
+        dataRoot.append("tor");
+      }
       const path = (base, ...parts) => {
         const f = base.clone();
         parts.forEach(p => f.append(p));
@@ -244,13 +252,29 @@ export const VeilrynTorMode = {
       const profile = Services.dirsvc.get("ProfD", Ci.nsIFile);
       const paths = {
         tor: path(torDir, lazy.TorLauncherUtil.isWindows ? "tor.exe" : "tor"),
-        "torrc-defaults": path(torDir, "data", "torrc-defaults"),
-        torappdatadir: path(torDir, "data"),
+        "torrc-defaults": path(dataRoot, "data", "torrc-defaults"),
+        torappdatadir: path(dataRoot, "data"),
         "pt-startup-dir": torDir.path,
         torrc: path(profile, "tor", "torrc"),
         tordatadir: path(profile, "tor", "data"),
         toronionauthdir: path(profile, "tor", "onion-auth"),
       };
+      if (Services.appinfo.OS === "Darwin") {
+        // The launcher puts the control socket in XDG_RUNTIME_DIR, which macOS doesn't have; its fallback
+        // (~/Library/Application Support/<app>/Tor) doesn't exist, and tor won't start. Use a private folder in
+        // the per-user temp dir (/var/folders/…/T): short, so the path stays under the 104-byte socket limit
+        // whatever the profile path, and only this user can open it (tor checks that).
+        const ipcDir = Services.dirsvc.get("TmpD", Ci.nsIFile);
+        ipcDir.append("veilryn-tor");
+        if (ipcDir.exists() && (ipcDir.isSymlink() || !ipcDir.isDirectory())) {
+          ipcDir.remove(false);
+        }
+        if (!ipcDir.exists()) {
+          ipcDir.create(Ci.nsIFile.DIRECTORY_TYPE, 0o700);
+        }
+        ipcDir.permissions = 0o700;
+        paths.control_ipc = path(ipcDir, "control.socket");
+      }
       for (const [type, value] of Object.entries(paths)) {
         const name = `extensions.torlauncher.${type}_path`;
         if (Services.prefs.prefIsLocked(name)) {
