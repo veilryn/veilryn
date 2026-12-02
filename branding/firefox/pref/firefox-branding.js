@@ -61,7 +61,7 @@ pref("veilryn.consent.enabled", true);
 pref("veilryn.urlclean.enabled", true);
 // Updates: Veilryn's version is <Firefox version>-<veilryn.release>. Bump the
 // release for each Veilryn build of the same Firefox; back to 1 on a new Firefox.
-pref("veilryn.release", 3);
+pref("veilryn.release", 4);
 // "Tell me when a new version is out" (asks GitHub's API; off by default).
 pref("veilryn.update.check", false);
 // Settings > Veilryn > Privacy profile: the user's saved presets (JSON,

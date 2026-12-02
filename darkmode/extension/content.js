@@ -190,8 +190,10 @@ function group(prelude, rules, lines) {
 // text, inline its @imports, make its url()s absolute, and read the rules from a detached copy.
 // Unlike Dark Reader the fetch is made here, not in the background page: a content script's
 // request keeps the page's partition (private browsing, first-party isolation, Tor mode), and
-// with the page's own credentials and force-cache it is normally answered from the copy the page
-// just downloaded, so no second request leaves the browser.
+// with force-cache it is often answered from the copy the page just downloaded.
+// Cross-origin fetches send no cookies ("same-origin"): this add-on can read any site, and the
+// overrides it writes are readable by the page, so a credentialed fetch would let a page read
+// another site's logged-in content through them. Same goes for measureImage.
 const MAX_CORS_HOSTS = 16;
 const MAX_IMPORT_DEPTH = 32;
 const LOCAL_ALIASES = ["127-0-0-1.org.uk", "42foo.com", "domaincontrol.com", "fbi.com", "fuf.me", "lacolhost.com",
@@ -220,7 +222,7 @@ async function fetchCSS(href) {
   const url = new URL(href);
   if (url.protocol === "data:") return (await fetch(href)).text();
   if (!corsAllowed(url)) throw new Error(`not fetched: ${url.origin}`);
-  const response = await fetch(href, { cache: "force-cache", credentials: "include" });
+  const response = await fetch(href, { cache: "force-cache", credentials: "same-origin" });
   if (!response.ok) throw new Error(`${response.status} ${href}`);
   const type = response.headers.get("Content-Type") || "";
   if (!/^text\/css(\s*;|$)/i.test(type)) throw new Error(`not CSS: ${href}`);
@@ -412,7 +414,7 @@ async function measureImage(url) {
     if (!/^https?:$/.test(parsed.protocol) || !corsAllowed(parsed, imageHosts, MAX_IMAGE_HOSTS)) {
       throw new Error(`not fetched: ${parsed.origin}`);
     }
-    const response = await fetch(url, { cache: "force-cache", credentials: "include" });
+    const response = await fetch(url, { cache: "force-cache", credentials: "same-origin" });
     if (!response.ok) throw new Error(`${response.status} ${url}`);
     if (!/^image\//i.test(response.headers.get("Content-Type") || "")) throw new Error(`not an image: ${url}`);
     if (Number(response.headers.get("Content-Length")) > MAX_IMAGE_BYTES) throw new Error(`too large: ${url}`);
