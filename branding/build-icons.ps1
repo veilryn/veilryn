@@ -134,7 +134,9 @@ $map = [ordered]@{
     'PrivateBrowsing_70.png' = 'veilryn-142.png'; 'PrivateBrowsing_150.png' = 'veilryn-300.png'
     'content\about-logo.png' = 'veilryn-192.png';  'content\about-logo@2x.png' = 'veilryn-384.png'
     'content\about-logo-private.png' = 'veilryn-192.png'; 'content\about-logo-private@2x.png' = 'veilryn-384.png'
-    'firefox.ico' = 'veilryn.ico'; 'firefox64.ico' = 'veilryn.ico'; 'firefox.icns' = 'veilryn.icns'
+    'firefox.ico' = 'veilryn.ico'; 'firefox64.ico' = 'veilryn.ico'
+    # Not firefox.icns: the macOS app icon comes from source\AppIcon.icon (Icon Composer), compiled on a Mac
+    # into Assets.car, with firefox.icns as its full-size fallback (see the commit that added AppIcon.icon).
     'pbmode.ico' = 'veilryn.ico'   # private windows and private_browsing.exe
     'disk.icns' = 'veilryn.icns'   # the macOS dmg's volume icon
 }
