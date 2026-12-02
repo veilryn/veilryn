@@ -2,12 +2,12 @@
   "manifest_version": 2,
   "name": "Veilryn Dark Mode",
   "description": "Dark mode for websites (Dynamic mode: every colour in the page's CSS adapted). Engine in Rust/WebAssembly, ported from Dark Reader (MIT); site fixes from Dark Reader.",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "browser_specific_settings": {
     "gecko": { "id": "dark-mode@veilryn" }
   },
   "incognito": "spanning",
-  "permissions": ["tabs"],
+  "permissions": ["tabs", "<all_urls>"],
   "content_security_policy": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'",
   "background": {
     "scripts": ["background.js"]

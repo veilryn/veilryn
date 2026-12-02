@@ -122,3 +122,17 @@ pub unsafe extern "C" fn fixes_css(ptr: *const u8, len: usize) -> u64 {
 pub unsafe extern "C" fn page_is_dark(ptr: *const u8, len: usize) -> u32 {
     detect::is_dark(&detect::parse_request(text_in(ptr, len))) as u32
 }
+
+/// The theme the page declares in markup (only the first two request lines are read):
+/// 1 dark, 0 light, 2 not declared.
+///
+/// # Safety
+/// As `dynamic_css`.
+#[no_mangle]
+pub unsafe extern "C" fn declared_theme(ptr: *const u8, len: usize) -> u32 {
+    match detect::declared(&detect::parse_request(text_in(ptr, len))) {
+        Some(true) => 1,
+        Some(false) => 0,
+        None => 2,
+    }
+}

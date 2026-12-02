@@ -50,6 +50,9 @@ function callBool(fn, input) {
   return result === 1;
 }
 const themeLine = () => theme.join(" ");
+// The sandbox's own Promise, not window.queueMicrotask: after a frame navigates to another origin
+// a late callback would otherwise reach through the window to a cross-origin object.
+const microtask = (fn) => { Promise.resolve().then(fn); };
 
 function ownStyle(kind, text = "") {
   const style = document.createElement("style");
@@ -140,7 +143,14 @@ function serialize(rules, lines) {
       group("@starting-style", rule.cssRules, lines);
     } else if (rule instanceof CSSImportRule && rule.styleSheet) {
       let inner;
-      try { inner = rule.styleSheet.cssRules; } catch { continue; }
+      try {
+        inner = rule.styleSheet.cssRules;
+      } catch (e) {
+        // A cross-origin @import: its copy, as for a <link> (processed again once loaded).
+        if (e.name !== "SecurityError") continue;
+        inner = corsRules(rule.styleSheet.href, currentRec, currentOwner);
+        if (!inner) continue;
+      }
       const media = rule.media?.mediaText;
       if (media) lines.push(`@\t@media ${media}`);
       if (rule.layerName !== null && rule.layerName !== undefined) lines.push(`@\t@layer ${rule.layerName}`);
@@ -156,14 +166,156 @@ function group(prelude, rules, lines) {
   lines.push("}");
 }
 
+// --- Cross-origin stylesheets ---------------------------------------------------
+// A stylesheet from another origin (a CDN) can't be read through cssRules. Like Dark Reader
+// (style-manager.ts getRulesAsync, loadText, replaceCSSImports; utils/network.ts), fetch its
+// text, inline its @imports, make its url()s absolute, and read the rules from a detached copy.
+// Unlike Dark Reader the fetch is made here, not in the background page: a content script's
+// request keeps the page's partition (private browsing, first-party isolation, Tor mode), and
+// with the page's own credentials and force-cache it is normally answered from the copy the page
+// just downloaded, so no second request leaves the browser.
+const MAX_CORS_HOSTS = 16;
+const MAX_IMPORT_DEPTH = 32;
+const LOCAL_ALIASES = ["127-0-0-1.org.uk", "42foo.com", "domaincontrol.com", "fbi.com", "fuf.me", "lacolhost.com",
+  "local.sisteminha.com", "localfabriek.nl", "localhost", "localhst.co.uk", "localmachine.info", "localmachine.name",
+  "localtest.me", "lvh.me", "mouse-potato.com", "nip.io", "sslip.io", "vcap.me", "xip.io", "yoogle.com"];
+const LOCAL_SUFFIXES = [".corp", ".direct", ".home", ".internal", ".intranet", ".lan", ".local", ".localdomain",
+  ".test", ".zz", ...LOCAL_ALIASES.map((a) => `.${a}`)];
+const corsHosts = new Set();
+const checkedOrigins = new Set();
+const corsCache = new Map(); // absolute URL -> { sheet: CSSStyleSheet | null, done, waiting: Set(rec) }
+
+function corsAllowed(url) {
+  if (url.origin === location.origin || checkedOrigins.has(url.origin)) return true;
+  const host = url.hostname.replace(/\.$/, "");
+  corsHosts.add(url.host);
+  if (corsHosts.size > MAX_CORS_HOSTS || url.protocol !== "https:" || url.port !== "" ||
+      LOCAL_ALIASES.includes(host) || LOCAL_SUFFIXES.some((s) => host.endsWith(s)) ||
+      /^\d+\.\d+\.\d+\.\d+$/.test(host) || host.startsWith("[")) {
+    return false;
+  }
+  checkedOrigins.add(url.origin);
+  return true;
+}
+
+async function fetchCSS(href) {
+  const url = new URL(href);
+  if (url.protocol === "data:") return (await fetch(href)).text();
+  if (!corsAllowed(url)) throw new Error(`not fetched: ${url.origin}`);
+  const response = await fetch(href, { cache: "force-cache", credentials: "include" });
+  if (!response.ok) throw new Error(`${response.status} ${href}`);
+  const type = response.headers.get("Content-Type") || "";
+  if (!/^text\/css(\s*;|$)/i.test(type)) throw new Error(`not CSS: ${href}`);
+  return response.text();
+}
+
+const CSS_URL = /url\((('.*?')|(".*?")|([^)]*?))\)/g;
+const CSS_IMPORT = /@import\s*(url\()?(('.+?')|(".+?")|([^)]*?))\)? ?(screen)?;?/gi;
+const cssURLValue = (s) => s.trim().replace(/[\n\r\\]+/g, "").replace(/^url\((.*)\)$/, "$1").trim()
+  .replace(/^"(.*)"$/, "$1").replace(/^'(.*)'$/, "$1");
+const absolute = (base, rel) => (/^data\\?:/.test(rel) ? rel : new URL(rel, base).href);
+
+async function inlineCSS(text, base, depth, seen) {
+  text = text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/@font-face\s*{[^}]*}/g, "");
+  text = text.replace(CSS_URL, (m) => {
+    try { return `url('${absolute(base, cssURLValue(m)).replaceAll("'", "\\'")}')`; } catch { return m; }
+  });
+  const imports = [...text.matchAll(CSS_IMPORT)];
+  const bodies = await Promise.all(imports.map(async (m) => {
+    // @import is only valid before the first rule; Dark Reader drops any after it.
+    if (text.slice(0, m.index).includes("}")) return "";
+    let href;
+    try {
+      href = absolute(base, cssURLValue(m[2]));
+    } catch {
+      return "";
+    }
+    if (depth >= MAX_IMPORT_DEPTH || seen.has(href)) return "";
+    seen.add(href);
+    try {
+      return await inlineCSS(await fetchCSS(href), href, depth + 1, seen);
+    } catch {
+      return "";
+    }
+  }));
+  for (let i = imports.length - 1; i >= 0; i--) {
+    const m = imports[i];
+    text = text.slice(0, m.index) + bodies[i] + text.slice(m.index + m[0].length);
+  }
+  return text;
+}
+
+// Fetch only once the page's own download has finished: the copy then comes from the cache
+// entry the page just wrote, instead of a second download running alongside it (as Dark Reader
+// awaits linkLoading). Load events are recorded from document_start, before anything is parsed.
+const startedEarly = document.readyState === "loading";
+const loadedStyles = new WeakSet();
+const markLoaded = (e) => {
+  const t = e.target;
+  if (t?.localName === "link" || t?.localName === "style") loadedStyles.add(t);
+};
+document.addEventListener("load", markLoaded, true);
+document.addEventListener("error", markLoaded, true);
+function styleLoaded(owner, rec) {
+  if (!owner || !startedEarly || loadedStyles.has(owner)) return true;
+  // In case the page stops the event before it reaches us: fetch anyway after a while.
+  if (!rec.loadTimer) {
+    rec.loadTimer = setTimeout(() => {
+      loadedStyles.add(owner);
+      rec.key = null;
+      if (active) schedule(rec.root);
+    }, 5000);
+  }
+  return false;
+}
+
+// The rules of an unreadable sheet from its copy; null until the copy is ready (the waiting
+// records are then processed again) or when it can't be fetched.
+function corsRules(href, rec, owner) {
+  if (!href) return null;
+  let entry = corsCache.get(href);
+  if (!entry && !styleLoaded(owner, rec)) return null; // the load event brings us back
+  if (!entry) {
+    corsCache.set(href, (entry = { sheet: null, done: false, waiting: new Set() }));
+    fetchCSS(href)
+      .then((text) => inlineCSS(text, href, 0, new Set([href])))
+      .then((text) => {
+        // An Xray-side constructed sheet: never adopted, and the page's own (possibly hooked)
+        // CSSStyleSheet methods are not involved.
+        const copy = new CSSStyleSheet();
+        copy.replaceSync(text);
+        entry.sheet = copy;
+      })
+      .catch(() => { unreadable++; })
+      .finally(() => {
+        entry.done = true;
+        for (const r of entry.waiting) {
+          r.key = null;
+          if (active) schedule(r.root);
+        }
+        entry.waiting.clear();
+      });
+  }
+  if (entry.sheet) return entry.sheet.cssRules;
+  if (!entry.done) entry.waiting.add(rec);
+  return null;
+}
+
 // --- Stylesheets: one override sheet per page sheet ---------------------------
 // sheet -> { root, key, el (our <style> after its owner node) | adopted (our constructed sheet) }
 const overrides = new Map();
 const ownAdopted = new WeakSet();
-let unreadable = 0; // cross-origin sheets the page's principal can't read (logged once)
+let unreadable = 0; // cross-origin sheets that couldn't be fetched either
+// Print and speech sheets never apply on screen (Dark Reader: style-manager ignoredMedia).
+const IGNORED_MEDIA = ["print", "speech"];
+let currentRec = null; // the record being processed (for @imports that need a copy)
+let currentOwner = null; // and its sheet's owner element
 
+// Changes when the sheet needs processing again: its rules, whether it is switched off, its media.
 function ruleKey(sheet) {
-  try { return `${sheet.cssRules.length}`; } catch { return "x"; }
+  let n;
+  try { n = `${sheet.cssRules.length}`; } catch { n = "x"; }
+  return `${n}|${sheet.disabled ? 1 : 0}|${sheet.media?.mediaText || ""}`;
 }
 
 function adoptedOf(root) {
@@ -181,23 +333,38 @@ function processSheet(sheet, root) {
   let rec = overrides.get(sheet);
   if (!rec) overrides.set(sheet, (rec = { root, key: null, el: null, adopted: null }));
   rec.key = ruleKey(sheet);
-  let rules;
-  try {
-    // Firefox enforces the same-origin rule on this read: for a cross-origin sheet the page
-    // could not read (no CORS), cssRules throws even for an extension content script. Tested
-    // with a local cross-origin stylesheet. Our overrides therefore never contain such rules.
-    rules = sheet.cssRules;
-  } catch {
-    unreadable++;
-    return; // cross-origin without CORS: its colours stay (the base style still applies)
+  const media = sheet.media?.mediaText || "";
+  let rules = null;
+  // A switched-off sheet (alternate stylesheets, theme switchers) or a print sheet gets no
+  // overrides: they would apply on screen although the page's own rules don't.
+  if (!sheet.disabled && !IGNORED_MEDIA.includes(media.trim().toLowerCase())) {
+    try {
+      rules = sheet.cssRules;
+    } catch (e) {
+      // Firefox throws while a <link> is still loading (its load event or the poll brings us
+      // back; the previous overrides stay meanwhile) and, as SecurityError, for a cross-origin
+      // sheet: those are read from a fetched copy.
+      if (e.name !== "SecurityError") return;
+      rules = corsRules(sheet.href, rec, sheet.ownerNode);
+      if (!rules) return;
+    }
   }
   const lines = [themeLine()];
-  serialize(rules, lines);
+  currentRec = rec;
+  currentOwner = sheet.ownerNode;
+  try {
+    if (rules) serialize(rules, lines);
+  } finally {
+    currentRec = currentOwner = null;
+  }
   const css = lines.length > 1 ? callText("dynamic_css", lines.join("\n")) : "";
   const owner = sheet.ownerNode;
   if (owner) {
     if (!rec.el) rec.el = ownStyle("sheet");
     if (rec.el.textContent !== css) rec.el.textContent = css;
+    // Same media as the page's sheet: overrides for a (prefers-color-scheme: dark) or a
+    // (max-width: ...) sheet apply exactly when that sheet does.
+    if (rec.el.media !== media) rec.el.media = media;
     if (owner.nextSibling !== rec.el) owner.after(rec.el);
   } else {
     // Adopted (constructed) sheet: ours is created in the page's compartment
@@ -210,7 +377,10 @@ function processSheet(sheet, root) {
         return;
       }
     }
-    rec.adopted.replaceSync(css);
+    // Through the Xray: the page's own (possibly hooked, see hookPage) replaceSync isn't called.
+    const ours = XPCNativeWrapper(rec.adopted);
+    ours.replaceSync(css);
+    if (ours.media.mediaText !== media) ours.media.mediaText = media;
   }
 }
 
@@ -361,7 +531,7 @@ function schedule(root) {
   if (root) pendingRoots.add(root);
   if (scheduled) return;
   scheduled = true;
-  queueMicrotask(() => {
+  microtask(() => {
     scheduled = false;
     if (!active) return;
     for (const r of pendingRoots) syncSheets(r);
@@ -399,10 +569,63 @@ const observer = new MutationObserver((mutations) => {
     }
   }
 });
+// --- Stylesheet changes no DOM event reports ------------------------------------
+// CSS-in-JS libraries add rules with insertRule() and constructed sheets change with
+// replace(Sync)(); web components attach shadow roots after they are inserted. Dark Reader
+// wraps these methods in the page (stylesheet-proxy.ts) so it can update at once instead of on
+// the next poll, when the new rules would already have painted light. Firefox lets a content
+// script do this directly (exportFunction), with no inline script, so it works under any CSP.
+let hooked = false;
+function sheetChanged(sheet, result) {
+  if (!active) return;
+  const rec = overrides.get(sheet);
+  if (rec) rec.key = null; // replaceSync can keep the rule count: process it again regardless
+  const owner = sheet.ownerNode;
+  if (owner) {
+    if (!isOwnNode(owner)) schedule(owner.getRootNode());
+    return;
+  }
+  if (ownAdopted.has(sheet)) return;
+  const all = () => { for (const root of roots) schedule(root); };
+  if (result && typeof result.then === "function") result.then(all, all);
+  else all();
+}
+function hookPage() {
+  if (hooked) return;
+  hooked = true;
+  const page = window.wrappedJSObject;
+  const wrap = (proto, name, after) => {
+    const native = proto?.[name];
+    if (typeof native !== "function") return;
+    // Named like the original, so the page sees the same function name.
+    const hook = { [name](...args) {
+      const result = Reflect.apply(native, this, args);
+      try { after(this, result); } catch {}
+      return result;
+    } }[name];
+    try { proto[name] = exportFunction(hook, page); } catch {}
+  };
+  const sheetProto = page.CSSStyleSheet?.prototype;
+  for (const name of ["insertRule", "deleteRule", "addRule", "removeRule", "replace", "replaceSync"]) {
+    wrap(sheetProto, name, sheetChanged);
+  }
+  wrap(page.Element?.prototype, "attachShadow", (host) => {
+    microtask(() => {
+      const shadow = active && host.openOrClosedShadowRoot;
+      if (shadow) addRoot(shadow);
+    });
+  });
+}
+
 // A <link> stylesheet's rules exist only once it has loaded.
 function onLoad(e) {
   if (!active) return;
-  if (e.target?.localName === "link") schedule(e.target.getRootNode());
+  if (e.target?.localName === "link" || e.target?.localName === "style") {
+    // Loaded: a sheet that waited for this (cross-origin copy, see styleLoaded) is processed again.
+    const rec = e.target.sheet && overrides.get(e.target.sheet);
+    if (rec) rec.key = null;
+    schedule(e.target.getRootNode());
+  }
   else if (e.target?.localName === "img") queuePhoto(e.target);
 }
 
@@ -610,6 +833,7 @@ async function activate() {
   placeBase();
   document.addEventListener("load", onLoad, true);
   observer.observe(document, OBSERVE);
+  hookPage();
   scanInline(document.documentElement);
   scanForShadowRoots(document);
   syncSheets(document);
@@ -626,23 +850,40 @@ async function activate() {
 }
 
 // --- Dark theme detection (top frame) ----------------------------------------
-// Waits until the page has content and styles, like Dark Reader's canCheckForStyle.
+// Dark Reader's detector.ts: a theme the markup declares is read without layout (forcing layout
+// before the page's stylesheets load makes Firefox paint it unstyled); otherwise wait until the
+// page has content and a stylesheet of its own (canCheckForStyle, hasSomeStyle), then measure.
+function declaredLines() {
+  const root = document.documentElement;
+  const meta = document.querySelector('meta[name="color-scheme"]');
+  const darkClass = root.classList.contains("dark") || !!document.body?.classList.contains("dark") ||
+    root.dataset.theme?.toLowerCase() === "dark";
+  return [meta ? meta.content : "", darkClass ? "1" : "0"];
+}
+function declaredTheme() { // 1 dark, 0 light, 2 not declared
+  const [ptr, len] = writeText(declaredLines().join("\n"));
+  const result = engine.declared_theme(ptr, len);
+  engine.dealloc(ptr, len);
+  return result;
+}
+function hasSomeStyle() {
+  if (document.querySelector('meta[name="color-scheme"]')) return true;
+  if (document.documentElement.style.backgroundColor || document.body?.style.backgroundColor) return true;
+  for (const s of document.styleSheets) if (s.ownerNode && !isOwnNode(s.ownerNode)) return true;
+  return false;
+}
 function pageIsReady() {
   const body = document.body;
   if (!body) return false;
-  if (document.querySelector('meta[name="color-scheme"]')) return true;
-  return body.scrollHeight >= 32 && body.clientHeight >= 32 &&
+  if (declaredTheme() !== 2) return true;
+  return body.scrollHeight >= 32 && body.clientHeight >= 32 && body.childElementCount > 0 && hasSomeStyle() &&
     [...body.children].some((c) => !["SCRIPT", "STYLE", "LINK"].includes(c.tagName));
 }
 function describePage() {
   const root = document.documentElement;
   const rootStyle = getComputedStyle(root);
-  const meta = document.querySelector('meta[name="color-scheme"]');
-  const darkClass = root.classList.contains("dark") || !!document.body?.classList.contains("dark") ||
-    root.dataset.theme?.toLowerCase() === "dark";
   const lines = [
-    meta ? meta.content : "",
-    darkClass ? "1" : "0",
+    ...declaredLines(),
     rootStyle.filter,
     rootStyle.colorScheme,
     rootStyle.backgroundColor,
@@ -667,12 +908,18 @@ function describePage() {
 }
 function checkForDarkTheme() {
   if (!active || forced) return; // settings changed while waiting for the page
-  setOwnDisabled(true); // measure the page's own colours
-  const fallbackWasOn = fallbackStyle.isConnected;
-  fallbackStyle.remove();
-  const dark = callBool("page_is_dark", describePage());
-  if (fallbackWasOn && !dark) document.documentElement.append(fallbackStyle);
-  setOwnDisabled(false);
+  const declared = declaredTheme();
+  let dark;
+  if (declared !== 2) {
+    dark = declared === 1; // no layout needed
+  } else {
+    setOwnDisabled(true); // measure the page's own colours
+    const fallbackWasOn = fallbackStyle.isConnected;
+    fallbackStyle.remove();
+    dark = callBool("page_is_dark", describePage());
+    if (fallbackWasOn && !dark) document.documentElement.append(fallbackStyle);
+    setOwnDisabled(false);
+  }
   if (dark) {
     deactivate();
     browser.runtime.sendMessage({ veilrynDarkMode: "off" });
@@ -688,8 +935,9 @@ function whenPageReady(callback) {
     document.removeEventListener("readystatechange", check);
     callback();
   };
+  // As Dark Reader: re-check when <html> gets a child (the body), else when the page is complete.
   const readyObserver = new MutationObserver(check);
-  readyObserver.observe(document.documentElement, { childList: true, subtree: true });
+  readyObserver.observe(document.documentElement, { childList: true });
   document.addEventListener("readystatechange", check);
 }
 

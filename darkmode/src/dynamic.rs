@@ -410,8 +410,18 @@ impl Painter {
             return Rewrite { text: format!("var({inner})"), changed: false };
         }
         let fallback = (parts.len() > 1).then(|| {
-            let fb = inner[parts[0].len() + 1..].to_string();
-            if kind.is_empty() { self.rewrite(&fb, role).text } else { fb }
+            let fb = &inner[parts[0].len() + 1..];
+            if kind.is_empty() {
+                return self.rewrite(fb, role).text;
+            }
+            // Channel copies (-rgb/-hsl): a fallback that is itself a variable chains to its copy too.
+            let t = fb.trim();
+            if t.starts_with("var(") && close_paren(t, 3) == Some(t.len()) {
+                let lead = &fb[..fb.len() - fb.trim_start().len()];
+                format!("{lead}{}", self.var(&t[4..t.len() - 1], role, kind).text)
+            } else {
+                fb.to_string()
+            }
         });
         let original = match fallback {
             Some(fb) => format!("var({name},{fb})"),
@@ -580,13 +590,15 @@ fn variable(p: &Painter, name: &str, v: &str) -> Vec<(String, String)> {
         }
         return out;
     }
-    // A variable that is just another variable: forward every kind of copy.
+    // A variable that is just another variable: forward every kind of copy. Its fallback is
+    // converted too (var(--a, var(--b))): when --a is undefined the page uses --b, so the copy
+    // must use --b's copy, not the light original.
     if t.starts_with("var(") && close_paren(t, 3) == Some(t.len()) {
         let target = split_top(&t[4..t.len() - 1])[0].trim();
         if target.starts_with("--") {
             for role in Role::ALL {
                 for kind in ["", "-rgb", "-hsl"] {
-                    out.push((variant(role, kind, name), format!("var({}, {})", variant(role, kind, target), t)));
+                    out.push((variant(role, kind, name), p.var(&t[4..t.len() - 1], role, kind).text));
                 }
             }
             return out;
@@ -771,6 +783,31 @@ mod tests {
         let red = color::rgb_to_hsl(color::parse(&p.css(color::parse("#d00").unwrap(), Role::Bg)).unwrap());
         assert!(red.h < 5.0 || red.h > 355.0, "{red:?}");
         assert_eq!(p.css(color::parse("rgba(255,255,255,.5)").unwrap(), Role::Bg), "rgba(24, 26, 27, 0.5)");
+    }
+
+    #[test]
+    fn variable_chains_convert_their_fallbacks() {
+        // Stack Overflow: --_ta-bg: var(--theme-tag-background-color, var(--black-150))
+        let p = p();
+        let out = declaration(&p, "--_ta-bg", "var(--theme-tag-background-color, var(--black-150))", false);
+        let bg = &out.iter().find(|(k, _)| k == "--vr-bg--_ta-bg").unwrap().1;
+        assert_eq!(
+            bg,
+            "var(--vr-bg--theme-tag-background-color, var(--theme-tag-background-color, \
+             var(--vr-bg--black-150, var(--black-150))))"
+        );
+        // Channel copies chain the same way, and keep a literal fallback as it is.
+        let rgb = &out.iter().find(|(k, _)| k == "--vr-bg-rgb--_ta-bg").unwrap().1;
+        assert_eq!(
+            rgb,
+            "var(--vr-bg-rgb--theme-tag-background-color, var(--theme-tag-background-color, \
+             var(--vr-bg-rgb--black-150, var(--black-150))))"
+        );
+        let lit = declaration(&p, "--a", "var(--b, 255 255 255)", false);
+        assert_eq!(lit.iter().find(|(k, _)| k == "--vr-bg-rgb--a").unwrap().1, "var(--vr-bg-rgb--b, var(--b, 255 255 255))");
+        // A literal colour fallback in a plain copy is converted.
+        let c = declaration(&p, "--a", "var(--b, #fff)", false);
+        assert_eq!(c.iter().find(|(k, _)| k == "--vr-bg--a").unwrap().1, "var(--vr-bg--b, var(--b, #181a1b))");
     }
 
     #[test]

@@ -77,6 +77,12 @@ fn has_built_in_dark_theme(p: &PageStyle) -> bool {
     }
     for (bg, fg) in &p.samples {
         let Some(bg) = parse_color(bg) else { return false };
+        // Dark mode's own page colour (#181a1b): its styles were still applied while measuring
+        // (Firefox doesn't always apply a sheet's `disabled` synchronously). Not the page's own
+        // theme. (Dark Reader: detector.ts, hasBuiltInDarkTheme.)
+        if bg.r == 24.0 && bg.g == 26.0 && bg.b == 27.0 {
+            return false;
+        }
         if bg.a == 1.0 {
             if srgb_lightness(&bg) > 0.6 {
                 return false;
@@ -105,6 +111,12 @@ fn has_built_in_dark_theme(p: &PageStyle) -> bool {
     let root_l = (1.0 - root.a) + root.a * srgb_lightness(&root);
     let final_l = (1.0 - body.a) * root_l + body.a * srgb_lightness(&body);
     final_l < 0.5
+}
+
+/// The theme the page declares in its markup: Some(true) dark, Some(false) light, None undeclared.
+/// Read without layout, so it can be checked before the page's stylesheets have loaded.
+pub fn declared(p: &PageStyle) -> Option<bool> {
+    declared_dark_theme(p)
 }
 
 /// True when the page already has a dark theme.
@@ -168,6 +180,12 @@ mod tests {
     #[test]
     fn one_light_panel_means_not_dark() {
         let p = page("rgb(0, 0, 0)", "rgb(0, 0, 0)", vec![("rgb(0, 0, 0)", "rgb(255, 255, 255)"), ("rgb(250, 250, 250)", "rgb(0, 0, 0)")]);
+        assert!(!is_dark(&p));
+    }
+
+    #[test]
+    fn own_dark_colour_is_not_a_dark_theme() {
+        let p = page("rgb(24, 26, 27)", "rgb(24, 26, 27)", vec![("rgb(24, 26, 27)", "rgb(232, 230, 227)")]);
         assert!(!is_dark(&p));
     }
 
