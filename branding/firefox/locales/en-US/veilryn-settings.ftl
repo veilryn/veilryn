@@ -15,8 +15,36 @@ veilryn-pane-header =
 veilryn-look-group =
     .label = Look
 
+veilryn-palette =
+    .label = Colour palette
+    .description = Recolours the whole browser: toolbars, tabs, menus, the sidebar and Veilryn's pages. Websites are not affected.
+
+veilryn-palette-veilryn =
+    .label = Veilryn (default)
+veilryn-palette-midnight =
+    .label = Midnight Black
+veilryn-palette-obsidian =
+    .label = Obsidian
+veilryn-palette-arctic =
+    .label = Arctic Blue
+veilryn-palette-cyberpunk =
+    .label = Cyberpunk
+veilryn-palette-crimson =
+    .label = Crimson
+veilryn-palette-emerald =
+    .label = Emerald
+veilryn-palette-violet =
+    .label = Violet
+veilryn-palette-monochrome =
+    .label = Monochrome
+veilryn-palette-oled =
+    .label = OLED Black
+veilryn-palette-synthwave =
+    .label = Synthwave
+
 veilryn-accent =
     .label = Accent colour
+    .description = For the Veilryn palette; the other palettes bring their own accent.
 
 veilryn-accent-silver =
     .label = Silver

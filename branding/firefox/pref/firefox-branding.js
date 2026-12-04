@@ -41,6 +41,9 @@ pref("devtools.debugger.remote-enabled", false, sticky);
 // Veilryn look (Settings > Veilryn). Read live by veilryn-chrome.css and
 // veilryn-content.css through @media -moz-pref().
 pref("veilryn.accent", "silver"); // silver, crimson, cyan, violet, amber, white
+// Customization Studio (privacy/modules/VeilrynStudio.sys.mjs): palette id, and the user's own colours as JSON.
+pref("veilryn.studio.palette", "veilryn");
+pref("veilryn.studio.colors", "{}");
 pref("veilryn.density.compact", false);
 pref("veilryn.tabs.square", false);
 

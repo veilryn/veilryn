@@ -16,6 +16,7 @@ const DARK_MODE_TARGET = "-CSSPrefersColorScheme";
 Preferences.addAll(
   [
     { id: "veilryn.accent", type: "string" },
+    { id: "veilryn.studio.palette", type: "string" },
     { id: "veilryn.density.compact", type: "bool" },
     { id: "veilryn.tabs.square", type: "bool" },
     { id: "veilryn.font.chakra", type: "bool" },
@@ -367,7 +368,15 @@ for (let id of ["functional", "analytics", "advertising", "personalization", "so
 }
 
 // --- Look ---------------------------------------------------------------------
-Preferences.addSetting({ id: "veilrynAccent", pref: "veilryn.accent" });
+// Palettes come from the Customization Studio engine (privacy/modules/VeilrynStudio.sys.mjs), which applies them.
+const { PALETTES } = ChromeUtils.importESModule("resource:///modules/VeilrynStudio.sys.mjs");
+Preferences.addSetting({ id: "veilrynPalette", pref: "veilryn.studio.palette" });
+Preferences.addSetting({
+  id: "veilrynAccent",
+  pref: "veilryn.accent",
+  deps: ["veilrynPalette"],
+  disabled: deps => deps.veilrynPalette.value != "veilryn",
+});
 Preferences.addSetting({ id: "veilrynCompact", pref: "veilryn.density.compact" });
 Preferences.addSetting({ id: "veilrynSquareTabs", pref: "veilryn.tabs.square" });
 Preferences.addSetting({ id: "veilrynFont", pref: "veilryn.font.chakra" });
@@ -469,6 +478,12 @@ SettingGroupManager.registerGroups({
     l10nId: "veilryn-look-group",
     headingLevel: 2,
     items: [
+      {
+        id: "veilrynPalette",
+        l10nId: "veilryn-palette",
+        control: "moz-select",
+        options: Object.keys(PALETTES).map(value => ({ value, l10nId: `veilryn-palette-${value}` })),
+      },
       {
         id: "veilrynAccent",
         l10nId: "veilryn-accent",

@@ -34,8 +34,11 @@
   /* Brighter accent for "on" states (toggles, checkboxes, selected nav),
      matching the light facets of the logo. */
   --veil-accent-strong:  #B5B6BB;
-  --veil-hover:          color-mix(in srgb, #E6E6E8 7%, transparent);
-  --veil-pressed:        color-mix(in srgb, #E6E6E8 12%, transparent);
+  --veil-hover:          color-mix(in srgb, var(--veil-text-primary) 7%, transparent);
+  --veil-pressed:        color-mix(in srgb, var(--veil-text-primary) 12%, transparent);
+  --veil-bg-warning:     #1E1A12;
+  --veil-bg-critical:    #1F1214;
+  --veil-bg-success:     #121A15;
   --veil-radius-sm:      3px;
   --veil-radius-md:      5px;
 }
@@ -73,8 +76,8 @@
 
     /* "Primary" buttons, e.g. the purple customize (pencil) button */
     --button-background-color-primary:        var(--veil-graphite) !important;
-    --button-background-color-primary-hover:  #45454C !important;
-    --button-background-color-primary-active: #505058 !important;
+    --button-background-color-primary-hover:  color-mix(in srgb, var(--veil-text-primary) 7.5%, var(--veil-graphite)) !important;
+    --button-background-color-primary-active: color-mix(in srgb, var(--veil-text-primary) 14%, var(--veil-graphite)) !important;
     --button-border-color-primary:            var(--veil-border) !important;
     --button-text-color-primary:              var(--veil-text-primary) !important;
     --button-text-color-primary-hover:        var(--veil-text-primary) !important;
@@ -185,15 +188,15 @@
     --text-color:               var(--veil-text-primary) !important;
     --text-color-deemphasized:  var(--veil-text-secondary) !important;
     --border-color:             var(--veil-border) !important;
-    --border-color-deemphasized: #1F1F23 !important;
+    --border-color-deemphasized: color-mix(in srgb, var(--veil-border) 30%, var(--veil-bg-elevated)) !important;
     --border-color-interactive:        var(--veil-graphite) !important;
-    --border-color-interactive-hover:  #4A4A51 !important;
+    --border-color-interactive-hover:  color-mix(in srgb, var(--veil-text-primary) 10%, var(--veil-graphite)) !important;
     --border-color-interactive-active: var(--veil-accent) !important;
 
     /* Monochrome accent (Firefox's blue/violet is replaced) */
     --color-accent-primary:          var(--veil-accent-strong) !important;
-    --color-accent-primary-hover:    #C9CACE !important;
-    --color-accent-primary-active:   #D6D7DA !important;
+    --color-accent-primary-hover:    color-mix(in srgb, white 27%, var(--veil-accent-strong)) !important;
+    --color-accent-primary-active:   color-mix(in srgb, white 45%, var(--veil-accent-strong)) !important;
     --color-accent-primary-selected: var(--veil-accent-strong) !important;
     --link-color:         var(--veil-accent-strong) !important;
     --link-color-hover:   var(--veil-text-primary) !important;
@@ -211,13 +214,13 @@
 
     /* Buttons */
     --button-background-color:        var(--veil-bg-elevated) !important;
-    --button-background-color-hover:  #26262A !important;
-    --button-background-color-active: #2E2E33 !important;
+    --button-background-color-hover:  color-mix(in srgb, var(--veil-text-primary) 5%, var(--veil-bg-elevated)) !important;
+    --button-background-color-active: color-mix(in srgb, var(--veil-text-primary) 9%, var(--veil-bg-elevated)) !important;
     --button-border-color:            var(--veil-border) !important;
     --button-text-color:              var(--veil-text-primary) !important;
     --button-background-color-primary:        var(--veil-accent-strong) !important;
-    --button-background-color-primary-hover:  #C9CACE !important;
-    --button-background-color-primary-active: #D6D7DA !important;
+    --button-background-color-primary-hover:  color-mix(in srgb, white 27%, var(--veil-accent-strong)) !important;
+    --button-background-color-primary-active: color-mix(in srgb, white 45%, var(--veil-accent-strong)) !important;
     --button-border-color-primary:            transparent !important;
     --button-text-color-primary:              var(--veil-bg-primary) !important;
     --button-text-color-primary-hover:        var(--veil-bg-primary) !important;
@@ -254,7 +257,7 @@
     --toggle-border-color:                   var(--veil-graphite) !important;
     --toggle-dot-background-color:           var(--veil-text-secondary) !important;
     --toggle-background-color-pressed:       var(--veil-accent-strong) !important;
-    --toggle-background-color-pressed-hover: #C9CACE !important;
+    --toggle-background-color-pressed-hover: color-mix(in srgb, white 27%, var(--veil-accent-strong)) !important;
     --toggle-dot-background-color-on-pressed: var(--veil-bg-primary) !important;
 
     /* Tables and lists (about:config, about:support, downloads) */
@@ -263,15 +266,15 @@
     --table-header-background-color:         var(--veil-bg-elevated) !important;
     --table-header-text-color:               var(--veil-text-primary) !important;
     --table-row-background-color:            var(--veil-bg-panel) !important;
-    --table-row-background-color-alternate:  #18181B !important;
+    --table-row-background-color-alternate:  color-mix(in srgb, var(--veil-bg-elevated) 50%, var(--veil-bg-panel)) !important;
     --background-color-list-item-hover:      var(--veil-hover) !important;
     --text-color-list-item-hover:            var(--veil-text-primary) !important;
 
     /* Status boxes (error pages, warnings): dark with a faint tint */
     --background-color-information: var(--veil-bg-panel) !important;
-    --background-color-warning:     #1E1A12 !important;
-    --background-color-critical:    #1F1214 !important;
-    --background-color-success:     #121A15 !important;
+    --background-color-warning:     var(--veil-bg-warning) !important;
+    --background-color-critical:    var(--veil-bg-critical) !important;
+    --background-color-success:     var(--veil-bg-success) !important;
   }
 
   /* -------------------------------------------------------------------

@@ -43,9 +43,22 @@
   --veil-hover:          color-mix(in srgb, var(--veil-text-primary) 7%, transparent);
   --veil-pressed:        color-mix(in srgb, var(--veil-text-primary) 12%, transparent);
 
-  /* Subtle gradients (no glow) */
-  --veil-gradient-toolbox: linear-gradient(180deg, #0E0E10 0%, var(--veil-bg-primary) 100%);
-  --veil-gradient-active-tab: linear-gradient(180deg, #232327 0%, var(--veil-bg-elevated) 100%);
+  /* Subtle gradients (no glow), derived so palettes recolour them */
+  --veil-gradient-toolbox: linear-gradient(180deg, color-mix(in srgb, var(--veil-bg-toolbar) 60%, var(--veil-bg-primary)) 0%, var(--veil-bg-primary) 100%);
+  --veil-gradient-active-tab: linear-gradient(180deg, color-mix(in srgb, var(--veil-text-primary) 3.5%, var(--veil-bg-elevated)) 0%, var(--veil-bg-elevated) 100%);
+
+  /* Component colours (Customization Studio slots, privacy/modules/VeilrynStudio.sys.mjs).
+     Each defaults to the palette above; the Studio's generated sheet overrides them. */
+  --veil-separator:      var(--veil-border);
+  --veil-icon:           var(--veil-text-secondary);
+  --veil-sidebar-bg:     var(--veil-bg-primary);
+  --veil-urlbar-bg:      var(--veil-bg-main);
+  --veil-urlbar-text:    var(--veil-text-primary);
+  --veil-tab-active-bg:  var(--veil-gradient-active-tab);
+  --veil-tab-hover-bg:   var(--veil-hover);
+  --veil-bg-warning:     #1E1A12;
+  --veil-bg-critical:    #1F1214;
+  --veil-bg-success:     #121A15;
 
   /* Shape: small radii + chamfered (cut) corners, echoing the logo's facets */
   --veil-radius-sm: 3px;
@@ -129,32 +142,32 @@
   --toolbox-background-image:          var(--veil-gradient-toolbox) !important;
   --toolbar-background-color:          var(--veil-bg-toolbar) !important;
   --toolbar-text-color:                var(--veil-text-primary) !important;
-  --tabs-navbar-separator-color:       var(--veil-border) !important;
-  --chrome-content-separator-color:    var(--veil-border) !important;
+  --tabs-navbar-separator-color:       var(--veil-separator) !important;
+  --chrome-content-separator-color:    var(--veil-separator) !important;
   --content-area-shadow:               none !important;
 
   /* Toolbar buttons */
-  --toolbarbutton-icon-fill:              var(--veil-text-secondary) !important;
+  --toolbarbutton-icon-fill:              var(--veil-icon) !important;
   --toolbarbutton-border-radius:          var(--veil-radius-sm) !important;
   --toolbarbutton-background-color-hover: var(--veil-hover) !important;
   --toolbarbutton-background-color-active: var(--veil-pressed) !important;
-  --toolbarseparator-color:               var(--veil-border) !important;
+  --toolbarseparator-color:               var(--veil-separator) !important;
   --toolbarbutton-padding-inner:          var(--veil-toolbarbutton-padding) !important;
   --toolbarbutton-padding-outer:          var(--veil-toolbarbutton-gap) !important;
 
   /* Address bar ("toolbar field") */
-  --toolbar-field-background-color:       var(--veil-bg-main) !important;
-  --toolbar-field-text-color:             var(--veil-text-primary) !important;
+  --toolbar-field-background-color:       var(--veil-urlbar-bg) !important;
+  --toolbar-field-text-color:             var(--veil-urlbar-text) !important;
   --toolbar-field-border-color:           var(--veil-border) !important;
-  --toolbar-field-background-color-focus: var(--veil-bg-main) !important;
-  --toolbar-field-text-color-focus:       var(--veil-text-primary) !important;
+  --toolbar-field-background-color-focus: var(--veil-urlbar-bg) !important;
+  --toolbar-field-text-color-focus:       var(--veil-urlbar-text) !important;
   --toolbar-field-border-color-focus:     var(--veil-accent) !important;
   --urlbar-border-radius:                 var(--veil-radius-md) !important;
 
   /* Tabs */
   --tab-min-height:                  var(--veil-tab-height) !important;
   --tab-border-radius:               0px !important;
-  --tab-background-color-hover:      var(--veil-hover) !important;
+  --tab-background-color-hover:      var(--veil-tab-hover-bg) !important;
   --tab-background-color-selected:   var(--veil-bg-elevated) !important;
   --tab-border-color:                transparent !important;
   --tab-border-color-hover:          transparent !important;
@@ -177,7 +190,7 @@
   --sidebar-launcher-button-padding-inline: var(--veil-sidebar-rail-padding) !important;
   --sidebar-background-color: var(--veil-bg-panel) !important;
   --sidebar-text-color:       var(--veil-text-primary) !important;
-  --sidebar-border-color:     var(--veil-border) !important;
+  --sidebar-border-color:     var(--veil-separator) !important;
 
   /* General text, lists, focus rings */
   --text-color:                      var(--veil-text-primary) !important;
@@ -190,9 +203,9 @@
   /* Status backgrounds (notification bars): dark, with only a faint tint;
      the coloured icon still tells info / warning / error apart. */
   --background-color-information: var(--veil-bg-panel) !important;
-  --background-color-warning:     #1E1A12 !important;
-  --background-color-critical:    #1F1214 !important;
-  --background-color-success:     #121A15 !important;
+  --background-color-warning:     var(--veil-bg-warning) !important;
+  --background-color-critical:    var(--veil-bg-critical) !important;
+  --background-color-success:     var(--veil-bg-success) !important;
 }
 
 /* Address-bar results dropdown */
@@ -202,7 +215,7 @@
   --urlbarview-text-color-selected:       var(--veil-text-primary) !important;
   --urlbarview-text-color-secondary:      var(--veil-text-secondary) !important;
   --urlbarview-text-color-action:         var(--veil-text-secondary) !important;
-  --urlbarview-separator-color:           var(--veil-border) !important;
+  --urlbarview-separator-color:           var(--veil-separator) !important;
 }
 
 /* Panel/menu tokens are re-declared by Firefox on each popup element,
@@ -212,7 +225,7 @@
   --panel-text-color:           var(--veil-text-primary) !important;
   --panel-border-color:         var(--veil-border) !important;
   --panel-border-radius:        var(--veil-radius-md) !important;
-  --panel-separator-color:      var(--veil-border) !important;
+  --panel-separator-color:      var(--veil-separator) !important;
   --panel-menuitem-border-radius: var(--veil-radius-sm) !important;
   --menuitem-border-radius:     var(--veil-radius-sm) !important;
 }
@@ -287,7 +300,7 @@
   /* Active tab: lifted surface + thin accent line. Replaces Nova's
      gradient border and outline. */
   .tab-background:is([selected], [multiselected]) {
-    background: var(--veil-gradient-active-tab) !important;
+    background: var(--veil-tab-active-bg) !important;
     border-color: transparent !important;
     outline-color: transparent !important;
   }
@@ -341,7 +354,7 @@
 }
 
 #urlbar:not([focused]) .urlbar-input {
-  color: var(--veil-text-secondary);
+  color: color-mix(in srgb, var(--veil-urlbar-text) 70%, var(--veil-urlbar-bg));
 }
 
 /* Focused: accent-coloured 1px border via the token above, no glow. */
@@ -361,8 +374,8 @@
    inside it, but variables DO inherit into it, so those are set here.
    ===================================================================== */
 sidebar-main {
-  background-color: var(--veil-bg-primary) !important;
-  border-inline-end: 1px solid var(--veil-border);
+  background-color: var(--veil-sidebar-bg) !important;
+  border-inline-end: 1px solid var(--veil-separator);
   --button-size-icon: var(--veil-sidebar-icon-size);
   --border-radius-medium: var(--veil-radius-sm);
 }
@@ -399,7 +412,7 @@ menupopup :is(menu, menuitem)[_moz-menuactive]:not([disabled]) {
 }
 
 menupopup menuseparator {
-  border-color: var(--veil-border) !important;
+  border-color: var(--veil-separator) !important;
 }
 
 /* Main (hamburger) menu, downloads, bookmarks, extensions panels */
@@ -414,7 +427,7 @@ panelview .toolbarbutton-1:not([disabled]):hover:active {
 }
 
 toolbarseparator {
-  border-color: var(--veil-border) !important;
+  border-color: var(--veil-separator) !important;
 }
 
 /* The hamburger button: accent-tinted when its menu is open. */
@@ -518,9 +531,9 @@ moz-message-bar {
   --message-bar-border-radius: var(--veil-radius-md) !important;
   --message-bar-text-color: var(--veil-text-primary) !important;
   --background-color-information: var(--veil-bg-panel) !important;
-  --background-color-warning:     #1E1A12 !important;
-  --background-color-critical:    #1F1214 !important;
-  --background-color-success:     #121A15 !important;
+  --background-color-warning:     var(--veil-bg-warning) !important;
+  --background-color-critical:    var(--veil-bg-critical) !important;
+  --background-color-success:     var(--veil-bg-success) !important;
 }
 
 

@@ -1,0 +1,34 @@
+From 8e158203c1ce299cea21ec84afe8dec58b5f134a Mon Sep 17 00:00:00 2001
+From: Veilryn <veilryn@users.noreply.github.com>
+Date: Fri, 4 Dec 2026 04:10:10 +0000
+Subject: [PATCH] Customization Studio: start the theme engine at startup
+
+After the Veilryn sheets are registered, load VeilrynStudio, which applies the
+chosen palette and custom colours as one generated user sheet. Skipped in
+Troubleshoot Mode, like the Veilryn sheets.
+---
+ browser/components/BrowserGlue.sys.mjs | 8 ++++++++
+ 1 file changed, 8 insertions(+)
+
+diff --git a/browser/components/BrowserGlue.sys.mjs b/browser/components/BrowserGlue.sys.mjs
+index 157c02b227..5d24d996e7 100644
+--- a/browser/components/BrowserGlue.sys.mjs
++++ b/browser/components/BrowserGlue.sys.mjs
+@@ -415,6 +415,14 @@ BrowserGlue.prototype = {
+           console.error(ex);
+         }
+       }
++      // Veilryn Customization Studio: palette and custom colours, as a sheet registered after the two above.
++      try {
++        ChromeUtils.importESModule(
++          "resource:///modules/VeilrynStudio.sys.mjs"
++        ).VeilrynStudio.init();
++      } catch (ex) {
++        console.error(ex);
++      }
+     }
+ 
+     // Veilryn: privacy panel toolbar button (browser/components/veilryn).
+-- 
+2.56.0.windows.3
+
