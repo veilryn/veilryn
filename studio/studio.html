@@ -28,6 +28,9 @@
       <button type="button" data-category="type"><span class="mark" aria-hidden="true">▸</span><span data-l10n-id="veilryn-studio-type"></span><span class="num" aria-hidden="true">04</span></button>
       <button type="button" data-category="css"><span class="mark" aria-hidden="true">▸</span><span data-l10n-id="veilryn-studio-css"></span><span class="num" aria-hidden="true">05</span></button>
       <button type="button" data-category="profiles"><span class="mark" aria-hidden="true">▸</span><span data-l10n-id="veilryn-profiles"></span><span class="num" aria-hidden="true">06</span></button>
+      <button type="button" data-category="backgrounds"><span class="mark" aria-hidden="true">▸</span><span data-l10n-id="veilryn-studio-bg"></span><span class="num" aria-hidden="true">07</span></button>
+      <button type="button" data-category="sounds"><span class="mark" aria-hidden="true">▸</span><span data-l10n-id="veilryn-studio-sound"></span><span class="num" aria-hidden="true">08</span></button>
+      <button type="button" data-category="keyboard"><span class="mark" aria-hidden="true">▸</span><span data-l10n-id="veilryn-studio-key"></span><span class="num" aria-hidden="true">09</span></button>
     </nav>
     <button type="button" id="reset-all" class="bar" data-l10n-id="veilryn-studio-reset-all"></button>
   </aside>
@@ -169,6 +172,68 @@
         <ul id="profiles"></ul>
         <p class="hint" id="profile-status" role="status"></p>
       </div>
+    </section>
+    <section data-category="backgrounds" aria-labelledby="h-backgrounds">
+      <h2 id="h-backgrounds" data-l10n-id="veilryn-studio-bg"></h2>
+      <div class="setting" data-l10n-id="veilryn-studio-bg-keywords" data-l10n-attrs="data-keywords">
+        <p class="hint" data-l10n-id="veilryn-studio-bg-hint"></p>
+        <div class="control"><label class="inline"><input type="checkbox" id="bg-same"><span data-l10n-id="veilryn-studio-bg-same"></span></label></div>
+        <div class="control" id="bg-surface-row"><label for="bg-surface" data-l10n-id="veilryn-studio-bg-surface"></label><select id="bg-surface"><option value="newtab" data-l10n-id="veilryn-studio-bg-surface-newtab"></option><option value="pages" data-l10n-id="veilryn-studio-bg-surface-pages"></option><option value="sidebar" data-l10n-id="veilryn-studio-bg-surface-sidebar"></option></select></div>
+        <div class="control"><label for="bg-source" data-l10n-id="veilryn-studio-bg-source"></label><select id="bg-source"></select></div>
+        <div class="slot-line">
+          <button type="button" class="bar mini" id="bg-add" data-l10n-id="veilryn-studio-bg-add-button"></button>
+          <button type="button" class="bar mini" id="bg-delete" data-l10n-id="veilryn-studio-bg-delete-button"></button>
+        </div>
+        <p class="hint" id="bg-status" role="status"></p>
+        <div class="control"><label for="bg-fit" data-l10n-id="veilryn-studio-bg-fit"></label><select id="bg-fit"><option value="cover" data-l10n-id="veilryn-studio-bg-fit-cover"></option><option value="contain" data-l10n-id="veilryn-studio-bg-fit-contain"></option><option value="tile" data-l10n-id="veilryn-studio-bg-fit-tile"></option></select></div>
+        <div class="control"><label for="bg-position" data-l10n-id="veilryn-studio-bg-position"></label><select id="bg-position"><option value="center" data-l10n-id="veilryn-studio-bg-position-center"></option><option value="top" data-l10n-id="veilryn-studio-bg-position-top"></option><option value="bottom" data-l10n-id="veilryn-studio-bg-position-bottom"></option><option value="left" data-l10n-id="veilryn-studio-bg-position-left"></option><option value="right" data-l10n-id="veilryn-studio-bg-position-right"></option></select></div>
+        <div class="control"><label for="bg-overlay" data-l10n-id="veilryn-studio-bg-overlay"></label><input type="color" id="bg-overlay"></div>
+        <div class="control"><label for="bg-overlay-strength" data-l10n-id="veilryn-studio-bg-overlay-strength"></label><input type="range" id="bg-overlay-strength" min="0" max="100"></div>
+        <div class="control"><label for="bg-opacity" data-l10n-id="veilryn-studio-bg-opacity"></label><input type="range" id="bg-opacity" data-range="opacity" min="0" max="100"><output id="bg-opacity-value"></output></div>
+        <div class="control"><label for="bg-blur" data-l10n-id="veilryn-studio-bg-blur"></label><input type="range" id="bg-blur" data-range="blur" min="0" max="40"><output id="bg-blur-value"></output></div>
+        <div class="control"><label for="bg-brightness" data-l10n-id="veilryn-studio-bg-brightness"></label><input type="range" id="bg-brightness" data-range="brightness" min="20" max="200"><output id="bg-brightness-value"></output></div>
+        <div class="control"><label for="bg-contrast" data-l10n-id="veilryn-studio-bg-contrast"></label><input type="range" id="bg-contrast" data-range="contrast" min="20" max="200"><output id="bg-contrast-value"></output></div>
+        <div class="control"><label for="bg-saturate" data-l10n-id="veilryn-studio-bg-saturate"></label><input type="range" id="bg-saturate" data-range="saturate" min="0" max="200"><output id="bg-saturate-value"></output></div>
+        <div class="control"><label for="bg-motion" data-l10n-id="veilryn-studio-bg-motion"></label><select id="bg-motion"><option value="none" data-l10n-id="veilryn-studio-bg-motion-none"></option><option value="drift" data-l10n-id="veilryn-studio-bg-motion-drift"></option><option value="breathe" data-l10n-id="veilryn-studio-bg-motion-breathe"></option></select></div>
+      </div>
+      <button type="button" class="bar reset" data-l10n-id="veilryn-studio-reset"></button>
+    </section>
+    <section data-category="sounds" aria-labelledby="h-sounds">
+      <h2 id="h-sounds" data-l10n-id="veilryn-studio-sound"></h2>
+      <div class="setting" data-l10n-id="veilryn-studio-sound-keywords" data-l10n-attrs="data-keywords">
+        <div class="row">
+          <label for="snd-enabled" data-l10n-id="veilryn-studio-sound-enabled"></label>
+          <p class="hint" id="snd-enabled-hint" data-l10n-id="veilryn-studio-sound-enabled-hint"></p>
+          <input type="checkbox" role="switch" id="snd-enabled" aria-describedby="snd-enabled-hint">
+        </div>
+        <div class="control"><label for="snd-pack" data-l10n-id="veilryn-studio-sound-pack"></label><select id="snd-pack"></select></div>
+        <div class="control"><label for="snd-volume" data-l10n-id="veilryn-studio-sound-volume"></label><input type="range" id="snd-volume" min="0" max="100"><output id="snd-volume-value"></output></div>
+        <p class="notice" id="snd-off" data-l10n-id="veilryn-studio-sound-off"></p>
+        <ul id="snd-events"></ul>
+        <p class="hint" id="snd-status" role="status"></p>
+      </div>
+      <button type="button" class="bar reset" data-l10n-id="veilryn-studio-reset"></button>
+    </section>
+    <section data-category="keyboard" aria-labelledby="h-keyboard">
+      <h2 id="h-keyboard" data-l10n-id="veilryn-studio-key"></h2>
+      <div class="setting" data-l10n-id="veilryn-studio-key-keywords" data-l10n-attrs="data-keywords">
+        <div class="row">
+          <label for="key-enabled" data-l10n-id="veilryn-studio-key-enabled"></label>
+          <p class="hint" id="key-enabled-hint" data-l10n-id="veilryn-studio-key-enabled-hint"></p>
+          <input type="checkbox" role="switch" id="key-enabled" aria-describedby="key-enabled-hint">
+        </div>
+        <div class="control"><label for="key-pack" data-l10n-id="veilryn-studio-key-pack"></label><select id="key-pack"></select></div>
+        <div class="control"><label for="key-intensity" data-l10n-id="veilryn-studio-key-intensity"></label><select id="key-intensity"></select></div>
+        <div class="control"><label for="key-volume" data-l10n-id="veilryn-studio-sound-volume"></label><input type="range" id="key-volume" min="0" max="100"><output id="key-volume-value"></output></div>
+        <div class="control"><label for="key-pitch" data-l10n-id="veilryn-studio-key-pitch"></label><input type="range" id="key-pitch" min="80" max="120"><output id="key-pitch-value"></output></div>
+        <div class="control"><label for="key-variation" data-l10n-id="veilryn-studio-key-variation"></label><input type="range" id="key-variation" min="0" max="100"><output id="key-variation-value"></output></div>
+        <p class="notice" id="key-off" data-l10n-id="veilryn-studio-key-off"></p>
+        <div class="control"><label for="key-try" data-l10n-id="veilryn-studio-key-try"></label><input type="text" id="key-try" autocomplete="off" spellcheck="false"></div>
+        <div class="control"><label for="key-try-secret" data-l10n-id="veilryn-studio-key-try-secret"></label><input type="password" id="key-try-secret" autocomplete="off"></div>
+        <ul id="key-sounds"></ul>
+        <p class="hint" id="key-status" role="status"></p>
+      </div>
+      <button type="button" class="bar reset" data-l10n-id="veilryn-studio-reset"></button>
     </section>
   </main>
 </body>

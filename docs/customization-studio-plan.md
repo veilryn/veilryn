@@ -5,7 +5,7 @@ tabs, toolbars, fonts, icons), with profiles and shareable theme packs. Websites
 This document is the plan, the architecture every stage must follow, and a self-contained brief for each stage so it can be
 handed to another model.
 
-Status: **stages 1–5 are done** (theme engine, palettes, the Studio page, custom colours, custom CSS, style profiles). Stages 6–15 are below, in order.
+Status: **stages 1–7 are done** (theme engine, palettes, the Studio page, custom colours, custom CSS, style profiles, wallpapers, interface sounds). Stages 8–15 are below, in order.
 
 **Where it lives now:** `about:studio` (`studio/`, patch 0025), opened from Settings › Customization Studio › Open Customization Studio. The Settings pane keeps the same Look settings. Extensions and Plugins are their own Settings panes. Settings uses the Vector look (`veilryn-vector.mjs`), and about:studio follows it.
 
@@ -169,33 +169,42 @@ Built: `privacy/modules/VeilrynStudioProfiles.sys.mjs` (allow-list, checks, list
 - Built-in profiles change colours and layout only. "Privacy Focused" does not touch privacy settings.
 - Left out, with reasons: toolbar and sidebar layout (the plan asks to verify `CustomizableUI` in code first, and I have not); export and import (stage 12); profiles carrying custom CSS or user palettes (a profile must not turn on CSS, and user palettes are kept separate).
 - Checked in a build: saving, using, duplicating, renaming and deleting from the page; a saved default applied after a restart; a hostile profile refused with nothing changed. Not checked: Linux and macOS. A hand-made profile that fails its checks stays in the list with no warning; only Use refuses it.
-### Stage 6: wallpapers and backgrounds (Sonnet)
-- Sources: solid colour, gradient (stage 3 validator), built-in wallpapers, uploaded image.
-- Uploaded images: chosen with `FilePicker`; decoded in the parent (`createImageBitmap` on a hidden/Studio document), downscaled to max 2560 px, re-encoded to WebP/JPEG with `OffscreenCanvas.convertToBlob` (this strips metadata and turns SVG into pixels: no script survives), size cap 1.5 MB after encoding, saved to `<profile>/veilryn-studio/wallpapers/`. Never uploaded anywhere.
-- Applied through the engine as `data:` URIs in the generated sheet (engine-produced only): new tab (`about:newtab`, `about:home` body/`--newtab-*`), sidebar (`sidebar-main`, `#sidebar-box`), panels, Settings and about:studio pages. Option "same background everywhere" or per section.
-- Filters per section: blur, brightness, contrast, saturation, opacity, position, scale (cover/contain/tile), overlay colour — as numeric prefs validated by range, emitted as `filter:`/`background-*` with a pseudo-element layer so text stays sharp.
-- Built-in wallpapers: 8–12 futuristic minimal designs as small SVG/CSS gradients in `branding/firefox/content/wallpapers/` (own work, MPL). Haiku can produce the SVGs from a spec.
-- Animated backgrounds: CSS-only slow gradient drift presets, paused under `prefers-reduced-motion` and when the new tab isn't visible. **Video backgrounds: not implemented** (see section 4).
-- Firefox's own new-tab wallpaper feature keeps working; the Studio's new-tab background takes precedence only when set.
+### Stage 6: wallpapers and backgrounds — DONE (Sonnet)
+Built: `privacy/modules/VeilrynStudioBackgrounds.sys.mjs`, the Backgrounds category in about:studio (`studio/backgrounds.mjs`). Tests: `privacy/tests/studio-backgrounds.test.mjs`.
+- Solid colours and gradients are the stage 3 slots; this stage adds images on a separate layer above them, and its own registered sheet, rebuilt only when `veilryn.studio.backgrounds` changes.
+- Surfaces: new tab, Settings and about:studio, sidebar; one image everywhere or one per surface. Fit, position, overlay colour and strength everywhere; opacity, blur, brightness, contrast, saturation and movement (drift, zoom; off under reduced motion) on pages only.
+- Eight built-in wallpapers are gradient constants in the module (no files). Uploads: PNG, JPEG, GIF or WebP by their bytes (SVG refused), at most 20 MB; the width and height are read from the header and anything over 80 megapixels (or unreadable) is refused before decoding; then scaled to at most 2560 px and re-encoded to WebP (drops metadata) up to 1.5 MB, at most 12, in `<profile>/veilryn-studio/wallpapers/`. Every load checks the bytes again; the sheet gets only `data:image/webp` the module built.
+- Two sheets: the image data and the rules, so changing a filter doesn't resend the image.
+- Checked in a build, through the page: choosing a built-in, uploading (hidden PNG text did not survive; SVG, disguised and oversized files refused), blur, movement and reduced motion, an uploaded image and a built-in each surviving a restart, and section reset. By calling the module: delete (it cleared the surfaces) and a planted bad file (never painted). Painted: new tab, home, Settings, about:studio, sidebar; a website stayed untouched. A near-cap 1.46 MB image painted; with a 567 KB image a web content process went from 37 to 38 MB.
+- Not built: menu and popup backgrounds (see section 4). Wallpapers are not part of style profiles.
+- Not checked: the file and delete dialogs, memory with an image at the cap, "paused when the tab isn't visible" (relies on Firefox not painting hidden tabs), whether Firefox's own new-tab wallpaper still shows when no Studio image is set, Linux and macOS.
+- A wallpaper on the new tab or sidebar replaces a stage 3 gradient on the same element; with opacity below 100 the gradient does not show through.
+- Limits: an upload is decoded in about:studio, which runs in the parent process. The sheet, like the colour sheet, is a global user sheet, so the image data is handed to content processes too; websites can't read it (it is scoped to Veilryn's own documents), but a compromised content process could. A planted file that fails its checks still appears in the image list; it never paints.
 
-### Stage 7: interface sounds (Sonnet)
-- Module `privacy/modules/VeilrynStudioSounds.sys.mjs` (parent process only).
-- Events: startup/shutdown (`browser-delayed-startup-finished` once, `quit-application-granted`), tab open/close/switch (`TabOpen`, `TabClose`, `TabSelect` on `gBrowser.tabContainer`), window open/close, downloads started/finished/failed (`Downloads.getList(Downloads.ALL)` view), bookmark added/removed (`PlacesUtils.observers` `bookmark-added/removed`), navigation start/finish (`gBrowser.addTabsProgressListener`, **only** `STATE_START|STATE_IS_NETWORK` for the selected tab; never read or keep the URL), notifications (`notification-message` shown), button clicks/hover (opt-in, off by default).
-- Playback: one `AudioContext` in the hidden window, decoded buffers cached per sound, gain per sound × global volume; rate limit (same sound at most every 80 ms; at most 8 sounds/s); master mute `veilryn.studio.sounds.enabled` (default **off**); nothing plays while the OS/browser is muted or in a background window for hover/click.
-- Sound packs: built-in Minimal, Futuristic, Cyberpunk, Mechanical, Soft, Retro, Sci-fi, Silent — generated by a script `build/studio/gen-sounds.mjs` (deterministic synthesis: sine/square/noise with envelopes, 44.1 kHz 16-bit mono WAV, < 40 KB each) into `branding/firefox/content/sounds/<pack>/<event>.wav`. Haiku can write the generator from a table of event → waveform/frequency/envelope.
-- Custom sounds: WAV/OGG/MP3/FLAC; validate magic bytes, ≤ 2 MB, `decodeAudioData` succeeds, ≤ 4 s; stored in `<profile>/veilryn-studio/sounds/`.
-- UI: per event enable, volume, preview, replace, restore default; global volume; profiles; import/export packs (stage 12).
+### Stage 7: interface sounds — DONE
+Built: `privacy/modules/VeilrynStudioSounds.sys.mjs`, the Sounds category in about:studio (`studio/sounds.mjs`). Tests: `privacy/tests/studio-sounds.test.mjs`.
+- Off by default (`veilryn.studio.sounds.enabled`); while off there are no listeners and no audio. Settings are one pref, `veilryn.studio.sounds`, parsed as untrusted.
+- 15 events and 8 packs (including Silent), **synthesized in the module**: no sound files, no generator script. Switching tabs, page loading and button clicks are off even when sounds are on.
+- Audio: Windows has no hidden window in Firefox 161, so each browser window gets its own `AudioContext` on its first sound, closed with the window and suspended 2 seconds after a sound ends.
+- Listeners learn only that something happened: no address, title or file name is read. Tabs are watched only after session restore; the existing download list and imported bookmarks are silent. Rate limit: one sound at most every 80 ms, 8 a second.
+- Own sounds: WAV, OGG, FLAC or MP3 by their bytes, at most 2 MB; decoded once in about:studio, refused over 4 s, stored as mono 16-bit WAV (metadata dropped, loud sounds scaled down), at most 20. Later loads use a strict WAV reader only. Files no event uses any more (after a reset) are deleted at the next upload or start.
+- Loudness: the first version peaked near 0.2 and was reported as not working. Each pack now peaks at 0.55–0.7 before the volume slider (a test holds 0.5–0.8), most tones are longer, and a notice shows while the master switch is off. Overlapping sounds can add up past full scale, so each window mixes them through a soft limiter that leaves a single sound unchanged. At volume 60, Minimal and Retro measured 0.36–0.42 on the Windows audio session; the Windows asterisk sound measured 0.35 on its own.
+- Checked, before the loudness change, by counting plays: every event except startup; silence while off (tabs, downloads, bookmarks), for the old download list, imported bookmarks, a background tab's loading, volume 0 and the silent pack; opening or closing the selected tab is not also a switch; 40 tabs at once played three times; audio suspends when idle and resumes; no window-close sound while quitting with three windows; leftover files are cleared. Checked on the build before the last three fixes: preview, upload, too long and non-audio refused, restore deletes the file; settings and an own sound survive a restart; section reset.
+- Left out: the shutdown sound, hover sounds and "silent while muted" (section 4). Sound sets other than the packs, and pack export, come with stage 12. Sounds are not part of style profiles.
+- Not checked: how the sounds sound (nobody has listened), the other five packs on a device, the startup sound as a real event, silence during a real session restore, the file dialog, Linux and macOS.
+- Limits: an upload is decoded in about:studio (parent process), and a very low-bitrate 2 MB file can use a few hundred MB while decoding before the length check refuses it.
 
-### Stage 8: keyboard sounds (Opus)
-- Separate module or a section of the sounds module, off by default (`veilryn.studio.keyboard.enabled`).
-- Listener: one `keydown` listener (capture) on each browser window's document and on about:studio. Play only when **all** hold:
-  - `event.target` is an `HTMLInputElement` or `HTMLTextAreaElement` (or the URL bar's input) whose `ownerDocument` is that chrome document — events from web content arrive with the `<browser>` element as target and are ignored;
-  - the input is not `type=password`, has no `autocomplete` containing `password` or `one-time-code`, and is not inside a login/password manager dialog;
-  - not `event.isComposing` (IME), not a modifier-only key, not a shortcut (`ctrlKey/metaKey/altKey`);
-  - `event.repeat` played at most every 60 ms.
-- The key itself is reduced to a class (`space`, `enter`, `backspace`, `other`) to pick a variant; nothing about the key is stored, logged, counted or sent.
-- Packs: Mechanical, Membrane, Retro, Typewriter, Digital (generated like stage 7), custom uploads; options: volume, pitch (playbackRate 0.8–1.2), random variation, intensity (subset of events).
-- Tests (Marionette): typing in the URL bar plays (spy on the play function); typing in a web page input, a password field and the Studio's password-type test field does not.
+### Stage 8: keyboard sounds (Opus) — DONE
+Built: a section of `privacy/modules/VeilrynStudioSounds.sys.mjs` (it shares the audio, the store for own sounds and the overlap limiter), the Keyboard category in about:studio (`studio/sounds.mjs`). Tests: `privacy/tests/studio-sounds.test.mjs`.
+- Off by default (`veilryn.studio.keyboard.enabled`), separate from interface sounds; while off no document has a key listener. Settings are one pref, `veilryn.studio.keyboard`, parsed as untrusted: pack, volume, pitch (80–120), variation, which keys sound (every key; Space, Enter and Backspace; Enter only), and an own sound per kind of key.
+- Listened to: each browser window's document and about:studio's (the page registers itself). `keyClass()` is the gate, an allowlist checked before the key is read: trusted event; target's `ownerDocument` is exactly the document listened to; an HTML `textarea`, or an `input` whose type at that moment is text, search or url (not email, which can be a user name); not read-only, disabled or in a dialog; no autocomplete, name or id like password, one-time-code, otp, cc- or card; not composing (IME) and no Ctrl, Alt or Meta. Only then is the key reduced to other, space, enter or backspace; anything else (arrows, Tab, function and dead keys) is silent.
+- Measured in the build: typing in a page that runs in the parent process (about:studio, and so Settings) also reaches the browser window's listener, with the page's input as target. The same-document check is what keeps such pages silent and stops about:studio playing twice.
+- The key is not kept, logged or counted. Variation is random, not from the key. Tests are told only "key", the same for every key.
+- Five packs (Mechanical, Membrane, Retro, Typewriter, Digital), synthesized like stage 7; each pack's loudest key peaks near 0.65 (a test holds 0.5–0.8). Rate limit of its own: a sound at most every 25 ms, a held key every 60 ms.
+- Own sounds share stage 7's folder and limit of 20; the clean-up keeps any file either setting uses (tested, and checked in the build).
+- Checked in the final build, counted through the played notification: the URL bar plays for letters, space, Backspace and Enter, and in a new window; about:studio's Try it here plays; a web page's text field with keys sent through the parent, as a real keyboard's are (the page got the text, the window saw only the `<browser>`), a web page's email and password fields, Settings' search box, a revealed password field, the Studio's password field, a field switched to email, and everything with the switch off stay silent; interface sounds on or off change nothing; switching off removes every listener. Stage 7's event test passes unchanged on the same build, as does an event with an own sound. Typing peaked at 0.27 on the Windows audio session at the defaults (interface sounds: 0.36).
+- AltGr is Ctrl+Alt on Windows, so characters typed with it are silent. Other built-in pages (Settings) and the sidebar are silent: they are other documents.
+- Not checked: how the packs sound, a real keyboard (all typing was Marionette's, which is trusted), IME composition and held keys in the browser (unit tests only), the file dialog, Linux and macOS.
 
 ### Stage 9: animations and effects (Sonnet)
 - Tokens: `--veil-transition` (exists), plus `--veil-motion-fast/normal/slow`, `--veil-hover-intensity`, `--veil-glow`, `--veil-shadow`, `--veil-blur`, `--veil-panel-opacity`, `--veil-radius-*` (exist), `--veil-space-*` (exist).
@@ -221,6 +230,7 @@ Built: `privacy/modules/VeilrynStudioProfiles.sys.mjs` (allow-list, checks, list
 - Import: validate everything with the same validators; path traversal check on every entry (no `..`, absolute paths or backslashes); limits (≤ 50 MB total, ≤ 500 entries, per-type sizes); unknown schema → clear message; newer schema → import known fields and say which were skipped. Never overwrite without a confirmation that names what will be replaced.
 
 ### Stage 13: theme packs (Opus)
+- Wallpapers in a pack must go through the stage 6 re-encode path (`studio/backgrounds.mjs`); copying a file into the folder is not safe, since the check on load only proves it calls itself WebP.
 - A theme pack is a `.veilryn` archive of `kind: "theme"` with metadata (name, author, version, description, licence, preview image, compatibility range) and any of: palette, gradients, wallpapers, sounds, icons, typography, animation settings, a style profile, CSS.
 - Installs from local files only for now; the format includes an optional `source` field for a future online catalogue (signed manifests would be required then: design note, not built).
 - Install dialog: preview, contents list, compatibility, a clear third-party warning, and — if the pack has CSS — a separate unchecked "Allow this pack's custom CSS" choice explaining that CSS can change how the browser's controls look.
@@ -247,6 +257,10 @@ Built: `privacy/modules/VeilrynStudioProfiles.sys.mjs` (allow-list, checks, list
 
 | Requested | Decision | Reason / safest alternative |
 |---|---|---|
+| Shutdown sound | Not built | Windows are torn down while Veilryn quits, so it would be cut off; delaying quit for a sound is not worth it. |
+| Hover sounds | Not built | Constant noise for little value. Toolbar button clicks are offered. |
+| Silence while muted | Not built | There is no browser-wide mute signal for the interface's own audio; the system volume applies. |
+| Menu and popup backgrounds | Not built | A user stylesheet cannot reach a panel's inner part (tried in a build), and the one panel variable is also used as a plain colour, so an image there would break text colours. Menus follow the colour slots. |
 | Video backgrounds | Not built | A video decoder running behind the browser UI costs power and memory on every new tab; animated CSS gradients give motion at almost no cost. |
 | Eyedropper on Windows/Linux | OS picker only | A screen-wide eyedropper needs screen capture; macOS's colour picker has one built in. |
 | Unrestricted CSS from theme packs | Off by default, per-pack opt-in | Third-party CSS can restyle security indicators; the guard sheet protects the key ones, the opt-in covers the rest. |

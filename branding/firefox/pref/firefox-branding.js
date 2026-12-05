@@ -50,6 +50,13 @@ pref("veilryn.studio.css.enabled", false);
 pref("veilryn.studio.profile.list", "[]");
 pref("veilryn.studio.profile.active", "");
 pref("veilryn.studio.profile.default", "");
+// Wallpapers (stage 6): {same, all, newtab, pages, sidebar}; images are in <profile>/veilryn-studio/wallpapers/.
+pref("veilryn.studio.backgrounds", "{}");
+// Interface sounds (stage 7), off by default: {pack, volume, events: {id: {on, volume, custom}}}.
+pref("veilryn.studio.sounds.enabled", false);
+pref("veilryn.studio.sounds", "{}");
+pref("veilryn.studio.keyboard.enabled", false);
+pref("veilryn.studio.keyboard", "{}");
 // Custom CSS stylesheets [{id, name, enabled}]; "custom" is <profile>/veilryn-studio/css/custom.css.
 pref("veilryn.studio.css.profiles", "[{\"id\":\"custom\",\"name\":\"My stylesheet\",\"enabled\":true}]");
 pref("veilryn.density.compact", false);

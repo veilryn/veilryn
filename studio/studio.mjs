@@ -13,6 +13,8 @@ import {
 import { initColors, renderColors } from "chrome://browser/content/veilryn-studio/colors.mjs";
 import { initCss, renderCss } from "chrome://browser/content/veilryn-studio/css.mjs";
 import { initProfiles, renderProfiles } from "chrome://browser/content/veilryn-studio/profiles.mjs";
+import { initBackgrounds, renderBackgrounds } from "chrome://browser/content/veilryn-studio/backgrounds.mjs";
+import { initSounds, renderSounds } from "chrome://browser/content/veilryn-studio/sounds.mjs";
 
 // What each category's Reset clears.
 const CATEGORY_PREFS = {
@@ -25,6 +27,11 @@ const CATEGORY_PREFS = {
   css: ["veilryn.studio.css.enabled"],
   // Saved profiles are the user's own work; no reset removes them.
   profiles: [],
+  // Uploaded images stay in the profile; Delete image removes them.
+  backgrounds: ["veilryn.studio.backgrounds"],
+  // Sound files nothing uses any more are deleted at the next upload or start.
+  sounds: ["veilryn.studio.sounds.enabled", "veilryn.studio.sounds"],
+  keyboard: ["veilryn.studio.keyboard.enabled", "veilryn.studio.keyboard"],
 };
 // Card colours of the default look, which has no overrides (veilryn-content.css section 0).
 const DEFAULT_CARD = {
@@ -89,6 +96,8 @@ function render() {
   renderColors();
   renderCss();
   renderProfiles().catch(console.error);
+  renderBackgrounds().catch(console.error);
+  renderSounds();
 }
 
 // With a search, matching settings of every category show; without one, the selected category.
@@ -177,6 +186,8 @@ window.addEventListener("unload", () => Services.prefs.removeObserver("veilryn."
 initColors();
 initCss().catch(console.error);
 initProfiles();
+initBackgrounds();
+initSounds();
 show();
 await buildPalettes();
 await document.l10n.ready;

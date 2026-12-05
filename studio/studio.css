@@ -451,6 +451,51 @@ details .slot-line {
   color: var(--veil-text-primary);
 }
 
+/* ---- Backgrounds ---- */
+.control {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.control label.inline {
+  grid-column: 1 / -1;
+}
+.control select {
+  width: 100%;
+}
+.control input[type="range"] {
+  width: 100%;
+}
+.control input[type="color"] {
+  justify-self: start;
+}
+.control output {
+  min-width: 3ch;
+  color: var(--veil-text-secondary);
+  font-size: 12px;
+}
+
+/* ---- Sounds ---- */
+#snd-events,
+#key-sounds {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.sound {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+.sound label {
+  flex: 1 1 200px;
+}
+
 /* ---- Custom CSS ---- */
 #css-text {
   width: 100%;
