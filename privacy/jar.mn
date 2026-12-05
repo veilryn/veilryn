@@ -11,3 +11,4 @@ browser.jar:
     content/browser/veilryn-studio/studio.mjs (studio/studio.mjs)
     content/browser/veilryn-studio/colors.mjs (studio/colors.mjs)
     content/browser/veilryn-studio/css.mjs (studio/css.mjs)
+    content/browser/veilryn-studio/profiles.mjs (studio/profiles.mjs)

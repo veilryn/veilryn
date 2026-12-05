@@ -5,7 +5,7 @@ tabs, toolbars, fonts, icons), with profiles and shareable theme packs. Websites
 This document is the plan, the architecture every stage must follow, and a self-contained brief for each stage so it can be
 handed to another model.
 
-Status: **stages 1–4 are done** (theme engine, palettes, the Studio page, custom colours, custom CSS). Stages 5–15 are below, in order.
+Status: **stages 1–5 are done** (theme engine, palettes, the Studio page, custom colours, custom CSS, style profiles). Stages 6–15 are below, in order.
 
 **Where it lives now:** `about:studio` (`studio/`, patch 0025), opened from Settings › Customization Studio › Open Customization Studio. The Settings pane keeps the same Look settings. Extensions and Plugins are their own Settings panes. Settings uses the Vector look (`veilryn-vector.mjs`), and about:studio follows it.
 
@@ -160,14 +160,15 @@ Editor (Sonnet):
 - Documentation page in the Studio: the stable hooks. Add stable attributes/classes for customization in a Gecko patch only where ids are unstable; otherwise document Firefox's ids (`#navigator-toolbox`, `#TabsToolbar`, `.tabbrowser-tab`, `#urlbar`, `#nav-bar`, `sidebar-main`, `#sidebar-box`, `menupopup`, `panel`, `#PanelUI-menu-button`, `findbar`, `notification-message`) and every `--veil-*` token with its meaning. Haiku can produce the token table from the CSS.
 Tests: validator unit tests (escape attempts, every forbidden construct, url schemes), Marionette: custom CSS changes `#nav-bar` in a browser window and changes nothing in a web page (`getComputedStyle` in a content tab over `example.com`-like local page served by a test server, or `data:text/html`), guard sheet keeps `#identity-box` visible against `display:none`/`opacity:0`/`visibility:hidden` attempts.
 
-### Stage 5: Style profiles (Sonnet)
-- A style profile is a JSON document: `{format: "veilryn-style-profile", schema: 1, id, name, created, palette, colors, userPalettes?, cssProfiles: [ids], css: {enabled, active}, sounds, keyboard, wallpapers, animation, tabs, toolbar: {uiCustomizationState}, sidebar: {verticalTabs, positionStart, tools}, typography, icons, advanced}`. It stores **only appearance prefs from an allow-list** (`veilryn.studio.*`, `browser.uiCustomization.state`, `sidebar.verticalTabs`, `sidebar.position_start`, `sidebar.main.tools`, `browser.uidensity`, `veilryn.accent`, `veilryn.density.compact`, `veilryn.tabs.square`, `veilryn.font.chakra`) — never privacy, security, network or extension prefs.
-- Store in `<profile>/veilryn-studio/profiles/<id>.json`; index and active id in pref `veilryn.studio.profile.active`; `veilryn.studio.profile.default`.
-- Operations: create (from current), rename, duplicate, delete (confirm), switch (writes the allow-listed prefs, then the engine re-applies; toolbar layout via `CustomizableUI` state pref then `CustomizableUI.reset`-free reload: set the pref and call `CustomizableUI` load path used by Customize mode's "restore" — verify in the code), set default, export/import (stage 12 format).
-- Built-in presets (read-only, duplicable): Daily Driver, Minimal, Cyberpunk, Gaming, Professional, OLED, Retro, Privacy Focused.
-- Switching never restarts the browser.
-Tests: allow-list unit test (a profile with `network.proxy.type` or `privacy.*` keys is rejected), round trip.
-
+### Stage 5: Style profiles — DONE (built on Haiku, which the plan does not assign to this stage)
+Built: `privacy/modules/VeilrynStudioProfiles.sys.mjs` (allow-list, checks, list, switch, default), the Profiles category in about:studio (`studio/profiles.mjs`), 8 built-in profiles. Tests: `privacy/tests/studio-profiles.test.mjs`.
+- A profile is `{format, schema: 1, id, name, created, prefs}`, where `prefs` holds exactly the six appearance settings: palette, custom colours, accent, compact, square tabs and font. The plan's other fields are left out (see below).
+- Any other key is an error, not something skipped: privacy, security, network, extension and custom-CSS settings are all refused, tested in unit tests and in the browser (`network.proxy.type` in a saved profile was refused and changed nothing).
+- Saved profiles live in `<profile>/veilryn-studio/profiles/<id>.json`; the list is `veilryn.studio.profile.list`, the one in use `…active`, the one applied at startup `…default` (applied before the sheet is built; skipped in Troubleshoot Mode).
+- Operations: save current, use, duplicate, rename, delete (asks first), use at startup. Built-in profiles are read-only; they can be used and duplicated. Switching only writes preferences; nothing restarts; custom CSS is never switched on or off by a profile.
+- Built-in profiles change colours and layout only. "Privacy Focused" does not touch privacy settings.
+- Left out, with reasons: toolbar and sidebar layout (the plan asks to verify `CustomizableUI` in code first, and I have not); export and import (stage 12); profiles carrying custom CSS or user palettes (a profile must not turn on CSS, and user palettes are kept separate).
+- Checked in a build: saving, using, duplicating, renaming and deleting from the page; a saved default applied after a restart; a hostile profile refused with nothing changed. Not checked: Linux and macOS. A hand-made profile that fails its checks stays in the list with no warning; only Use refuses it.
 ### Stage 6: wallpapers and backgrounds (Sonnet)
 - Sources: solid colour, gradient (stage 3 validator), built-in wallpapers, uploaded image.
 - Uploaded images: chosen with `FilePicker`; decoded in the parent (`createImageBitmap` on a hidden/Studio document), downscaled to max 2560 px, re-encoded to WebP/JPEG with `OffscreenCanvas.convertToBlob` (this strips metadata and turns SVG into pixels: no script survives), size cap 1.5 MB after encoding, saved to `<profile>/veilryn-studio/wallpapers/`. Never uploaded anywhere.

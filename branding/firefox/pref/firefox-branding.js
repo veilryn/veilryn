@@ -46,6 +46,10 @@ pref("veilryn.studio.palette", "veilryn");
 pref("veilryn.studio.colors", "{}");
 pref("veilryn.studio.userPalettes", "[]");
 pref("veilryn.studio.css.enabled", false);
+// Style profiles (stage 5): the saved list, the one in use and the one applied at startup; "" for none.
+pref("veilryn.studio.profile.list", "[]");
+pref("veilryn.studio.profile.active", "");
+pref("veilryn.studio.profile.default", "");
 // Custom CSS stylesheets [{id, name, enabled}]; "custom" is <profile>/veilryn-studio/css/custom.css.
 pref("veilryn.studio.css.profiles", "[{\"id\":\"custom\",\"name\":\"My stylesheet\",\"enabled\":true}]");
 pref("veilryn.density.compact", false);

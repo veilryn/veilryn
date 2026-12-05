@@ -27,6 +27,7 @@
       <button type="button" data-category="tabs"><span class="mark" aria-hidden="true">▸</span><span data-l10n-id="veilryn-studio-tabs"></span><span class="num" aria-hidden="true">03</span></button>
       <button type="button" data-category="type"><span class="mark" aria-hidden="true">▸</span><span data-l10n-id="veilryn-studio-type"></span><span class="num" aria-hidden="true">04</span></button>
       <button type="button" data-category="css"><span class="mark" aria-hidden="true">▸</span><span data-l10n-id="veilryn-studio-css"></span><span class="num" aria-hidden="true">05</span></button>
+      <button type="button" data-category="profiles"><span class="mark" aria-hidden="true">▸</span><span data-l10n-id="veilryn-profiles"></span><span class="num" aria-hidden="true">06</span></button>
     </nav>
     <button type="button" id="reset-all" class="bar" data-l10n-id="veilryn-studio-reset-all"></button>
   </aside>
@@ -155,6 +156,19 @@
         </details>
       </div>
       <button type="button" class="bar reset" data-l10n-id="veilryn-studio-reset"></button>
+    </section>
+
+    <section data-category="profiles" aria-labelledby="h-profiles">
+      <h2 id="h-profiles" data-l10n-id="veilryn-profiles"></h2>
+      <div class="setting" data-l10n-id="veilryn-profiles-keywords" data-l10n-attrs="data-keywords">
+        <p class="hint" data-l10n-id="veilryn-profiles-hint"></p>
+        <div class="slot-line">
+          <input type="text" id="profile-name" maxlength="40" data-l10n-id="veilryn-studio-profile-name">
+          <button type="button" class="bar mini" id="profile-save" data-l10n-id="veilryn-studio-profile-save"></button>
+        </div>
+        <ul id="profiles"></ul>
+        <p class="hint" id="profile-status" role="status"></p>
+      </div>
     </section>
   </main>
 </body>

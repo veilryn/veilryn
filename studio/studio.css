@@ -423,6 +423,34 @@ details .slot-line {
   gap: 12px;
 }
 
+/* ---- Profiles ---- */
+#profiles {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+#profiles li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+#profiles li > span:first-child {
+  flex: 1 1 180px;
+}
+#profiles .tag {
+  padding: 1px 6px;
+  border: 1px solid var(--line);
+  color: var(--veil-text-secondary);
+  font-size: 11px;
+}
+#profiles li[aria-current="true"] .tag {
+  border-color: var(--veil-text-primary);
+  color: var(--veil-text-primary);
+}
+
 /* ---- Custom CSS ---- */
 #css-text {
   width: 100%;

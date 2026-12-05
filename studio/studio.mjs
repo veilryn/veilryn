@@ -12,6 +12,7 @@ import {
 } from "resource:///modules/VeilrynStudio.sys.mjs";
 import { initColors, renderColors } from "chrome://browser/content/veilryn-studio/colors.mjs";
 import { initCss, renderCss } from "chrome://browser/content/veilryn-studio/css.mjs";
+import { initProfiles, renderProfiles } from "chrome://browser/content/veilryn-studio/profiles.mjs";
 
 // What each category's Reset clears.
 const CATEGORY_PREFS = {
@@ -22,6 +23,8 @@ const CATEGORY_PREFS = {
   type: ["veilryn.font.chakra"],
   // Switches custom CSS off; the stylesheet itself is kept.
   css: ["veilryn.studio.css.enabled"],
+  // Saved profiles are the user's own work; no reset removes them.
+  profiles: [],
 };
 // Card colours of the default look, which has no overrides (veilryn-content.css section 0).
 const DEFAULT_CARD = {
@@ -85,6 +88,7 @@ function render() {
   $("#accent").disabled = palette != "veilryn";
   renderColors();
   renderCss();
+  renderProfiles().catch(console.error);
 }
 
 // With a search, matching settings of every category show; without one, the selected category.
@@ -103,7 +107,10 @@ function show() {
       group.hidden = !group.querySelector(".setting:not([hidden])");
     }
     section.hidden = query ? !matches : section.dataset.category != category;
-    section.querySelector(".reset").hidden = !!query;
+    const reset = section.querySelector(".reset");
+    if (reset) {
+      reset.hidden = !!query;
+    }
     found += query ? matches : 0;
   }
   for (const button of $$("nav button")) {
@@ -169,6 +176,7 @@ window.addEventListener("unload", () => Services.prefs.removeObserver("veilryn."
 
 initColors();
 initCss().catch(console.error);
+initProfiles();
 show();
 await buildPalettes();
 await document.l10n.ready;

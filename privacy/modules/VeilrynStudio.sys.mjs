@@ -388,6 +388,10 @@ export const VeilrynStudio = {
     ChromeUtils.importESModule("resource:///modules/VeilrynStudioCSS.sys.mjs")
       .VeilrynStudioCSS.init()
       .catch(console.error);
+    // The default style profile (stage 5) is applied before the sheet is built, so it is only built once.
+    ChromeUtils.importESModule("resource:///modules/VeilrynStudioProfiles.sys.mjs")
+      .VeilrynStudioProfiles.startup()
+      .catch(console.error);
     this.apply();
     // Saved palettes alone change nothing on screen.
     Services.prefs.addObserver("veilryn.studio.", (_subject, _topic, pref) => pref != USER_PALETTES_PREF && this.apply());
