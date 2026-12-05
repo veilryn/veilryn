@@ -26,6 +26,7 @@
       <button type="button" data-category="custom"><span class="mark" aria-hidden="true">▸</span><span data-l10n-id="veilryn-studio-custom"></span><span class="num" aria-hidden="true">02</span></button>
       <button type="button" data-category="tabs"><span class="mark" aria-hidden="true">▸</span><span data-l10n-id="veilryn-studio-tabs"></span><span class="num" aria-hidden="true">03</span></button>
       <button type="button" data-category="type"><span class="mark" aria-hidden="true">▸</span><span data-l10n-id="veilryn-studio-type"></span><span class="num" aria-hidden="true">04</span></button>
+      <button type="button" data-category="css"><span class="mark" aria-hidden="true">▸</span><span data-l10n-id="veilryn-studio-css"></span><span class="num" aria-hidden="true">05</span></button>
     </nav>
     <button type="button" id="reset-all" class="bar" data-l10n-id="veilryn-studio-reset-all"></button>
   </aside>
@@ -106,6 +107,52 @@
         <label for="font" data-l10n-id="veilryn-studio-font"></label>
         <p class="hint" id="font-hint" data-l10n-id="veilryn-studio-font-hint"></p>
         <input type="checkbox" role="switch" id="font" data-pref="veilryn.font.chakra" aria-describedby="font-hint">
+      </div>
+      <button type="button" class="bar reset" data-l10n-id="veilryn-studio-reset"></button>
+    </section>
+
+    <section data-category="css" aria-labelledby="h-css">
+      <h2 id="h-css" data-l10n-id="veilryn-studio-css"></h2>
+      <div class="setting" data-l10n-id="veilryn-studio-css-keywords" data-l10n-attrs="data-keywords">
+        <p class="notice" data-l10n-id="veilryn-studio-css-warning"></p>
+        <div class="row">
+          <label for="css-enabled" data-l10n-id="veilryn-studio-css-enabled"></label>
+          <p class="hint" id="css-enabled-hint" data-l10n-id="veilryn-studio-css-enabled-hint"></p>
+          <input type="checkbox" role="switch" id="css-enabled" aria-describedby="css-enabled-hint">
+        </div>
+        <div class="slot-line">
+          <label for="css-sheet" data-l10n-id="veilryn-studio-css-sheet"></label>
+          <select id="css-sheet"></select>
+          <label class="inline"><input type="checkbox" id="css-sheet-on"><span data-l10n-id="veilryn-studio-css-sheet-on"></span></label>
+        </div>
+        <div class="slot-line">
+          <input type="text" id="css-name" maxlength="40" data-l10n-id="veilryn-studio-css-name">
+          <button type="button" class="bar mini" id="css-new" data-l10n-id="veilryn-studio-css-new"></button>
+          <button type="button" class="bar mini" id="css-rename" data-l10n-id="veilryn-studio-css-rename"></button>
+          <button type="button" class="bar mini" id="css-delete" data-l10n-id="veilryn-studio-delete"></button>
+        </div>
+        <div id="css-editor">
+          <textarea id="css-text" spellcheck="false" wrap="off" data-l10n-id="veilryn-studio-css-text"></textarea>
+        </div>
+        <ul id="css-errors" role="status"></ul>
+        <div class="slot-line">
+          <button type="button" class="bar mini" id="css-preview" aria-pressed="false" data-l10n-id="veilryn-studio-css-preview"></button>
+          <button type="button" class="bar mini" id="css-apply" data-l10n-id="veilryn-studio-css-apply"></button>
+          <button type="button" class="bar mini" id="css-revert" data-l10n-id="veilryn-studio-css-revert"></button>
+          <button type="button" class="bar mini" id="css-import" data-l10n-id="veilryn-studio-import-button"></button>
+          <button type="button" class="bar mini" id="css-export" data-l10n-id="veilryn-studio-export-button"></button>
+        </div>
+        <p class="hint" id="css-status" role="status"></p>
+        <details id="css-reference">
+          <summary data-l10n-id="veilryn-studio-css-hooks"></summary>
+          <p class="hint" data-l10n-id="veilryn-studio-css-hooks-list"></p>
+          <p class="hint" data-l10n-id="veilryn-studio-css-rules"></p>
+          <p class="hint" data-l10n-id="veilryn-studio-css-token-fallback"></p>
+          <table id="css-tokens">
+            <thead><tr><th data-l10n-id="veilryn-studio-css-token-name"></th><th data-l10n-id="veilryn-studio-css-token-meaning"></th><th data-l10n-id="veilryn-studio-css-token-value"></th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </details>
       </div>
       <button type="button" class="bar reset" data-l10n-id="veilryn-studio-reset"></button>
     </section>

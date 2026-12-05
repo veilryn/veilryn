@@ -1,0 +1,73 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/* Loaded into a browser window as an agent sheet, only while custom CSS is active there
+   (privacy/modules/VeilrynStudioCSS.sys.mjs). Agent !important beats anything in the (user level) custom CSS,
+   so it cannot hide, fade, shrink or warp the address bar and the security indicators, nor anything around them.
+
+   Protected: every element from the window root down to the address (the effects on an ancestor reach it too),
+   the site identity and protection icons, permission and security popups, notification bars, the Tor mode
+   button and the main menu button.
+
+   Not protected, so a hostile stylesheet can still mislead (which is why custom CSS asks before it turns on):
+   another element drawn over the address bar, even one that lets clicks through; the size and position of
+   elements (margins, widths, offsets); the buttons inside permission popups.
+
+   Video fullscreen and customize mode hide or move these on purpose: the guard is off there. F11 fullscreen
+   slides the toolbox with a margin, which the guard leaves alone, so it stays on. */
+
+@-moz-document url("chrome://browser/content/browser.xhtml") {
+  :root:not([inDOMFullscreen], [customizing]),
+  :root:not([inDOMFullscreen], [customizing]) :is(
+    body, #navigator-toolbox, #nav-bar, #nav-bar-customization-target, #urlbar-container, #urlbar,
+    .urlbar-input-container, .urlbar-input-box, #urlbar-input,
+    #identity-box, #identity-icon-box, #identity-icon, #trust-icon-container, #tracking-protection-icon-container,
+    #notification-popup-box, #veilryn-tor-button, #PanelUI-button, #PanelUI-menu-button,
+    #notification-popup, #permission-popup, #identity-popup, #trustpanel-popup, notification-message
+  ) {
+    visibility: visible !important;
+    opacity: 1 !important;
+    filter: none !important;
+    backdrop-filter: none !important;
+    mix-blend-mode: normal !important;
+    clip-path: none !important;
+    mask: none !important;
+    transform: none !important;
+    translate: none !important;
+    scale: none !important;
+    rotate: none !important;
+    zoom: 1 !important;
+    content-visibility: visible !important;
+  }
+
+  /* Display, only where Firefox itself never hides these without an attribute. */
+  :root:not([inDOMFullscreen], [customizing]) :is(
+    #navigator-toolbox:not([hidden], [collapsed]),
+    #nav-bar:not([hidden], [collapsed]),
+    #urlbar-container:not([hidden]),
+    #urlbar:not([hidden])
+  ) {
+    display: flex !important;
+  }
+  :root:not([inDOMFullscreen], [customizing]) #urlbar-input {
+    display: block !important;
+    /* The address is always readable: fixed colours, not tokens, which custom CSS could redefine. */
+    color: #e6e6e8 !important;
+    -webkit-text-fill-color: #e6e6e8 !important;
+    background-color: #101012 !important;
+    font-size: 13.8px !important;
+    text-indent: 0 !important;
+    letter-spacing: normal !important;
+    text-shadow: none !important;
+  }
+
+  /* Nothing painted on top of the address from the address bar's own boxes. */
+  #urlbar::before, #urlbar::after,
+  .urlbar-input-container::before, .urlbar-input-container::after,
+  .urlbar-input-box::before, .urlbar-input-box::after,
+  #identity-box::before, #identity-box::after,
+  #trust-icon-container::before, #trust-icon-container::after {
+    content: none !important;
+  }
+}

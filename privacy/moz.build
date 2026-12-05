@@ -15,6 +15,7 @@ EXTRA_JS_MODULES += [
     "modules/VeilrynPrivacyCore.sys.mjs",
     "modules/VeilrynSecurityLevel.sys.mjs",
     "modules/VeilrynStudio.sys.mjs",
+    "modules/VeilrynStudioCSS.sys.mjs",
     "modules/VeilrynUpdatePlatform.sys.mjs",
     "modules/VeilrynUpdates.sys.mjs",
     "modules/VeilrynUpdateVerify.sys.mjs",

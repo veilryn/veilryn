@@ -5,7 +5,7 @@ tabs, toolbars, fonts, icons), with profiles and shareable theme packs. Websites
 This document is the plan, the architecture every stage must follow, and a self-contained brief for each stage so it can be
 handed to another model.
 
-Status: **stages 1–3 are done** (theme engine, palettes, the Studio page, custom colours). Stages 4–15 are below, in order.
+Status: **stages 1–4 are done** (theme engine, palettes, the Studio page, custom colours, custom CSS). Stages 5–15 are below, in order.
 
 **Where it lives now:** `about:studio` (`studio/`, patch 0025), opened from Settings › Customization Studio › Open Customization Studio. The Settings pane keeps the same Look settings. Extensions and Plugins are their own Settings panes. Settings uses the Vector look (`veilryn-vector.mjs`), and about:studio follows it.
 
@@ -134,7 +134,17 @@ Built with these differences from the brief below, which is kept for reference:
 - Export/import a palette as a `.veilryn-palette.json` file (`{format: "veilryn-palette", schema: 1, name, colors}`), validated on import.
 - Contrast hint: warn (not block) when text/background contrast drops below 4.5:1.
 
-### Stage 4: Custom CSS editor (Opus for the sandbox; Sonnet for the editor UI)
+### Stage 4: Custom CSS editor — DONE (security reviewed on Opus)
+Built: `VeilrynStudioCSS.sys.mjs` (validator, named stylesheets, per-window loading), `veilryn-guard.css`, the Custom CSS category in about:studio (`studio/css.mjs`). Tests: `privacy/tests/studio-css.test.mjs`.
+- Stylesheets: the list is `veilryn.studio.css.profiles` (`[{id, name, enabled}]`, parsed as untrusted, at most 20); the text is `<profile>/veilryn-studio/css/<id>.css`, up to 256 KB each. Ids are generated and checked, never built from names. The enabled ones are joined and validated again as one (limit 256 KB × 20). An oversized file is refused, never cut and loaded. Master switch `veilryn.studio.css.enabled`, asked for confirmation each time it is turned on.
+- Loading: custom CSS is a per-window **user** sheet (Veilryn's own user `!important` rules beat anything at author level), the guard a per-window **agent** sheet, which beats both. Nothing is registered globally; nothing applies in Troubleshoot Mode, not even a preview; about:studio itself is never styled.
+- Validator (text-based): no backslash escapes or control characters; at-rules from an allow-list; `url()` only for `data:image/...` and `chrome://branding/content/`; no `image-set()`, `cross-fade()`, `element()`, `image()`, `src()`, `paint()`, `attr()` (its typed form could turn the address into a fetch). Positions are UTF-16 units throughout: counting code points let emoji hide a `url(` (found in review, fixed, tested). Errors are `{line, id, args}`, shown as `veilryn-studio-css-error-*` strings.
+- Guard: from the window root down to the address bar input, plus the identity and protection icons, permission popups, notification bars, the Tor button and the menu button: visible, opaque, no filter, clip, mask, transform or zoom; the input keeps fixed colours. It is off on purpose in video fullscreen and customize mode, which hide or move these elements; it stays on in F11 fullscreen. Checked in a build: the guard alone changes no layout in a normal, a narrow (520 px), an F11 (toolbox hidden and shown) or a popup window (Firefox 161 marks those with `popup-window`, not `chromehidden`); hostile CSS on every element of the chain, also in F11, changed nothing.
+- Editor: CodeMirror 6 from devtools, mounted in a shadow root (there it styles itself with constructed stylesheets; in the page its `<style>` element is blocked by the page policy). Tab is not captured. The textarea stays if CodeMirror can't load. Errors are links to their line. A variable table lists every `--veil-*` slot and its current value.
+- Not built: the plan's line-level error marks (the list links to the lines instead).
+- Not checked: the file dialogs, real video fullscreen and customize mode with custom CSS on (the guard is off there), Linux and macOS.
+- Limit, stated in the guard and the warning: it can't stop another element drawn over the address bar (even one letting clicks through), changes of size or position, or restyled buttons inside permission popups. Theme packs (stage 13) must keep CSS off by default.
+
 Security model (the core of this stage):
 - Free-form CSS from the user is applied **per browser window** with `windowUtils.loadSheetUsingURIString(dataURI, AUTHOR_SHEET)` (author level), only to browser windows (`navigator:browser`) and about:studio, re-applied on `browser-delayed-startup-finished` for new windows, removed with `removeSheetUsingURIString`. Never through `nsIStyleSheetService`. So it can't reach websites.
 - Validation before applying, with line/column errors (use `InspectorUtils.getCSSLexer`, or the devtools lexer `devtools/shared/css/lexer.js`):

@@ -10,3 +10,4 @@ browser.jar:
     content/browser/veilryn-studio/studio.css (studio/studio.css)
     content/browser/veilryn-studio/studio.mjs (studio/studio.mjs)
     content/browser/veilryn-studio/colors.mjs (studio/colors.mjs)
+    content/browser/veilryn-studio/css.mjs (studio/css.mjs)

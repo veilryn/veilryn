@@ -25,6 +25,7 @@ browser.jar:
   content/branding/veilryn-settings.mjs
   content/branding/veilryn-vector.mjs
   content/branding/veilryn-vector.css
+  content/branding/veilryn-guard.css
   content/branding/veilryn-settings-icon.svg
   content/branding/veilryn-studio-icon.svg
   content/branding/veilryn-plugins-icon.svg

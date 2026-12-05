@@ -65,7 +65,7 @@ function setColor(id, value) {
 
 // The colour in use for a slot: set by the palette or the user, else what the browser window computes from
 // the Veilryn sheets' default. null for slots that have no default of their own.
-function effective(id, tokens) {
+export function effective(id, tokens) {
   if (tokens[id]) {
     return tokens[id];
   }

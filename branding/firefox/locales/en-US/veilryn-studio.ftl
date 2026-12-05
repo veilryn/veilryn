@@ -158,3 +158,69 @@ veilryn-studio-status-exported = Palette exported.
 veilryn-studio-status-write-failed = The file could not be written.
 veilryn-studio-status-imported = Imported “{ $name }”. Choose Use to apply it.
 veilryn-studio-status-bad-file = That file is not a valid Veilryn palette.
+
+## Custom CSS
+
+veilryn-studio-css = Custom CSS
+veilryn-studio-css-keywords =
+    .data-keywords = css style stylesheet advanced code userchrome
+veilryn-studio-css-warning = For Veilryn's own windows only, never websites. Only use CSS you understand: it can rearrange or disguise the browser's interface. If it goes wrong, switch it off here, or start Veilryn in Troubleshoot Mode.
+veilryn-studio-css-enabled = Use my custom CSS
+veilryn-studio-css-enabled-hint = While it is on, the address bar and security indicators are protected: they stay visible and the address keeps fixed colours.
+veilryn-studio-css-text =
+    .aria-label = Custom CSS
+    .placeholder = #nav-bar {"{"} padding-block: 4px !important; {"}"}
+veilryn-studio-css-preview = Live preview
+veilryn-studio-css-apply = Save and apply
+veilryn-studio-css-revert = Revert
+veilryn-studio-css-import = Import CSS
+veilryn-studio-css-export = Export CSS
+veilryn-studio-css-confirm-title = Use custom CSS?
+veilryn-studio-css-confirm-body = Custom CSS can change how Veilryn looks in ways that mislead you. Only turn it on for CSS you wrote or have read and understood.
+veilryn-studio-css-status-errors = Fix the problems listed above. Nothing was applied.
+veilryn-studio-css-status-preview = Previewing in your browser windows. Not saved.
+veilryn-studio-css-status-preview-off = Preview off.
+veilryn-studio-css-status-applied = Saved and applied.
+veilryn-studio-css-status-saved = Saved. Custom CSS is off.
+veilryn-studio-css-status-reverted = Back to the saved stylesheet.
+veilryn-studio-css-status-imported = Loaded into the editor. Read it, then preview or apply it.
+veilryn-studio-css-status-read-failed = That file could not be read, or is larger than 256 KB.
+veilryn-studio-css-status-exported = Stylesheet exported.
+veilryn-studio-css-hooks = Useful selectors
+veilryn-studio-css-hooks-list = #navigator-toolbox, #TabsToolbar, .tabbrowser-tab, #nav-bar, #urlbar, #PanelUI-menu-button, sidebar-main, #sidebar-box, menupopup, panel, findbar, notification-message. Colours are variables such as --veil-bg-primary, --veil-text-primary, --veil-accent-strong and --veil-tab-active-bg; the Custom colours page lists what each one paints.
+veilryn-studio-css-rules = Not allowed: backslash escapes, @import and other loading rules, url() except inline images, and functions such as image-set() and attr(). As in userChrome.css, add !important so your rule wins over the browser's own styles.
+
+veilryn-studio-css-sheet = Stylesheet
+veilryn-studio-css-sheet-on = Use this stylesheet
+veilryn-studio-css-name =
+    .placeholder = Stylesheet name
+    .aria-label = Stylesheet name
+veilryn-studio-css-new = New
+veilryn-studio-css-rename = Rename
+veilryn-studio-css-new-name = Stylesheet { $n }
+veilryn-studio-css-delete-title = Delete stylesheet
+veilryn-studio-css-delete-body = Delete the stylesheet “{ $name }”? Its CSS is removed from your profile.
+veilryn-studio-css-discard-title = Unsaved changes
+veilryn-studio-css-discard-body = Discard the changes you have not saved?
+veilryn-studio-css-status-full = You can have up to { $max } stylesheets. Delete one first.
+veilryn-studio-css-status-created = New stylesheet created.
+veilryn-studio-css-status-renamed = Renamed.
+veilryn-studio-css-status-deleted = Stylesheet deleted.
+veilryn-studio-css-token-name = Variable
+veilryn-studio-css-token-meaning = Paints
+veilryn-studio-css-token-value = Now
+veilryn-studio-css-token-unset = not set
+veilryn-studio-css-token-fallback = Variables marked “not set” only exist once you choose a colour for them, so give a fallback: var(--veil-menu-bg, var(--veil-bg-panel)).
+
+## Problems in custom CSS ($line is the line number)
+
+veilryn-studio-css-error-type = Line { $line }: this is not a stylesheet.
+veilryn-studio-css-error-size = Line { $line }: the stylesheet is larger than 256 KB.
+veilryn-studio-css-error-escape = Line { $line }: backslash escapes are not allowed. Type the character itself.
+veilryn-studio-css-error-control = Line { $line }: control characters are not allowed.
+veilryn-studio-css-error-comment = Line { $line }: this comment is never closed.
+veilryn-studio-css-error-string = Line { $line }: this text in quotes is never closed.
+veilryn-studio-css-error-at-rule = Line { $line }: { $name } is not allowed.
+veilryn-studio-css-error-url = Line { $line }: url() may only hold an inline image (data:image/…) or a chrome://branding/content/ file.
+veilryn-studio-css-error-function = Line { $line }: { $name } is not allowed.
+veilryn-studio-css-error-property = Line { $line }: { $name } is not allowed.

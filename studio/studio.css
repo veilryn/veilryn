@@ -422,3 +422,73 @@ details .slot-line {
   justify-content: space-between;
   gap: 12px;
 }
+
+/* ---- Custom CSS ---- */
+#css-text {
+  width: 100%;
+  min-height: 320px;
+  margin-top: 10px;
+  padding: 12px;
+  resize: vertical;
+  background: var(--veil-bg-main);
+  border: 1px solid var(--line);
+  color: var(--veil-text-primary);
+  font: 13px/1.5 ui-monospace, "Cascadia Mono", Consolas, monospace !important;
+  tab-size: 2;
+}
+#css-editor[aria-invalid="true"] > * {
+  border-color: #d45468 !important;
+}
+#css-editor .cm-host {
+  margin-top: 10px;
+}
+#css-errors .link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  text-decoration: underline;
+  cursor: pointer;
+}
+label.inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+#css-sheet {
+  flex: 1;
+}
+#css-name {
+  flex: 1;
+  min-width: 160px;
+}
+#css-tokens {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+#css-tokens th,
+#css-tokens td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--line);
+  text-align: start;
+}
+#css-tokens code {
+  font-family: ui-monospace, Consolas, monospace;
+}
+#css-errors {
+  margin: 8px 0;
+  padding: 0;
+  list-style: none;
+  color: #ee8b9b;
+  font-size: 12px;
+}
+.mini[aria-pressed="true"] {
+  border-color: var(--veil-text-primary);
+}
+p.notice {
+  display: block;
+  margin-top: 0;
+}

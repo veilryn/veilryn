@@ -384,6 +384,10 @@ let registered = null;
 export const VeilrynStudio = {
   /** Called once at startup (patches/0022), after the Veilryn sheets are registered. */
   init() {
+    // The user's own CSS (stage 4); like this sheet, not started in Troubleshoot Mode.
+    ChromeUtils.importESModule("resource:///modules/VeilrynStudioCSS.sys.mjs")
+      .VeilrynStudioCSS.init()
+      .catch(console.error);
     this.apply();
     // Saved palettes alone change nothing on screen.
     Services.prefs.addObserver("veilryn.studio.", (_subject, _topic, pref) => pref != USER_PALETTES_PREF && this.apply());

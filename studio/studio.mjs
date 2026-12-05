@@ -11,6 +11,7 @@ import {
   COLORS_PREF,
 } from "resource:///modules/VeilrynStudio.sys.mjs";
 import { initColors, renderColors } from "chrome://browser/content/veilryn-studio/colors.mjs";
+import { initCss, renderCss } from "chrome://browser/content/veilryn-studio/css.mjs";
 
 // What each category's Reset clears.
 const CATEGORY_PREFS = {
@@ -19,6 +20,8 @@ const CATEGORY_PREFS = {
   custom: [COLORS_PREF],
   tabs: ["veilryn.density.compact", "veilryn.tabs.square"],
   type: ["veilryn.font.chakra"],
+  // Switches custom CSS off; the stylesheet itself is kept.
+  css: ["veilryn.studio.css.enabled"],
 };
 // Card colours of the default look, which has no overrides (veilryn-content.css section 0).
 const DEFAULT_CARD = {
@@ -81,6 +84,7 @@ function render() {
   // Other palettes bring their own accent.
   $("#accent").disabled = palette != "veilryn";
   renderColors();
+  renderCss();
 }
 
 // With a search, matching settings of every category show; without one, the selected category.
@@ -164,6 +168,7 @@ Services.prefs.addObserver("veilryn.", observer);
 window.addEventListener("unload", () => Services.prefs.removeObserver("veilryn.", observer), { once: true });
 
 initColors();
+initCss().catch(console.error);
 show();
 await buildPalettes();
 await document.l10n.ready;

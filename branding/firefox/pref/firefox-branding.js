@@ -45,6 +45,9 @@ pref("veilryn.accent", "silver"); // silver, crimson, cyan, violet, amber, white
 pref("veilryn.studio.palette", "veilryn");
 pref("veilryn.studio.colors", "{}");
 pref("veilryn.studio.userPalettes", "[]");
+pref("veilryn.studio.css.enabled", false);
+// Custom CSS stylesheets [{id, name, enabled}]; "custom" is <profile>/veilryn-studio/css/custom.css.
+pref("veilryn.studio.css.profiles", "[{\"id\":\"custom\",\"name\":\"My stylesheet\",\"enabled\":true}]");
 pref("veilryn.density.compact", false);
 pref("veilryn.tabs.square", false);
 
