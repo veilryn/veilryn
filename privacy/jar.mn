@@ -14,3 +14,4 @@ browser.jar:
     content/browser/veilryn-studio/profiles.mjs (studio/profiles.mjs)
     content/browser/veilryn-studio/backgrounds.mjs (studio/backgrounds.mjs)
     content/browser/veilryn-studio/sounds.mjs (studio/sounds.mjs)
+    content/browser/veilryn-studio/motion.mjs (studio/motion.mjs)

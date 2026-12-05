@@ -506,29 +506,30 @@
 
 /* =====================================================================
    11. SETTINGS: Sweep motion and the animated background. Transform and
-   opacity only; everything stops under prefers-reduced-motion.
+   opacity only; everything stops under prefers-reduced-motion. The motion
+   presets (section 12) retime the entrances and hovers; "none" stops all.
    ===================================================================== */
 @-moz-document url-prefix("about:preferences"), url-prefix("about:settings") {
   /* Pane entrance: the pane slides in from the right and sweeps open from the left */
   setting-pane:not([hidden]) {
-    animation: sweepPane 340ms cubic-bezier(0.23, 1, 0.32, 1) both;
+    animation: sweepPane calc(340ms * var(--veil-motion-scale, 1)) var(--veil-motion-easing, cubic-bezier(0.23, 1, 0.32, 1)) both;
   }
   /* Groups stagger in after the pane */
   setting-pane:not([hidden]) setting-group {
-    animation: sweepGroup 340ms cubic-bezier(0.23, 1, 0.32, 1) both;
+    animation: sweepGroup calc(340ms * var(--veil-motion-scale, 1)) var(--veil-motion-easing, cubic-bezier(0.23, 1, 0.32, 1)) both;
   }
-  setting-pane:not([hidden]) setting-group:nth-child(2) { animation-delay: 45ms; }
-  setting-pane:not([hidden]) setting-group:nth-child(3) { animation-delay: 90ms; }
-  setting-pane:not([hidden]) setting-group:nth-child(4) { animation-delay: 135ms; }
-  setting-pane:not([hidden]) setting-group:nth-child(5) { animation-delay: 180ms; }
-  setting-pane:not([hidden]) setting-group:nth-child(n+6) { animation-delay: 225ms; }
+  setting-pane:not([hidden]) setting-group:nth-child(2) { animation-delay: calc(45ms * var(--veil-motion-scale, 1)); }
+  setting-pane:not([hidden]) setting-group:nth-child(3) { animation-delay: calc(90ms * var(--veil-motion-scale, 1)); }
+  setting-pane:not([hidden]) setting-group:nth-child(4) { animation-delay: calc(135ms * var(--veil-motion-scale, 1)); }
+  setting-pane:not([hidden]) setting-group:nth-child(5) { animation-delay: calc(180ms * var(--veil-motion-scale, 1)); }
+  setting-pane:not([hidden]) setting-group:nth-child(n+6) { animation-delay: calc(225ms * var(--veil-motion-scale, 1)); }
 
   /* Cards are a little see-through so the background shows through them */
   setting-group {
     background-color: color-mix(in srgb, var(--veil-bg-panel) 84%, transparent) !important;
     -webkit-backdrop-filter: blur(6px);
     backdrop-filter: blur(6px);
-    transition: border-color 200ms ease-out;
+    transition: border-color calc(200ms * var(--veil-motion-scale, 1)) ease-out;
   }
   setting-group:hover {
     border-color: color-mix(in srgb, var(--veil-accent-strong) 35%, var(--veil-border)) !important;
@@ -536,7 +537,7 @@
 
   /* Navigation: items lift a few pixels on hover */
   moz-page-nav-button {
-    transition: transform 200ms cubic-bezier(0.23, 1, 0.32, 1);
+    transition: transform calc(200ms * var(--veil-motion-scale, 1)) var(--veil-motion-easing, cubic-bezier(0.23, 1, 0.32, 1));
   }
   moz-page-nav-button:hover {
     transform: translateX(4px);
@@ -833,5 +834,36 @@
     :root[data-vector] .veilryn-feedback {
       width: 232px;
     }
+  }
+}
+
+
+/* =====================================================================
+   12. MOTION PRESETS for Veilryn's pages; the same as veilryn-chrome.css
+   section 8b (a test compares them).
+   ===================================================================== */
+@-moz-document url("about:newtab"), url("about:home"),
+               url-prefix("about:studio"), url-prefix("about:preferences"), url-prefix("about:settings"),
+               url-prefix("about:addons"),
+               url-prefix("chrome://browser/content/preferences/"),
+               url-prefix("about:config"), url-prefix("about:downloads"),
+               url-prefix("about:neterror"), url-prefix("about:certerror"),
+               url-prefix("about:privatebrowsing"), url-prefix("about:support"),
+               url-prefix("about:profiles"), url-prefix("about:logins"),
+               url-prefix("about:protections") {
+@media (prefers-reduced-motion: no-preference) {
+  @media -moz-pref("veilryn.studio.motion", "none")       { :root { --veil-motion-scale: 0; --veil-motion-travel: 0px; --veil-motion-zoom: 1; } }
+  @media -moz-pref("veilryn.studio.motion", "minimal")    { :root { --veil-motion-scale: 0.6; --veil-motion-travel: 0px; --veil-motion-zoom: 1; } }
+  @media -moz-pref("veilryn.studio.motion", "smooth")     { :root { --veil-motion-scale: 1.4; --veil-motion-easing: cubic-bezier(0.22, 1, 0.36, 1); } }
+  @media -moz-pref("veilryn.studio.motion", "fast")       { :root { --veil-motion-scale: 0.5; } }
+  @media -moz-pref("veilryn.studio.motion", "fluid")      { :root { --veil-motion-scale: 1.8; --veil-motion-easing: cubic-bezier(0.34, 1.3, 0.64, 1); --veil-motion-travel: -8px; } }
+  @media -moz-pref("veilryn.studio.motion", "futuristic") { :root { --veil-motion-scale: 1.2; --veil-motion-easing: cubic-bezier(0.16, 1, 0.3, 1); --veil-motion-travel: -10px; --veil-motion-zoom: 0.92; } }
+}
+}
+
+@-moz-document url-prefix("about:preferences"), url-prefix("about:settings") {
+  @media -moz-pref("veilryn.studio.motion", "none") {
+    body::before, body::after { animation: none !important; }
+    moz-page-nav-button:hover { transform: none; }
   }
 }

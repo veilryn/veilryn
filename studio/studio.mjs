@@ -15,6 +15,7 @@ import { initCss, renderCss } from "chrome://browser/content/veilryn-studio/css.
 import { initProfiles, renderProfiles } from "chrome://browser/content/veilryn-studio/profiles.mjs";
 import { initBackgrounds, renderBackgrounds } from "chrome://browser/content/veilryn-studio/backgrounds.mjs";
 import { initSounds, renderSounds } from "chrome://browser/content/veilryn-studio/sounds.mjs";
+import { initMotion, renderMotion } from "chrome://browser/content/veilryn-studio/motion.mjs";
 
 // What each category's Reset clears.
 const CATEGORY_PREFS = {
@@ -32,6 +33,7 @@ const CATEGORY_PREFS = {
   // Sound files nothing uses any more are deleted at the next upload or start.
   sounds: ["veilryn.studio.sounds.enabled", "veilryn.studio.sounds"],
   keyboard: ["veilryn.studio.keyboard.enabled", "veilryn.studio.keyboard"],
+  motion: ["veilryn.studio.motion", "veilryn.studio.motion.custom", "veilryn.studio.effects", "veilryn.studio.animations"],
 };
 // Card colours of the default look, which has no overrides (veilryn-content.css section 0).
 const DEFAULT_CARD = {
@@ -98,6 +100,7 @@ function render() {
   renderProfiles().catch(console.error);
   renderBackgrounds().catch(console.error);
   renderSounds();
+  renderMotion();
 }
 
 // With a search, matching settings of every category show; without one, the selected category.
@@ -188,6 +191,7 @@ initCss().catch(console.error);
 initProfiles();
 initBackgrounds();
 initSounds();
+initMotion();
 show();
 await buildPalettes();
 await document.l10n.ready;

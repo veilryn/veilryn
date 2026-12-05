@@ -20,10 +20,26 @@
  *   veilryn.studio.userPalettes  JSON [{name, colors}], palettes the user saved or imported
  */
 
+import { ANIMATIONS_PREF, parseAnimations, animationRules, markMenus } from "./VeilrynStudioAnimations.sys.mjs";
+
 export const PALETTE_PREF = "veilryn.studio.palette";
 export const COLORS_PREF = "veilryn.studio.colors";
 export const USER_PALETTES_PREF = "veilryn.studio.userPalettes";
 const MAX_COLORS_JSON = 16 * 1024;
+
+// Animations and effects (stage 9). The presets are static CSS (veilryn-chrome.css section 8b); only "custom"
+// and the effects are generated here.
+export const MOTION_PREF = "veilryn.studio.motion";
+export const MOTION_CUSTOM_PREF = "veilryn.studio.motion.custom";
+export const EFFECTS_PREF = "veilryn.studio.effects";
+export const MOTION_PRESETS = ["default", "none", "minimal", "smooth", "fast", "fluid", "futuristic", "custom"];
+export const EASINGS = { standard: "ease-out", smooth: "cubic-bezier(0.22, 1, 0.36, 1)", spring: "cubic-bezier(0.34, 1.3, 0.64, 1)" };
+/** name -> [least, most, default]. speed is the length of animations in percent of Firefox's. */
+export const CUSTOM_RANGES = { speed: [0, 300, 100], travel: [0, 16, 4] };
+export const EFFECT_RANGES = { glow: [0, 100, 0], shadow: [0, 100, 0], hover: [0, 100, 0] };
+// Where Firefox draws menu shadows in CSS (toolkit popup.css). macOS draws its own, and Linux without
+// compositing would show the margin as a black frame.
+export const SHADOW_MEDIA = "(not (-moz-platform: macos)) and ((not (-moz-platform: linux)) or (-moz-gtk-csd-transparency-available))";
 
 /**
  * The colour slots, each one --veil-<id> token. `group` orders the editor. `content` = also used by Veilryn's about:
@@ -341,12 +357,64 @@ const PANEL_VARS = {
 };
 const SHADE_SOURCES = [...BASE, "urlbar-bg", "urlbar-text"];
 
+function parseNumbers(json, ranges) {
+  let obj = null;
+  try {
+    obj = typeof json == "string" && json.length <= 1024 ? JSON.parse(json) : null;
+  } catch (e) {}
+  const out = Object.fromEntries(
+    Object.entries(ranges).map(([name, [least, most, fallback]]) => {
+      const value = obj?.[name];
+      return [name, Number.isFinite(value) ? Math.round(Math.min(most, Math.max(least, value))) : fallback];
+    })
+  );
+  return { out, obj };
+}
+
+/** The motion prefs as {preset, speed, travel, easing, glow, shadow, hover}; anything invalid becomes the default. */
+export function parseMotion(preset = "default", customJson = "{}", effectsJson = "{}") {
+  const custom = parseNumbers(customJson, CUSTOM_RANGES);
+  const easing = custom.obj?.easing;
+  return {
+    preset: MOTION_PRESETS.includes(preset) ? preset : "default",
+    ...custom.out,
+    easing: Object.hasOwn(EASINGS, easing) ? easing : "standard",
+    ...parseNumbers(effectsJson, EFFECT_RANGES).out,
+  };
+}
+
+/** Rules for custom motion and effects. Only numbers from parseMotion and constant text go in. */
+export function motionRules(m) {
+  const chrome = [];
+  const content = [];
+  if (m.preset == "custom") {
+    const vars = `--veil-motion-scale: ${m.speed / 100}; --veil-motion-easing: ${EASINGS[m.easing]}; --veil-motion-travel: ${-m.travel}px; --veil-motion-zoom: ${m.travel ? 0.96 : 1};`;
+    const rule = `@media (prefers-reduced-motion: no-preference) { :root { ${vars} } }`;
+    chrome.push(rule);
+    content.push(rule);
+  }
+  // Effects are paint, not motion; each does nothing at 0.
+  if (m.glow) {
+    chrome.push(`#tabbrowser-tabs[orient="horizontal"] .tab-background:is([selected], [multiselected]) { box-shadow: inset 0 -2px 0 var(--veil-accent), inset 0 -12px 14px -10px color-mix(in srgb, var(--veil-accent-strong) ${m.glow}%, transparent) !important; }`);
+  }
+  if (m.shadow) {
+    chrome.push(`@media ${SHADOW_MEDIA} { :root, panel, menupopup { --panel-box-shadow-margin: ${4 + Math.round(m.shadow / 10)}px !important; --panel-box-shadow: 0 2px calc(var(--panel-box-shadow-margin) - 2px) rgba(0, 0, 0, ${(0.2 + m.shadow * 0.006).toFixed(2)}) !important; } }`);
+  }
+  if (m.hover) {
+    chrome.push(`.toolbarbutton-1:not([disabled]):hover > :is(.toolbarbutton-icon, .toolbarbutton-badge-stack), .tabbrowser-tab:hover:not([selected]) .tab-background { filter: brightness(${(1 + m.hover * 0.006).toFixed(2)}) !important; }`);
+  }
+  return { chrome, content };
+}
+
 /**
  * The generated stylesheet for these tokens: "" when nothing is overridden (the default look, exactly).
  * Each scope is its own block, so nothing can leave the scope it was opened in.
  */
-export function buildSheet(tokens) {
-  if (!Object.keys(tokens).length) {
+export function buildSheet(tokens, motion = parseMotion(), animations = parseAnimations()) {
+  const extra = motionRules(motion);
+  // The motion preset "none" switches the per-moment styles off too.
+  const moments = animationRules(motion.preset == "none" ? parseAnimations() : animations);
+  if (!Object.keys(tokens).length && ![extra.chrome, extra.content, moments.chrome, moments.newtab].some(list => list.length)) {
     return "";
   }
   const isGradient = value => value.startsWith("linear-gradient(");
@@ -373,6 +441,9 @@ export function buildSheet(tokens) {
       blocks[scope].push(`${selector} { background-image: ${tokens[id]} !important; }`);
     }
   }
+  blocks.chrome.push(...extra.chrome, ...moments.chrome);
+  blocks.content.push(...extra.content);
+  blocks.newtab.push(...moments.newtab);
   return Object.entries(blocks)
     .filter(([, rules]) => rules.length)
     .map(([scope, rules]) => `@-moz-document ${scopeOf[scope]} { ${rules.join(" ")} }\n`)
@@ -421,7 +492,11 @@ export const VeilrynStudio = {
       registered = null;
     }
     try {
-      let css = buildSheet(resolveTokens(this.paletteId, parseColors(Services.prefs.getStringPref(COLORS_PREF, "{}"))));
+      const pref = (name, fallback) => Services.prefs.getStringPref(name, fallback);
+      const motion = parseMotion(pref(MOTION_PREF, "default"), pref(MOTION_CUSTOM_PREF, "{}"), pref(EFFECTS_PREF, "{}"));
+      const animations = parseAnimations(pref(ANIMATIONS_PREF, "{}"));
+      markMenus(motion.preset != "none" && animations["menu-open"].style != "default");
+      let css = buildSheet(resolveTokens(this.paletteId, parseColors(pref(COLORS_PREF, "{}"))), motion, animations);
       if (css) {
         registered = Services.io.newURI("data:text/css;charset=utf-8," + encodeURIComponent(css));
         sss.loadAndRegisterSheet(registered, sss.USER_SHEET);

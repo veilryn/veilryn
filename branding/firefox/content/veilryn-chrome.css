@@ -550,6 +550,57 @@ moz-message-bar {
     --veil-transition: 0ms linear;
   }
 }
+
+
+/* =====================================================================
+   8b. MOTION PRESETS (Customization Studio > Animations)
+   "default" declares nothing: Firefox's own motion. A preset sets one
+   length factor and, for some, an easing and how far panels travel; the
+   "custom" values come from privacy/modules/VeilrynStudio.sys.mjs. All of
+   it only without prefers-reduced-motion. Nothing goes below 1ms: closing
+   a tab and the app menu's sub-views wait for a transition to end, and a
+   zero-length one never starts.
+   The presets are repeated in veilryn-content.css; a test compares them.
+   ===================================================================== */
+@media (prefers-reduced-motion: no-preference) {
+  @media -moz-pref("veilryn.studio.motion", "none")       { :root { --veil-motion-scale: 0; --veil-motion-travel: 0px; --veil-motion-zoom: 1; } }
+  @media -moz-pref("veilryn.studio.motion", "minimal")    { :root { --veil-motion-scale: 0.6; --veil-motion-travel: 0px; --veil-motion-zoom: 1; } }
+  @media -moz-pref("veilryn.studio.motion", "smooth")     { :root { --veil-motion-scale: 1.4; --veil-motion-easing: cubic-bezier(0.22, 1, 0.36, 1); } }
+  @media -moz-pref("veilryn.studio.motion", "fast")       { :root { --veil-motion-scale: 0.5; } }
+  @media -moz-pref("veilryn.studio.motion", "fluid")      { :root { --veil-motion-scale: 1.8; --veil-motion-easing: cubic-bezier(0.34, 1.3, 0.64, 1); --veil-motion-travel: -8px; } }
+  @media -moz-pref("veilryn.studio.motion", "futuristic") { :root { --veil-motion-scale: 1.2; --veil-motion-easing: cubic-bezier(0.16, 1, 0.3, 1); --veil-motion-travel: -10px; --veil-motion-zoom: 0.92; } }
+
+  /* Firefox's tokens; each fallback is Firefox 161's own value
+     (design-system/tokens-shared.css, panelUI-shared.css, tabs.css). */
+  @media -moz-pref("veilryn.studio.motion", "none"),
+         -moz-pref("veilryn.studio.motion", "minimal"),
+         -moz-pref("veilryn.studio.motion", "smooth"),
+         -moz-pref("veilryn.studio.motion", "fast"),
+         -moz-pref("veilryn.studio.motion", "fluid"),
+         -moz-pref("veilryn.studio.motion", "futuristic"),
+         -moz-pref("veilryn.studio.motion", "custom") {
+    :root, panel, menupopup {
+      --veil-transition: max(1ms, calc(120ms * var(--veil-motion-scale, 1))) var(--veil-motion-easing, ease-out) !important;
+      --panel-motion-duration-enter: max(1ms, calc(150ms * var(--veil-motion-scale, 1))) !important;
+      --panel-motion-duration-exit: max(1ms, calc(120ms * var(--veil-motion-scale, 1))) !important;
+      --panel-motion-duration-fade: max(1ms, calc(120ms * var(--veil-motion-scale, 1))) !important;
+      --panel-motion-easing: var(--veil-motion-easing, cubic-bezier(0.2, 0, 0, 1)) !important;
+      --panel-motion-translate-y: var(--veil-motion-travel, -4px) !important;
+      --panel-motion-scale: var(--veil-motion-zoom, 0.96) !important;
+      --sidebar-motion-duration-enter: max(1ms, calc(200ms * var(--veil-motion-scale, 1))) !important;
+      --sidebar-motion-duration-exit: max(1ms, calc(160ms * var(--veil-motion-scale, 1))) !important;
+      --sidebar-motion-easing: var(--veil-motion-easing, cubic-bezier(0.2, 0, 0, 1)) !important;
+      --sidebar-panel-motion-duration-enter: max(1ms, calc(230ms * var(--veil-motion-scale, 1))) !important;
+      --sidebar-panel-motion-duration-exit: max(1ms, calc(190ms * var(--veil-motion-scale, 1))) !important;
+      --sidebar-panel-content-motion-duration-fade: max(1ms, calc(130ms * var(--veil-motion-scale, 1))) !important;
+      --panelui-subview-transition-duration: max(1ms, calc(150ms * var(--veil-motion-scale, 1))) !important;
+    }
+    /* Opening and closing tabs: Firefox's own width transition, only retimed. */
+    #tabbrowser-tabs[orient="horizontal"] {
+      --tab-width-transition: min-width max(1ms, calc(100ms * var(--veil-motion-scale, 1))) ease-out, max-width max(1ms, calc(100ms * var(--veil-motion-scale, 1))) ease-out !important;
+    }
+  }
+}
 } /* end of chrome:// scope */
 
 

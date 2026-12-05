@@ -31,6 +31,7 @@
       <button type="button" data-category="backgrounds"><span class="mark" aria-hidden="true">▸</span><span data-l10n-id="veilryn-studio-bg"></span><span class="num" aria-hidden="true">07</span></button>
       <button type="button" data-category="sounds"><span class="mark" aria-hidden="true">▸</span><span data-l10n-id="veilryn-studio-sound"></span><span class="num" aria-hidden="true">08</span></button>
       <button type="button" data-category="keyboard"><span class="mark" aria-hidden="true">▸</span><span data-l10n-id="veilryn-studio-key"></span><span class="num" aria-hidden="true">09</span></button>
+      <button type="button" data-category="motion"><span class="mark" aria-hidden="true">▸</span><span data-l10n-id="veilryn-studio-motion"></span><span class="num" aria-hidden="true">10</span></button>
     </nav>
     <button type="button" id="reset-all" class="bar" data-l10n-id="veilryn-studio-reset-all"></button>
   </aside>
@@ -211,6 +212,39 @@
         <p class="notice" id="snd-off" data-l10n-id="veilryn-studio-sound-off"></p>
         <ul id="snd-events"></ul>
         <p class="hint" id="snd-status" role="status"></p>
+      </div>
+      <button type="button" class="bar reset" data-l10n-id="veilryn-studio-reset"></button>
+    </section>
+    <section data-category="motion" aria-labelledby="h-motion">
+      <h2 id="h-motion" data-l10n-id="veilryn-studio-motion"></h2>
+      <div class="setting" data-l10n-id="veilryn-studio-motion-keywords" data-l10n-attrs="data-keywords">
+        <p class="notice" id="motion-reduced" data-l10n-id="veilryn-studio-motion-reduced"></p>
+        <div class="control"><label for="motion-preset" data-l10n-id="veilryn-studio-motion-preset"></label><select id="motion-preset" aria-describedby="motion-hint"></select></div>
+        <p class="hint" id="motion-hint" data-l10n-id="veilryn-studio-motion-hint"></p>
+        <div id="motion-custom">
+          <div class="control"><label for="motion-speed" data-l10n-id="veilryn-studio-motion-speed"></label><input type="range" id="motion-speed"><output id="motion-speed-value"></output></div>
+          <div class="control"><label for="motion-easing" data-l10n-id="veilryn-studio-motion-easing"></label><select id="motion-easing"></select></div>
+          <div class="control"><label for="motion-travel" data-l10n-id="veilryn-studio-motion-travel"></label><input type="range" id="motion-travel"><output id="motion-travel-value"></output></div>
+        </div>
+      </div>
+      <div class="setting" data-l10n-id="veilryn-studio-anim-keywords" data-l10n-attrs="data-keywords">
+        <h3 data-l10n-id="veilryn-studio-anim-title"></h3>
+        <p class="hint" data-l10n-id="veilryn-studio-anim-hint"></p>
+        <div class="sets" role="group" data-l10n-id="veilryn-studio-anim-sets">
+          <button type="button" class="bar mini" data-anim-set="default" data-l10n-id="veilryn-studio-anim-set-default"></button>
+          <button type="button" class="bar mini" data-anim-set="calm" data-l10n-id="veilryn-studio-anim-set-calm"></button>
+          <button type="button" class="bar mini" data-anim-set="playful" data-l10n-id="veilryn-studio-anim-set-playful"></button>
+          <button type="button" class="bar mini" data-anim-set="cyber" data-l10n-id="veilryn-studio-anim-set-cyber"></button>
+          <button type="button" class="bar mini" data-anim-set="warp" data-l10n-id="veilryn-studio-anim-set-warp"></button>
+        </div>
+        <!-- Visual only: each control has its own label. -->
+        <div class="moment head" aria-hidden="true"><span></span><span data-l10n-id="veilryn-studio-anim-head-style"></span><span id="anim-head-length" data-l10n-id="veilryn-studio-anim-head-length"></span><span id="anim-head-strength" data-l10n-id="veilryn-studio-anim-head-strength"></span></div>
+        <ul id="anim-list"></ul>
+      </div>
+      <div class="setting" data-l10n-id="veilryn-studio-motion-effects-keywords" data-l10n-attrs="data-keywords">
+          <div class="control"><label for="motion-glow" data-l10n-id="veilryn-studio-motion-glow"></label><input type="range" id="motion-glow"><output id="motion-glow-value"></output></div>
+          <div class="control"><label for="motion-shadow" data-l10n-id="veilryn-studio-motion-shadow"></label><input type="range" id="motion-shadow"><output id="motion-shadow-value"></output></div>
+          <div class="control"><label for="motion-hover" data-l10n-id="veilryn-studio-motion-hover"></label><input type="range" id="motion-hover"><output id="motion-hover-value"></output></div>
       </div>
       <button type="button" class="bar reset" data-l10n-id="veilryn-studio-reset"></button>
     </section>

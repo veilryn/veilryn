@@ -206,12 +206,33 @@ Built: a section of `privacy/modules/VeilrynStudioSounds.sys.mjs` (it shares the
 - AltGr is Ctrl+Alt on Windows, so characters typed with it are silent. Other built-in pages (Settings) and the sidebar are silent: they are other documents.
 - Not checked: how the packs sound, a real keyboard (all typing was Marionette's, which is trusted), IME composition and held keys in the browser (unit tests only), the file dialog, Linux and macOS.
 
-### Stage 9: animations and effects (Sonnet)
-- Tokens: `--veil-transition` (exists), plus `--veil-motion-fast/normal/slow`, `--veil-hover-intensity`, `--veil-glow`, `--veil-shadow`, `--veil-blur`, `--veil-panel-opacity`, `--veil-radius-*` (exist), `--veil-space-*` (exist).
-- Use them in tab open/close (Firefox's `.tabbrowser-tab[fadein]` transitions), menus/panels (`panel` `-moz-window-*` transitions where supported), sidebar, buttons, notifications, the Studio's own navigation.
-- Presets None, Minimal, Smooth, Fast, Fluid, Futuristic, Custom via `@media -moz-pref("veilryn.studio.motion", "...")`; numeric custom values through the engine (validated ranges). Global off pref; `prefers-reduced-motion` forces None.
-- Transparency/blur of panels: only where the OS supports translucent popups (`-moz-window-transparency`, macOS vibrancy, Windows Mica); otherwise hide those controls (rule 9).
-- Never animate layout-heavy properties in hot paths; only `opacity`, `transform`, colour.
+### Stage 9: animations and effects — DONE (Sonnet)
+Built: veilryn-chrome.css section 8b and veilryn-content.css section 12 (presets), `motionRules()` in VeilrynStudio.sys.mjs (custom values and effects), the Animations category in about:studio (`studio/motion.mjs`). Tests: `privacy/tests/studio-motion.test.mjs`.
+- `veilryn.studio.motion`: default, none, minimal, smooth, fast, fluid, futuristic, custom. Default declares nothing. None is the off switch; there is no second pref.
+- A preset sets one length factor (`--veil-motion-scale`), sometimes an easing and a menu travel, and retimes Firefox 161's own tokens for menus and panels, app-menu sub-views, the sidebar and tab open/close; also `--veil-transition`, the Settings entrance and hover motion, and the Studio's category rail. None also stops the Settings background drift. No new layout animation: tabs keep Firefox's width transition, retimed.
+- Nothing in Firefox's chrome goes below 1ms, because tab close and the sub-views wait for a transition to end.
+- Custom: length 0–300%, easing (standard, smooth, spring), menu travel 0–16px, in `veilryn.studio.motion.custom`; effects (active tab glow, menu shadow, hover brightness, 0 = off) in `veilryn.studio.effects`. Both parsed as untrusted and written out only as clamped numbers or constant text.
+- `prefers-reduced-motion` wins over every preset and custom: none of it applies then. Effects are paint and stay. The menu shadow applies only where Firefox draws shadows in CSS (not macOS, not Linux without compositing), and its control is hidden elsewhere.
+- Checked in the build: for every preset and both custom lengths, a real tab's transition, the app menu's, and the time to close a tab, open the menu, slide a sub-view and back; the sidebar's view transition (230/190ms default, 1ms None, 690/570ms at 300%); Settings under default, None, Fast and custom; reduced motion over custom 300% (test profile); effect values on the real tab, panel and button; a web page sees no motion variables. One popup-hide timed out once under None in the first run, cause not recorded; clicking a sub-view's back and closing the menu in the same step then succeeded 20/20 under None, 10/10 under custom length 0 and 10/10 under default, and plain open and close under None another 32 times. The reduced-motion notice shows when it should.
+- Left out: blur and panel opacity (Windows needs the Mica popup material, which Veilryn's opaque panels don't use), notification bar motion, motion in style profiles.
+- Not checked: how any of it looks by eye, vertical tabs, Linux and macOS.
+
+### Stage 9b: a style for each moment — DONE (Sonnet)
+Intent: the user decides how lively the whole browser is, moment by moment. Non-goals: building animations from scratch. Anti-goals: anything on a website, or anything a page could detect.
+Approaches: (1) a list of styles per event with length and strength, plus themed sets — **chosen**; (2) that plus an editor for start and end position, size, rotation, blur and easing — more expressive, much more to build, easy to make broken results; can be added later on top of 1.
+- Events: tab opens, tab closes, switching tabs, toolbar menus and panels open, right-click and menu-bar menus open, address bar list opens, sidebar opens, notification bar appears, button hover, button press, page loading, new tab page appears.
+- Styles: Default, Fade, Pop, Slide, Drop, Flip, Spin, Bounce, Warp, Glitch. Page loading (repeating): Default, Pulse, Blink, Glow, Rainbow. Each event: length and strength.
+- Themed sets fill every event at once: Calm, Playful, Cyber, Warp; "Default" clears them.
+- Preview: a sample tile beside each row plays that row's style.
+Built: `privacy/modules/VeilrynStudioAnimations.sys.mjs`, "A style for each moment" in about:studio's Animations category. Tests: `privacy/tests/studio-animations.test.mjs`.
+- How: one pref, `veilryn.studio.animations`, parsed as untrusted (known moments and styles, clamped length 50–2000 ms and strength). The keyframes are built from constant text and those numbers, and the engine puts them in its sheet (changed from the design's static keyframes: one table now drives both the browser and the sample tiles, instead of some 120 hand-written rules). Only transform, opacity and filter. Browser windows only, plus the new tab page's body for that moment.
+- Stage 9's preset still scales lengths; None switches the moments off; all of it sits under `prefers-reduced-motion: no-preference`.
+- Right-click and menu-bar menus: while that moment has a style, each browser window marks an open menu `veil-open`, so the animation replays each time. A website's `<select>` list (a menu in the window, holding the page's options) is never marked: checked with 2000 options.
+- A closing tab is kept visible while its width shrinks over the style's length, at most 1.5 s (Firefox gives up after 3 s).
+- Not possible: closing menus and panels (gone 1–7 ms after being closed).
+- Checked in the build: every moment showed its animation on the real element (the new tab and home pages with a 6 s one); the app menu's opacity and size rise steadily through Firefox's own open transition; menus and the address bar list again on reopening; a tab closed at 2000 ms and 300% was removed after 1.5 s; nothing under None, reduced motion or all-Default, and the menu mark goes away; a web page imitating a tab got no animation, and naming the keyframes there did nothing; sets, choices, sample tiles and control names in about:studio.
+- Limits: releasing a button replays its hover style; changing a setting replays the styles of things already on screen; a tab not yet faded in matches the closing rule for a frame at no width.
+- Not checked: how any style looks by eye, real mouse hover and press (forced pseudo-classes), menu-bar menus and submenus, dragging tabs with a style set, vertical tabs, Linux and macOS.
 
 ### Stage 10: tabs, toolbar, sidebar and panels (Sonnet)
 - Tabs: tokens for height, min/max width, spacing, radius/chamfer, font size, icon size, close-button style (always/hover/never), separators, shadows, borders, active indicator (bottom line / side line / glow / none). Layouts: horizontal, compact, minimal (no close buttons, thin), icon-only (labels hidden, fixed width), vertical (`sidebar.verticalTabs`). Pinned tabs styled separately (`.tabbrowser-tab[pinned]`).

@@ -565,3 +565,51 @@ p.notice {
   display: block;
   margin-top: 0;
 }
+
+/* Motion presets: the category rail eases only once one is chosen (the default has no transition). */
+nav button {
+  transition: background-color calc(160ms * var(--veil-motion-scale, 0)) var(--veil-motion-easing, ease-out),
+    border-color calc(160ms * var(--veil-motion-scale, 0)) var(--veil-motion-easing, ease-out);
+}
+#motion-custom[hidden] {
+  display: none;
+}
+
+/* A style for each moment. */
+.sets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+#anim-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.moment {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) auto 28px;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+.moment select,
+.moment input {
+  width: 100%;
+  min-width: 0;
+}
+.moment.head {
+  border-top: 0;
+  font-size: 11px;
+  color: var(--veil-text-secondary);
+}
+.moment :disabled {
+  opacity: 0.4;
+}
+.tile {
+  height: 28px;
+  background: var(--veil-accent-strong);
+}
+
