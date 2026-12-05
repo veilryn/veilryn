@@ -32,6 +32,7 @@
       <button type="button" data-category="sounds"><span class="mark" aria-hidden="true">▸</span><span data-l10n-id="veilryn-studio-sound"></span><span class="num" aria-hidden="true">08</span></button>
       <button type="button" data-category="keyboard"><span class="mark" aria-hidden="true">▸</span><span data-l10n-id="veilryn-studio-key"></span><span class="num" aria-hidden="true">09</span></button>
       <button type="button" data-category="motion"><span class="mark" aria-hidden="true">▸</span><span data-l10n-id="veilryn-studio-motion"></span><span class="num" aria-hidden="true">10</span></button>
+      <button type="button" data-category="sidebar"><span class="mark" aria-hidden="true">▸</span><span data-l10n-id="veilryn-studio-side"></span><span class="num" aria-hidden="true">11</span></button>
     </nav>
     <button type="button" id="reset-all" class="bar" data-l10n-id="veilryn-studio-reset-all"></button>
   </aside>
@@ -212,6 +213,24 @@
         <p class="notice" id="snd-off" data-l10n-id="veilryn-studio-sound-off"></p>
         <ul id="snd-events"></ul>
         <p class="hint" id="snd-status" role="status"></p>
+      </div>
+      <button type="button" class="bar reset" data-l10n-id="veilryn-studio-reset"></button>
+    </section>
+    <section data-category="sidebar" aria-labelledby="h-sidebar">
+      <h2 id="h-sidebar" data-l10n-id="veilryn-studio-side"></h2>
+      <div class="setting" data-l10n-id="veilryn-studio-side-keywords" data-l10n-attrs="data-keywords">
+        <h3 data-l10n-id="veilryn-webpanel-add-title"></h3>
+        <p class="hint" data-l10n-id="veilryn-webpanel-add-hint"></p>
+        <form id="side-add">
+          <div class="control"><label for="side-address" data-l10n-id="veilryn-webpanel-address"></label><input type="text" id="side-address" inputmode="url" autocomplete="off" spellcheck="false" maxlength="2000" required></div>
+          <div class="control"><label for="side-name" data-l10n-id="veilryn-webpanel-name"></label><input type="text" id="side-name" autocomplete="off" maxlength="40"></div>
+          <button type="submit" class="bar mini" data-l10n-id="veilryn-webpanel-add"></button>
+        </form>
+        <p class="hint" id="side-status" role="status"></p>
+        <h3 data-l10n-id="veilryn-studio-side-buttons"></h3>
+        <p class="hint" data-l10n-id="veilryn-studio-side-buttons-hint"></p>
+        <div class="control"><label for="side-position" data-l10n-id="veilryn-studio-side-position"></label><select id="side-position"><option value="left" data-l10n-id="veilryn-studio-side-left"></option><option value="right" data-l10n-id="veilryn-studio-side-right"></option></select></div>
+        <ul id="side-list"></ul>
       </div>
       <button type="button" class="bar reset" data-l10n-id="veilryn-studio-reset"></button>
     </section>

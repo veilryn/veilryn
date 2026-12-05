@@ -15,3 +15,7 @@ browser.jar:
     content/browser/veilryn-studio/backgrounds.mjs (studio/backgrounds.mjs)
     content/browser/veilryn-studio/sounds.mjs (studio/sounds.mjs)
     content/browser/veilryn-studio/motion.mjs (studio/motion.mjs)
+    content/browser/veilryn-studio/sidebar.mjs (studio/sidebar.mjs)
+    content/browser/veilryn-studio/webpanel.html (studio/webpanel.html)
+    content/browser/veilryn-studio/webpanel.css (studio/webpanel.css)
+    content/browser/veilryn-studio/webpanel.mjs (studio/webpanel.mjs)

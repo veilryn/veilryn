@@ -613,3 +613,21 @@ nav button {
   background: var(--veil-accent-strong);
 }
 
+/* Sidebar. */
+#side-list {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.sidebutton {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+.sidebutton > span:first-child {
+  flex: 1 1 180px;
+}
+

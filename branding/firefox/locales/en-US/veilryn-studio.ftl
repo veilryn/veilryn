@@ -456,3 +456,35 @@ veilryn-studio-anim-style-pulse = Pulse
 veilryn-studio-anim-style-blink = Blink
 veilryn-studio-anim-style-glow = Glow
 veilryn-studio-anim-style-rainbow = Rainbow
+
+## Sidebar: websites and button order (stage 10)
+veilryn-studio-side = Sidebar
+veilryn-studio-side-keywords =
+    .data-keywords = sidebar website websites web panel add order buttons move top bottom left right
+veilryn-studio-side-buttons = Sidebar buttons
+veilryn-studio-side-buttons-hint = Drag a button in the sidebar, or use these. Drop one on a button at the bottom to keep it there.
+veilryn-studio-side-position = Sidebar side
+veilryn-studio-side-left = Left
+veilryn-studio-side-right = Right
+veilryn-studio-side-up = Up
+veilryn-studio-side-down = Down
+veilryn-studio-side-to-top = Move to top group
+veilryn-studio-side-to-bottom = Move to bottom group
+veilryn-studio-side-in-top = Top
+veilryn-studio-side-in-bottom = Bottom
+veilryn-studio-side-remove = Remove
+veilryn-studio-side-added = Website added to the sidebar.
+veilryn-webpanel-title = Sidebar website
+veilryn-webpanel-back = Back
+veilryn-webpanel-forward = Forward
+veilryn-webpanel-reload = Reload
+veilryn-webpanel-open = Open in tab
+veilryn-webpanel-remove = Remove
+veilryn-webpanel-add-title = Add a website
+veilryn-webpanel-add-hint = It gets its own button in the sidebar. Sidebar websites have their own sign-ins and cookies, apart from your tabs. Only https addresses.
+veilryn-webpanel-address = Address
+veilryn-webpanel-name = Name (optional)
+veilryn-webpanel-add = Add
+veilryn-webpanel-current = Add the current tab
+veilryn-webpanel-refused = That address can't be added. Use an https address; the sidebar holds up to 20 websites.
+

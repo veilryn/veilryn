@@ -61,6 +61,9 @@ pref("veilryn.studio.motion", "default");
 pref("veilryn.studio.motion.custom", "{}");
 pref("veilryn.studio.effects", "{}");
 pref("veilryn.studio.animations", "{}");
+// Websites in the sidebar [{id, url, title}] (https only) and where its buttons sit {order, bottom}.
+pref("veilryn.studio.webpanels", "[]");
+pref("veilryn.studio.sidebar", "{}");
 // Custom CSS stylesheets [{id, name, enabled}]; "custom" is <profile>/veilryn-studio/css/custom.css.
 pref("veilryn.studio.css.profiles", "[{\"id\":\"custom\",\"name\":\"My stylesheet\",\"enabled\":true}]");
 pref("veilryn.density.compact", false);

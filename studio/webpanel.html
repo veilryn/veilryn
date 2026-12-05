@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src chrome:; img-src chrome: data:">
+  <meta name="color-scheme" content="dark">
+  <title data-l10n-id="veilryn-webpanel-title"></title>
+  <link rel="localization" href="branding/veilryn-studio.ftl">
+  <link rel="stylesheet" href="chrome://browser/content/veilryn-studio/webpanel.css">
+  <script type="module" src="chrome://browser/content/veilryn-studio/webpanel.mjs"></script>
+</head>
+<body>
+  <nav id="bar" hidden>
+    <button type="button" id="back" data-l10n-id="veilryn-webpanel-back"></button>
+    <button type="button" id="forward" data-l10n-id="veilryn-webpanel-forward"></button>
+    <button type="button" id="reload" data-l10n-id="veilryn-webpanel-reload"></button>
+    <button type="button" id="open" data-l10n-id="veilryn-webpanel-open"></button>
+    <button type="button" id="remove" data-l10n-id="veilryn-webpanel-remove"></button>
+  </nav>
+  <main id="view" hidden></main>
+  <form id="add" hidden>
+    <h1 data-l10n-id="veilryn-webpanel-add-title"></h1>
+    <p data-l10n-id="veilryn-webpanel-add-hint"></p>
+    <label for="address" data-l10n-id="veilryn-webpanel-address"></label>
+    <input id="address" type="text" inputmode="url" autocomplete="off" spellcheck="false" maxlength="2000" required>
+    <label for="name" data-l10n-id="veilryn-webpanel-name"></label>
+    <input id="name" type="text" autocomplete="off" maxlength="40">
+    <button type="submit" data-l10n-id="veilryn-webpanel-add"></button>
+    <button type="button" id="current" data-l10n-id="veilryn-webpanel-current"></button>
+    <p id="status" role="status"></p>
+  </form>
+</body>
+</html>

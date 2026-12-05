@@ -468,11 +468,17 @@ export const VeilrynStudio = {
     ChromeUtils.importESModule("resource:///modules/VeilrynStudioBackgrounds.sys.mjs")
       .VeilrynStudioBackgrounds.init()
       .catch(console.error);
+    // Websites in the sidebar and the order of its buttons (stage 10).
+    try {
+      ChromeUtils.importESModule("resource:///modules/VeilrynStudioSidebar.sys.mjs").VeilrynStudioSidebar.init();
+    } catch (e) {
+      console.error(e);
+    }
     // Interface sounds (stage 7): nothing listens while they are off.
     ChromeUtils.importESModule("resource:///modules/VeilrynStudioSounds.sys.mjs").VeilrynStudioSounds.init();
     // Saved palettes alone change nothing on screen.
-    // Wallpapers have their own sheet, and sounds (interface and typing) have nothing to do with it.
-    const elsewhere = pref => pref == USER_PALETTES_PREF || pref == "veilryn.studio.backgrounds" || pref.startsWith("veilryn.studio.sounds") || pref.startsWith("veilryn.studio.keyboard");
+    // Wallpapers have their own sheet; sounds and the sidebar's lists have nothing to do with it.
+    const elsewhere = pref => pref == USER_PALETTES_PREF || pref == "veilryn.studio.backgrounds" || pref.startsWith("veilryn.studio.sounds") || pref.startsWith("veilryn.studio.keyboard") || pref == "veilryn.studio.webpanels" || pref == "veilryn.studio.sidebar";
     Services.prefs.addObserver("veilryn.studio.", (_subject, _topic, pref) => !elsewhere(pref) && this.apply());
   },
 

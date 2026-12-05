@@ -16,6 +16,7 @@ import { initProfiles, renderProfiles } from "chrome://browser/content/veilryn-s
 import { initBackgrounds, renderBackgrounds } from "chrome://browser/content/veilryn-studio/backgrounds.mjs";
 import { initSounds, renderSounds } from "chrome://browser/content/veilryn-studio/sounds.mjs";
 import { initMotion, renderMotion } from "chrome://browser/content/veilryn-studio/motion.mjs";
+import { initSidebar, renderSidebar } from "chrome://browser/content/veilryn-studio/sidebar.mjs";
 
 // What each category's Reset clears.
 const CATEGORY_PREFS = {
@@ -34,6 +35,8 @@ const CATEGORY_PREFS = {
   sounds: ["veilryn.studio.sounds.enabled", "veilryn.studio.sounds"],
   keyboard: ["veilryn.studio.keyboard.enabled", "veilryn.studio.keyboard"],
   motion: ["veilryn.studio.motion", "veilryn.studio.motion.custom", "veilryn.studio.effects", "veilryn.studio.animations"],
+  // Added websites are the user's own list: reset only puts the buttons back.
+  sidebar: ["veilryn.studio.sidebar", "sidebar.position_start"],
 };
 // Card colours of the default look, which has no overrides (veilryn-content.css section 0).
 const DEFAULT_CARD = {
@@ -101,6 +104,7 @@ function render() {
   renderBackgrounds().catch(console.error);
   renderSounds();
   renderMotion();
+  renderSidebar().catch(console.error);
 }
 
 // With a search, matching settings of every category show; without one, the selected category.
@@ -192,6 +196,7 @@ initProfiles();
 initBackgrounds();
 initSounds();
 initMotion();
+initSidebar();
 show();
 await buildPalettes();
 await document.l10n.ready;

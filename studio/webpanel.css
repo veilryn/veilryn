@@ -1,0 +1,68 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+body {
+  display: flex;
+  flex-direction: column;
+  background: #0a0a0b;
+  color: #e6e6e8;
+  font: 13px system-ui, sans-serif;
+}
+[hidden] {
+  display: none !important;
+}
+button,
+input {
+  font: inherit;
+  color: inherit;
+  background: #1c1c1f;
+  border: 1px solid #38383e;
+  border-radius: 3px;
+  padding: 5px 8px;
+}
+button:hover:not(:disabled) {
+  background: #29292e;
+}
+button:disabled {
+  opacity: 0.4;
+}
+:focus-visible {
+  outline: 2px solid #e6e6e8;
+  outline-offset: 1px;
+}
+#bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  border-bottom: 1px solid #29292e;
+}
+#view {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+#view > * {
+  flex: 1;
+}
+#add {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  overflow: auto;
+}
+#add h1 {
+  margin: 0;
+  font-size: 15px;
+}
+#add p {
+  margin: 0;
+  color: #a0a0a5;
+}
