@@ -44,6 +44,7 @@ pref("veilryn.accent", "silver"); // silver, crimson, cyan, violet, amber, white
 // Customization Studio (privacy/modules/VeilrynStudio.sys.mjs): palette id, and the user's own colours as JSON.
 pref("veilryn.studio.palette", "veilryn");
 pref("veilryn.studio.colors", "{}");
+pref("veilryn.studio.userPalettes", "[]");
 pref("veilryn.density.compact", false);
 pref("veilryn.tabs.square", false);
 

@@ -22,6 +22,18 @@
     "DisableTelemetry": true,
     "DisableFirefoxStudies": true,
     "DisableDefaultBrowserAgent": true,
-    "DisableAppUpdate": true
+    "DisableAppUpdate": true,
+    "PasswordManagerEnabled": false,
+    "OfferToSaveLogins": false,
+    "DisableFormHistory": true,
+    "AutofillAddressEnabled": false,
+    "AutofillCreditCardEnabled": false,
+    "Preferences": {
+      "signon.rememberSignons": { "Value": false, "Status": "locked" },
+      "signon.autofillForms": { "Value": false, "Status": "locked" },
+      "signon.generation.enabled": { "Value": false, "Status": "locked" },
+      "extensions.formautofill.addresses.enabled": { "Value": false, "Status": "locked" },
+      "extensions.formautofill.creditCards.enabled": { "Value": false, "Status": "locked" }
+    }
   }
 }

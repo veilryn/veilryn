@@ -70,6 +70,7 @@ wasm-opt "$core_wasm" --enable-bulk-memory --enable-nontrapping-float-to-int --e
 mkdir -p "$TREE/browser/components/veilryn"
 cp "$REPO/privacy/moz.build" "$REPO/privacy/jar.mn" "$TREE/browser/components/veilryn/"
 for d in modules panel; do copy_dir "$REPO/privacy/$d" "$TREE/browser/components/veilryn/$d"; done
+copy_dir "$REPO/studio" "$TREE/browser/components/veilryn/studio"
 
 # Consent add-on.
 mkdir -p "$TREE/browser/extensions/veilryn-consent"

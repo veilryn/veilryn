@@ -13,7 +13,7 @@
    share variables); keep both in sync.
    --------------------------------------------------------------------- */
 @-moz-document url("about:newtab"), url("about:home"),
-               url-prefix("about:preferences"), url-prefix("about:settings"),
+               url-prefix("about:studio"), url-prefix("about:preferences"), url-prefix("about:settings"),
                url-prefix("about:addons"),
                url-prefix("chrome://browser/content/preferences/"),
                url-prefix("about:config"), url-prefix("about:downloads"),
@@ -39,6 +39,18 @@
   --veil-bg-warning:     #1E1A12;
   --veil-bg-critical:    #1F1214;
   --veil-bg-success:     #121A15;
+
+  /* Shades: the exact values these rules had, so the default look is unchanged. Customization Studio palettes
+     replace them with values derived from the palette (privacy/modules/VeilrynStudio.sys.mjs, SHADES). */
+  --veil-shade-button-hover:      #26262A;
+  --veil-shade-button-active:     #2E2E33;
+  --veil-shade-primary-hover:     #45454C;
+  --veil-shade-primary-active:    #505058;
+  --veil-shade-deemphasized:      #1F1F23;
+  --veil-shade-interactive-hover: #4A4A51;
+  --veil-shade-accent-hover:      #C9CACE;
+  --veil-shade-accent-active:     #D6D7DA;
+  --veil-shade-table-alt:         #18181B;
   --veil-radius-sm:      3px;
   --veil-radius-md:      5px;
 }
@@ -76,8 +88,8 @@
 
     /* "Primary" buttons, e.g. the purple customize (pencil) button */
     --button-background-color-primary:        var(--veil-graphite) !important;
-    --button-background-color-primary-hover:  color-mix(in srgb, var(--veil-text-primary) 7.5%, var(--veil-graphite)) !important;
-    --button-background-color-primary-active: color-mix(in srgb, var(--veil-text-primary) 14%, var(--veil-graphite)) !important;
+    --button-background-color-primary-hover:  var(--veil-shade-primary-hover) !important;
+    --button-background-color-primary-active: var(--veil-shade-primary-active) !important;
     --button-border-color-primary:            var(--veil-border) !important;
     --button-text-color-primary:              var(--veil-text-primary) !important;
     --button-text-color-primary-hover:        var(--veil-text-primary) !important;
@@ -188,15 +200,15 @@
     --text-color:               var(--veil-text-primary) !important;
     --text-color-deemphasized:  var(--veil-text-secondary) !important;
     --border-color:             var(--veil-border) !important;
-    --border-color-deemphasized: color-mix(in srgb, var(--veil-border) 30%, var(--veil-bg-elevated)) !important;
+    --border-color-deemphasized: var(--veil-shade-deemphasized) !important;
     --border-color-interactive:        var(--veil-graphite) !important;
-    --border-color-interactive-hover:  color-mix(in srgb, var(--veil-text-primary) 10%, var(--veil-graphite)) !important;
+    --border-color-interactive-hover:  var(--veil-shade-interactive-hover) !important;
     --border-color-interactive-active: var(--veil-accent) !important;
 
     /* Monochrome accent (Firefox's blue/violet is replaced) */
     --color-accent-primary:          var(--veil-accent-strong) !important;
-    --color-accent-primary-hover:    color-mix(in srgb, white 27%, var(--veil-accent-strong)) !important;
-    --color-accent-primary-active:   color-mix(in srgb, white 45%, var(--veil-accent-strong)) !important;
+    --color-accent-primary-hover:    var(--veil-shade-accent-hover) !important;
+    --color-accent-primary-active:   var(--veil-shade-accent-active) !important;
     --color-accent-primary-selected: var(--veil-accent-strong) !important;
     --link-color:         var(--veil-accent-strong) !important;
     --link-color-hover:   var(--veil-text-primary) !important;
@@ -214,13 +226,13 @@
 
     /* Buttons */
     --button-background-color:        var(--veil-bg-elevated) !important;
-    --button-background-color-hover:  color-mix(in srgb, var(--veil-text-primary) 5%, var(--veil-bg-elevated)) !important;
-    --button-background-color-active: color-mix(in srgb, var(--veil-text-primary) 9%, var(--veil-bg-elevated)) !important;
+    --button-background-color-hover:  var(--veil-shade-button-hover) !important;
+    --button-background-color-active: var(--veil-shade-button-active) !important;
     --button-border-color:            var(--veil-border) !important;
     --button-text-color:              var(--veil-text-primary) !important;
     --button-background-color-primary:        var(--veil-accent-strong) !important;
-    --button-background-color-primary-hover:  color-mix(in srgb, white 27%, var(--veil-accent-strong)) !important;
-    --button-background-color-primary-active: color-mix(in srgb, white 45%, var(--veil-accent-strong)) !important;
+    --button-background-color-primary-hover:  var(--veil-shade-accent-hover) !important;
+    --button-background-color-primary-active: var(--veil-shade-accent-active) !important;
     --button-border-color-primary:            transparent !important;
     --button-text-color-primary:              var(--veil-bg-primary) !important;
     --button-text-color-primary-hover:        var(--veil-bg-primary) !important;
@@ -257,7 +269,7 @@
     --toggle-border-color:                   var(--veil-graphite) !important;
     --toggle-dot-background-color:           var(--veil-text-secondary) !important;
     --toggle-background-color-pressed:       var(--veil-accent-strong) !important;
-    --toggle-background-color-pressed-hover: color-mix(in srgb, white 27%, var(--veil-accent-strong)) !important;
+    --toggle-background-color-pressed-hover: var(--veil-shade-accent-hover) !important;
     --toggle-dot-background-color-on-pressed: var(--veil-bg-primary) !important;
 
     /* Tables and lists (about:config, about:support, downloads) */
@@ -266,7 +278,7 @@
     --table-header-background-color:         var(--veil-bg-elevated) !important;
     --table-header-text-color:               var(--veil-text-primary) !important;
     --table-row-background-color:            var(--veil-bg-panel) !important;
-    --table-row-background-color-alternate:  color-mix(in srgb, var(--veil-bg-elevated) 50%, var(--veil-bg-panel)) !important;
+    --table-row-background-color-alternate:  var(--veil-shade-table-alt) !important;
     --background-color-list-item-hover:      var(--veil-hover) !important;
     --text-color-list-item-hover:            var(--veil-text-primary) !important;
 
@@ -381,7 +393,445 @@
 @font-face { font-family: "Veilryn Chakra Petch"; font-weight: 700; src: url("chrome://branding/content/fonts/ChakraPetch-Bold.ttf"); }
 @media -moz-pref("veilryn.font.chakra") {
   :root, *:not(code, pre, kbd, samp, tt, .monospace, [class*="mono"]) {
-    font-family: "Veilryn Chakra Petch", system-ui, sans-serif !important;
+    font-family: var(--veil-ui-font, "Veilryn Chakra Petch"), system-ui, sans-serif !important;
   }
 }
+}
+
+
+/* =====================================================================
+   10. SETTINGS: one "console" look for every Settings menu (the Extensions
+   design the user picked). Square corners, a faint grid behind each card,
+   uppercase headings, monospace details, bottom-rule buttons. Extension
+   rows (veilryn-settings.mjs, VeilrynAddonList) are styled here too.
+   ===================================================================== */
+@-moz-document url-prefix("about:preferences"), url-prefix("about:settings") {
+  :root {
+    --border-radius-small: 0px !important;
+    --border-radius-medium: 0px !important;
+    --border-radius-large: 0px !important;
+    --button-border-radius: 0px !important;
+    --box-border-radius: 0px !important;
+    --card-border-radius: 0px !important;
+    --input-text-border-radius: 0px !important;
+    --input-search-border-radius: 0px !important;
+    --page-nav-button-border-radius: 0px !important;
+    --page-nav-button-border-radius-focused: 0px !important;
+    --focus-outline-color: var(--veil-accent-strong) !important;
+  }
+
+  /* Cards: a faint grid and hairline borders */
+  setting-group {
+    background-color: var(--veil-bg-panel) !important;
+    background-image:
+      linear-gradient(color-mix(in srgb, var(--veil-text-primary) 3%, transparent) 1px, transparent 1px),
+      linear-gradient(90deg, color-mix(in srgb, var(--veil-text-primary) 3%, transparent) 1px, transparent 1px) !important;
+    background-size: 24px 24px !important;
+    border: 1px solid var(--veil-border) !important;
+  }
+
+  /* Headings: uppercase monospace labels; the page title stays large */
+  :root h1 {
+    font-family: ui-monospace, "Cascadia Mono", Consolas, monospace !important;
+    font-weight: 500 !important;
+    letter-spacing: 0.04em;
+    color: var(--veil-text-primary) !important;
+  }
+  :root :is(h2, h3) {
+    font-family: ui-monospace, "Cascadia Mono", Consolas, monospace !important;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+  :root h2 {
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    color: var(--veil-text-secondary) !important;
+  }
+
+  /* Buttons and selects: a bottom rule instead of a border */
+  moz-button, moz-box-button, moz-select {
+    border-bottom-width: 2px !important;
+    letter-spacing: 0.03em;
+  }
+  moz-select {
+    font-family: ui-monospace, "Cascadia Mono", Consolas, monospace !important;
+    font-size: 12px !important;
+  }
+
+  /* Extension and plugin rows */
+  .veilryn-addon {
+    display: grid;
+    grid-template-columns: 32px 1fr auto;
+    gap: 14px;
+    align-items: center;
+    padding: 12px 14px;
+    border-top: 1px solid var(--veil-border);
+  }
+  .veilryn-addon:first-child { border-top: 0; }
+  .veilryn-addon h3 {
+    margin: 0;
+    font-size: 14px !important;
+    font-weight: 600 !important;
+    text-transform: none;
+    letter-spacing: 0.01em;
+    color: var(--veil-text-primary) !important;
+  }
+  .veilryn-addon p {
+    margin: 4px 0 0;
+    font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--veil-text-secondary);
+  }
+  .veilryn-addon-version,
+  .veilryn-addon-state {
+    font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+    font-size: 11px;
+    font-weight: 400;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--veil-text-secondary);
+  }
+  .veilryn-addon-version { text-transform: none; letter-spacing: 0; }
+  .veilryn-addon[data-active="true"] .veilryn-addon-state { color: var(--veil-accent-strong); }
+  .veilryn-addon[data-active="false"] .veilryn-addon-icon { opacity: 0.4; }
+  /* The icon itself has no frame. The placeholder frame shows only when an add-on has no icon. */
+  .veilryn-addon-icon { width: 32px; height: 32px; display: block; }
+  .veilryn-addon-placeholder {
+    border: 1px dashed var(--veil-graphite);
+  }
+  .veilryn-addon-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+}
+
+
+/* =====================================================================
+   11. SETTINGS: Sweep motion and the animated background. Transform and
+   opacity only; everything stops under prefers-reduced-motion.
+   ===================================================================== */
+@-moz-document url-prefix("about:preferences"), url-prefix("about:settings") {
+  /* Pane entrance: the pane slides in from the right and sweeps open from the left */
+  setting-pane:not([hidden]) {
+    animation: sweepPane 340ms cubic-bezier(0.23, 1, 0.32, 1) both;
+  }
+  /* Groups stagger in after the pane */
+  setting-pane:not([hidden]) setting-group {
+    animation: sweepGroup 340ms cubic-bezier(0.23, 1, 0.32, 1) both;
+  }
+  setting-pane:not([hidden]) setting-group:nth-child(2) { animation-delay: 45ms; }
+  setting-pane:not([hidden]) setting-group:nth-child(3) { animation-delay: 90ms; }
+  setting-pane:not([hidden]) setting-group:nth-child(4) { animation-delay: 135ms; }
+  setting-pane:not([hidden]) setting-group:nth-child(5) { animation-delay: 180ms; }
+  setting-pane:not([hidden]) setting-group:nth-child(n+6) { animation-delay: 225ms; }
+
+  /* Cards are a little see-through so the background shows through them */
+  setting-group {
+    background-color: color-mix(in srgb, var(--veil-bg-panel) 84%, transparent) !important;
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+    transition: border-color 200ms ease-out;
+  }
+  setting-group:hover {
+    border-color: color-mix(in srgb, var(--veil-accent-strong) 35%, var(--veil-border)) !important;
+  }
+
+  /* Navigation: items lift a few pixels on hover */
+  moz-page-nav-button {
+    transition: transform 200ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  moz-page-nav-button:hover {
+    transform: translateX(4px);
+  }
+
+  /* Background: a slow drifting grid and a faint scan band, behind everything */
+  html {
+    background-color: var(--veil-bg-primary) !important;
+  }
+  body {
+    background-color: transparent !important;
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -2;
+    pointer-events: none;
+    background-image:
+      linear-gradient(color-mix(in srgb, var(--veil-text-primary) 4%, transparent) 1px, transparent 1px),
+      linear-gradient(90deg, color-mix(in srgb, var(--veil-text-primary) 4%, transparent) 1px, transparent 1px);
+    background-size: 48px 48px;
+    animation: gridDrift 24s linear infinite;
+  }
+  body::after {
+    content: "";
+    position: fixed;
+    left: 0;
+    right: 0;
+    top: -30vh;
+    height: 30vh;
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--veil-accent-strong) 9%, transparent), transparent);
+    animation: scanBand 9s linear infinite;
+  }
+
+  @keyframes sweepPane {
+    from { opacity: 0; transform: translateX(18px); clip-path: inset(0 0 0 14%); }
+    to { opacity: 1; transform: none; clip-path: inset(0 0 0 0); }
+  }
+  @keyframes sweepGroup {
+    from { opacity: 0; transform: translateX(14px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes gridDrift {
+    to { transform: translate3d(48px, 48px, 0); }
+  }
+  @keyframes scanBand {
+    from { transform: translateY(0); }
+    to { transform: translateY(160vh); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    setting-pane:not([hidden]), setting-pane:not([hidden]) setting-group, body::before, body::after {
+      animation: none !important;
+    }
+    moz-page-nav-button, setting-group { transition: none !important; }
+    moz-page-nav-button:hover { transform: none; }
+  }
+}
+
+
+/* =====================================================================
+   12. SETTINGS: the sticky search header takes the background (no solid
+   bar over it), and Firefox's "managed by your organization" notice is
+   hidden: Veilryn's own policies are not something users need to see.
+   ===================================================================== */
+@-moz-document url-prefix("about:preferences"), url-prefix("about:settings") {
+  #search-container {
+    background-color: transparent !important;
+  }
+  #policies-container-content {
+    display: none !important;
+  }
+}
+
+/* =====================================================================
+   13. SETTINGS: no passwords or autofill. The policies in distribution/policies.json
+   turn saving and autofill off and lock their prefs; the nav entry is removed here.
+   ===================================================================== */
+@-moz-document url-prefix("about:preferences"), url-prefix("about:settings") {
+  #category-permissions-data,
+  #category-passwords-autofill {
+    display: none !important;
+  }
+}
+
+/* =====================================================================
+   14. SETTINGS: feedback and help button, bottom of the left nav
+   ===================================================================== */
+@-moz-document url-prefix("about:preferences"), url-prefix("about:settings") {
+  .veilryn-feedback {
+    position: fixed;
+    left: 24px;
+    bottom: 20px;
+    z-index: 5;
+    padding: 10px 18px;
+    background: #0f0f0f;
+    color: #f3f3f3;
+    border: 1px solid #3f3f3f;
+    font: inherit;
+    font-size: 14px;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+  }
+  .veilryn-feedback:hover {
+    border-color: #ffffff;
+  }
+}
+
+/* =====================================================================
+   15. SETTINGS: the Vector look for the Veilryn panes. Chamfered, numbered
+   nav; each setting a row; a connector to the selected row and its
+   description in a box below. veilryn-vector.mjs sets data-vector on the root
+   there; the insides of controls are styled by veilryn-vector.css.
+   ===================================================================== */
+@font-face { font-family: "Veilryn Aquire"; font-weight: 300; src: url("chrome://branding/content/fonts/Aquire-Light.otf"); }
+@font-face { font-family: "Veilryn Aquire"; font-weight: 400; src: url("chrome://branding/content/fonts/Aquire-Regular.otf"); }
+@font-face { font-family: "Veilryn Aquire"; font-weight: 700; src: url("chrome://branding/content/fonts/Aquire-Bold.otf"); }
+@-moz-document url-prefix("about:preferences"), url-prefix("about:settings") {
+  :root[data-vector] {
+    /* Inherited into shadow roots, where the selectors below can't reach. */
+    --veil-ui-font: "Veilryn Aquire";
+    --font-family-monospace: "Veilryn Aquire";
+  }
+  :root[data-vector], :root[data-vector] *:not(code, pre, kbd, samp, tt, .monospace, [class*="mono"]) {
+    font-family: "Veilryn Aquire", system-ui, sans-serif !important;
+  }
+
+  /* Navigation: wide enough for the longest section name on one line */
+  :root[data-vector] #categories {
+    box-sizing: border-box;
+    width: 330px;
+    min-width: 330px;
+  }
+  :root[data-vector] #categories moz-page-nav-button {
+    position: relative;
+    margin: 4px 0;
+    background: #1c1c1c;
+    clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
+    transform: none;
+  }
+  :root[data-vector] #categories moz-page-nav-button::before {
+    content: "";
+    position: absolute;
+    inset: 1px;
+    background: #0f0f0f;
+    pointer-events: none;
+    clip-path: polygon(0 0, calc(100% - 13px) 0, 100% 13px, 100% 100%, 13px 100%, 0 calc(100% - 13px));
+  }
+  :root[data-vector] #categories moz-page-nav-button[data-selected] {
+    background: #f0f0f0;
+  }
+  :root[data-vector] #categories moz-page-nav-button[data-selected]::before {
+    inset: 2px;
+    background: #121212;
+    clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
+  }
+  :root[data-vector] #categories moz-page-nav-button[data-num]::after {
+    content: attr(data-num);
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    padding: 2px 6px;
+    border: 1px solid #3f3f3f;
+    color: #909090;
+    font-size: 11px;
+    pointer-events: none;
+  }
+  :root[data-vector] #categories moz-page-nav-button[data-selected]::after {
+    border-color: #ffffff;
+    color: #ffffff;
+  }
+
+  /* The search box scrolls away with the page, so rows never show through it */
+  :root[data-vector] #search-container {
+    position: static !important;
+  }
+
+  /* The submenu: set well apart from the nav, so the connector has room */
+  :root[data-vector] .main-content {
+    padding-inline-start: 96px;
+    padding-bottom: 180px;
+  }
+  :root[data-vector] moz-page-header {
+    box-sizing: border-box;
+    padding: 14px 28px;
+    background: #161616;
+    clip-path: polygon(0 0, 100% 0, 100% 60%, calc(100% - 26px) 100%, 0 100%);
+  }
+  :root[data-vector] setting-pane :is(h1, h2, h3) {
+    font-family: "Veilryn Aquire", system-ui, sans-serif !important;
+  }
+  :root[data-vector] setting-group {
+    --card-background-color: transparent;
+    --card-border-color: transparent;
+    --card-border: none;
+    --card-box-shadow: none;
+    --card-padding: 0;
+    background: none !important;
+    border: 0 !important;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  :root[data-vector] setting-group moz-card {
+    --card-background-color: transparent !important;
+    --card-box-shadow: none !important;
+    --card-padding: 0px !important;
+    border: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+  }
+  :root[data-vector] setting-pane moz-select {
+    border: 0 !important;
+    font-size: 14px;
+  }
+
+  /* Extension rows take the same selection frame */
+  :root[data-vector] .veilryn-addon {
+    position: relative;
+    isolation: isolate;
+  }
+  :root[data-vector] .veilryn-addon[data-vfocus]::before,
+  :root[data-vector] .veilryn-addon[data-vfocus]::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    background: #f0f0f0;
+    clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 18px 100%, 0 calc(100% - 18px));
+    pointer-events: none;
+  }
+  :root[data-vector] .veilryn-addon[data-vfocus]::after {
+    inset: 2px;
+    z-index: -1;
+    background: #0f0f0f;
+    clip-path: polygon(0 0, calc(100% - 17px) 0, 100% 17px, 100% 100%, 17px 100%, 0 calc(100% - 17px));
+  }
+
+  .veilryn-connector {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    overflow: visible;
+    z-index: 4;
+  }
+  .veilryn-connector path {
+    fill: none;
+    stroke: #717171;
+    stroke-width: 1.5px;
+  }
+  .veilryn-foot {
+    position: fixed;
+    bottom: 14px;
+    z-index: 5;
+    box-sizing: border-box;
+    min-height: 76px;
+    max-height: 190px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    padding: 14px 22px;
+    border: 1px solid #2e2e2e;
+    background: #0c0c0c;
+    color: #c9c9c9;
+    font-size: 12px;
+    line-height: 1.6;
+  }
+  .veilryn-foot p {
+    margin: 0;
+  }
+  .veilryn-foot .veilryn-foot-group {
+    color: #909090;
+  }
+  .veilryn-foot p:not(:empty) + .veilryn-foot-group:not(:empty) {
+    margin-top: 8px;
+  }
+  :root[data-vector] .veilryn-feedback {
+    left: 24px;
+    bottom: 14px;
+    width: 282px;
+  }
+  @media (max-width: 1150px) {
+    :root[data-vector] #categories {
+      width: 280px;
+      min-width: 280px;
+    }
+    :root[data-vector] .main-content {
+      padding-inline-start: 40px;
+    }
+    :root[data-vector] .veilryn-feedback {
+      width: 232px;
+    }
+  }
 }

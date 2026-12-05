@@ -7,6 +7,8 @@
 
 import { Preferences } from "chrome://global/content/preferences/Preferences.mjs";
 import { SettingGroupManager } from "chrome://browser/content/preferences/config/SettingGroupManager.mjs";
+// Veilryn: Permissions & data is listed in Settings > Veilryn; importing its module registers those groups here.
+import "chrome://browser/content/preferences/config/permissions-data.mjs";
 
 const FPP_OVERRIDES = "privacy.fingerprintingProtection.overrides";
 const DARK_MODE_TARGET = "-CSSPrefersColorScheme";
@@ -42,6 +44,8 @@ Preferences.addAll(
     { id: "dom.webmidi.enabled", type: "bool" },
     { id: "privacy.sanitize.sanitizeOnShutdown", type: "bool" },
     { id: "veilryn.security.level", type: "string" },
+    { id: "ui.prefersReducedMotion", type: "int" },
+    { id: "font.minimum-size.x-western", type: "int" },
   ].filter(p => !Preferences.get(p.id))
 );
 
@@ -437,6 +441,107 @@ Preferences.addSetting({
 Preferences.addSetting({ id: "veilrynWebGPU", pref: "dom.webgpu.enabled" });
 Preferences.addSetting({ id: "veilrynWebMIDI", pref: "dom.webmidi.enabled" });
 
+// --- Extensions and plugins (Settings > Extensions, Settings > Plugins) --------------
+// One list per type, built from the add-on manager. Extensions: enable, disable, options, remove. Plugins (the
+// media components Firefox installs): enable and disable only.
+const { AddonManager } = ChromeUtils.importESModule("resource://gre/modules/AddonManager.sys.mjs");
+
+class VeilrynAddonList extends HTMLElement {
+  connectedCallback() {
+    this.type = this.getAttribute("type") || "extension";
+    this.refresh();
+  }
+
+  async refresh() {
+    let addons = await AddonManager.getAddonsByTypes([this.type]);
+    if (this.type == "extension") {
+      addons = addons.filter(a => !a.isSystem);
+    }
+    addons.sort((a, b) => a.name.localeCompare(b.name));
+    this.replaceChildren();
+    if (!addons.length) {
+      let empty = document.createElement("span");
+      empty.setAttribute("data-l10n-id", this.type == "plugin" ? "veilryn-plugins-empty" : "veilryn-extensions-empty");
+      this.append(empty);
+      return;
+    }
+    for (let addon of addons) {
+      let row = document.createElement("div");
+      row.className = "veilryn-addon";
+      row.dataset.active = addon.isActive ? "true" : "false";
+      // The icon, or a plain placeholder frame when the add-on has none (only then is the frame visible).
+      let icon;
+      if (addon.iconURL) {
+        icon = document.createElement("img");
+        icon.src = addon.iconURL;
+        icon.alt = "";
+      } else {
+        icon = document.createElement("span");
+        icon.className = "veilryn-addon-placeholder";
+      }
+      icon.classList.add("veilryn-addon-icon");
+
+      let text = document.createElement("div");
+      text.className = "veilryn-addon-text";
+      let title = document.createElement("h3");
+      title.textContent = addon.name;
+      let version = document.createElement("span");
+      version.className = "veilryn-addon-version";
+      version.textContent = addon.version;
+      let state = document.createElement("span");
+      state.className = "veilryn-addon-state";
+      state.setAttribute("data-l10n-id", addon.isActive ? "veilryn-addon-state-active" : "veilryn-addon-state-off");
+      title.append(" ", version, " ", state);
+      text.append(title);
+      if (addon.description) {
+        let desc = document.createElement("p");
+        desc.textContent = addon.description;
+        text.append(desc);
+      }
+
+      let actions = document.createElement("div");
+      actions.className = "veilryn-addon-actions";
+      actions.append(this.button(addon.isActive ? "veilryn-addon-disable" : "veilryn-addon-enable", async () => {
+        if (addon.isActive) {
+          await addon.disable();
+        } else {
+          await addon.enable();
+        }
+        this.refresh();
+      }));
+      if (addon.optionsURL) {
+        actions.append(this.button("veilryn-addon-options", () => {
+          Services.wm.getMostRecentWindow("navigator:browser")?.openTrustedLinkIn(addon.optionsURL, "tab");
+        }));
+      }
+      if (this.type == "extension" && addon.permissions & AddonManager.PERM_CAN_UNINSTALL) {
+        actions.append(this.button("veilryn-addon-remove", async () => {
+          let text = await document.l10n.formatValue("veilryn-addon-remove-confirm", { name: addon.name });
+          let title = await document.l10n.formatValue("veilryn-addon-remove");
+          if (Services.prompt.confirm(window, title, text)) {
+            await addon.uninstall();
+            this.refresh();
+          }
+        }));
+      }
+      row.append(icon, text, actions);
+      this.append(row);
+    }
+  }
+
+  button(l10nId, onClick) {
+    let b = document.createElement("moz-button");
+    b.setAttribute("data-l10n-id", l10nId);
+    b.addEventListener("click", () => onClick().catch(console.error));
+    return b;
+  }
+}
+Preferences.addSetting({ id: "veilrynExtensionList" });
+Preferences.addSetting({ id: "veilrynPluginList" });
+if (!customElements.get("veilryn-addon-list")) {
+  customElements.define("veilryn-addon-list", VeilrynAddonList);
+}
+
 // --- Developer ----------------------------------------------------------------
 Preferences.addSetting({ id: "veilrynBrowserToolbox", pref: "devtools.chrome.enabled" });
 
@@ -473,6 +578,31 @@ Preferences.addSetting({
   onUserClick: () => Services.dirsvc.get("ProfD", Ci.nsIFile).reveal(),
 });
 
+// Accessibility (Settings > Veilryn). Reduce motion is Firefox's own switch: Veilryn's animations stop, and
+// websites that check prefers-reduced-motion see it too.
+Preferences.addSetting({
+  id: "veilrynReduceMotion",
+  pref: "ui.prefersReducedMotion",
+  get: value => value == 1,
+  set: on => (on ? 1 : 0),
+});
+// Smallest text size a page may use, for Western scripts. 0 lets sites choose.
+Preferences.addSetting({
+  id: "veilrynMinFont",
+  pref: "font.minimum-size.x-western",
+  get: size => String(size),
+  set: size => Number(size),
+});
+// Entries that open Firefox's own Accessibility and Languages panes.
+Preferences.addSetting({ id: "veilrynAccessibilityEntry" });
+Preferences.addSetting({ id: "veilrynLanguagesEntry" });
+
+// Opens about:studio (studio/).
+Preferences.addSetting({
+  id: "veilrynOpenStudio",
+  onUserClick: () => window.openTrustedLinkIn("about:studio", "tab"),
+});
+
 SettingGroupManager.registerGroups({
   veilrynLook: {
     l10nId: "veilryn-look-group",
@@ -495,6 +625,28 @@ SettingGroupManager.registerGroups({
       { id: "veilrynCompact", l10nId: "veilryn-compact" },
       { id: "veilrynSquareTabs", l10nId: "veilryn-square-tabs" },
       { id: "veilrynFont", l10nId: "veilryn-font" },
+      { id: "veilrynOpenStudio", l10nId: "veilryn-open-studio", control: "moz-box-button" },
+    ],
+  },
+  veilrynAccessibility: {
+    l10nId: "veilryn-accessibility-group",
+    headingLevel: 2,
+    items: [
+      { id: "veilrynReduceMotion", l10nId: "veilryn-reduce-motion" },
+      {
+        id: "veilrynMinFont",
+        l10nId: "veilryn-min-font",
+        control: "moz-select",
+        options: ["0", "12", "14", "16", "18"].map(value => ({ value, l10nId: `veilryn-min-font-${value}` })),
+      },
+      { id: "veilrynAccessibilityEntry", control: "moz-box-button", l10nId: "veilryn-accessibility-more", loadPane: "accessibility" },
+    ],
+  },
+  veilrynLanguages: {
+    l10nId: "veilryn-languages-group",
+    headingLevel: 2,
+    items: [
+      { id: "veilrynLanguagesEntry", control: "moz-box-button", l10nId: "veilryn-languages-manage", loadPane: "languages" },
     ],
   },
   veilrynSecurityGroup: {
@@ -605,6 +757,16 @@ SettingGroupManager.registerGroups({
       { id: "veilrynUpdateCheck", l10nId: "veilryn-update-check" },
       { id: "veilrynUpdateCheckNow", l10nId: "veilryn-update-check-now", control: "moz-button" },
     ],
+  },
+  veilrynExtensionsGroup: {
+    l10nId: "veilryn-extensions-group",
+    headingLevel: 2,
+    items: [{ id: "veilrynExtensionList", control: "veilryn-addon-list", controlAttrs: { type: "extension" } }],
+  },
+  veilrynPluginsGroup: {
+    l10nId: "veilryn-plugins-group",
+    headingLevel: 2,
+    items: [{ id: "veilrynPluginList", control: "veilryn-addon-list", controlAttrs: { type: "plugin" } }],
   },
   veilrynDeveloper: {
     l10nId: "veilryn-developer-group",

@@ -1,0 +1,126 @@
+From eb7492d315b832669f6a5fa5a682cfab3cb9770f Mon Sep 17 00:00:00 2001
+From: Veilryn <veilryn@users.noreply.github.com>
+Date: Fri, 4 Dec 2026 04:52:59 +0000
+Subject: [PATCH] Settings: Customization Studio, Extensions and Plugins panes;
+ no add-ons footer
+
+Veilryn adds a Customization Studio pane (the Look settings: palette, accent,
+compact mode, square tabs, font) and Extensions and Plugins panes, which list
+the installed add-ons and media plugins with enable, disable, options and
+remove. The footer's add-ons buttons are gone. The always-expanded page nav
+keeps the labels visible in narrow windows.
+---
+ browser/components/preferences/preferences.js | 30 ++++++++++++-------
+ .../components/preferences/preferences.xhtml  | 27 ++++++++++++-----
+ 2 files changed, 39 insertions(+), 18 deletions(-)
+
+diff --git a/browser/components/preferences/preferences.js b/browser/components/preferences/preferences.js
+index f712503c97..57e7f3a8cf 100644
+--- a/browser/components/preferences/preferences.js
++++ b/browser/components/preferences/preferences.js
+@@ -259,7 +259,6 @@ const CONFIG_PANES = Object.freeze({
+     l10nId: "veilryn-pane-header",
+     iconSrc: "chrome://branding/content/veilryn-settings-icon.svg",
+     groupIds: [
+-      "veilrynLook",
+       "veilrynSecurityGroup",
+       "veilrynFingerprintingGroup",
+       "veilrynProfileGroup",
+@@ -272,6 +271,26 @@ const CONFIG_PANES = Object.freeze({
+     ],
+     module: "chrome://branding/content/veilryn-settings.mjs",
+   },
++  // Veilryn: installed extensions and plugins (lists built by the settings module).
++  veilrynExtensions: {
++    l10nId: "veilryn-extensions-pane-header",
++    iconSrc: "chrome://mozapps/skin/extensions/extension.svg",
++    groupIds: ["veilrynExtensionsGroup"],
++    module: "chrome://branding/content/veilryn-settings.mjs",
++  },
++  veilrynPlugins: {
++    l10nId: "veilryn-plugins-pane-header",
++    iconSrc: "chrome://branding/content/veilryn-plugins-icon.svg",
++    groupIds: ["veilrynPluginsGroup"],
++    module: "chrome://branding/content/veilryn-settings.mjs",
++  },
++  // Veilryn: the Customization Studio (palette, accent, layout, font); same settings module as Settings > Veilryn.
++  veilrynStudio: {
++    l10nId: "veilryn-studio-pane-header",
++    iconSrc: "chrome://branding/content/veilryn-studio-icon.svg",
++    groupIds: ["veilrynLook"],
++    module: "chrome://branding/content/veilryn-settings.mjs",
++  },
+   about: {
+     l10nId: "about-firefox-header",
+     iconSrc: "chrome://browser/skin/sidebar/firefox.svg",
+@@ -701,15 +720,6 @@ function init_all() {
+   });
+ 
+   gotoPref().then(() => {
+-    document.getElementById("addonsButton").addEventListener("click", e => {
+-      e.preventDefault();
+-      if (e.button >= 2) {
+-        // Ignore right clicks.
+-        return;
+-      }
+-      let mainWindow = window.browsingContext.topChromeWindow;
+-      mainWindow.BrowserAddonUI.openAddonsMgr();
+-    });
+ 
+     document.dispatchEvent(
+       new CustomEvent("Initialized", {
+diff --git a/browser/components/preferences/preferences.xhtml b/browser/components/preferences/preferences.xhtml
+index d34b467495..89225d0721 100644
+--- a/browser/components/preferences/preferences.xhtml
++++ b/browser/components/preferences/preferences.xhtml
+@@ -115,7 +115,8 @@
+   <stack id="preferences-stack" flex="1">
+   <hbox flex="1">
+ 
+-    <html:moz-page-nav id="categories" data-l10n-id="category-nav-heading" allownoselection="true">
++    <!-- Veilryn: always show the labels, also in narrow windows (Firefox collapses the nav below 950px). -->
++    <html:moz-page-nav id="categories" data-l10n-id="category-nav-heading" allownoselection="true" alwaysexpanded="true">
+       <html:moz-page-nav-button id="category-general"
+         hidden="true"
+         view="paneGeneral"
+@@ -149,6 +150,23 @@
+         iconsrc="chrome://branding/content/veilryn-settings-icon.svg"
+         data-l10n-id="pane-veilryn-title">
+       </html:moz-page-nav-button>
++      <!-- Veilryn: Customization Studio (its settings are in Settings > Veilryn, paneVeilrynStudio) -->
++      <html:moz-page-nav-button id="category-veilryn-studio"
++        view="paneVeilrynStudio"
++        iconsrc="chrome://branding/content/veilryn-studio-icon.svg"
++        data-l10n-id="pane-veilryn-studio-title">
++      </html:moz-page-nav-button>
++      <!-- Veilryn: installed extensions and plugins (paneVeilrynExtensions, paneVeilrynPlugins). -->
++      <html:moz-page-nav-button id="category-veilryn-extensions"
++        view="paneVeilrynExtensions"
++        iconsrc="chrome://mozapps/skin/extensions/extension.svg"
++        data-l10n-id="pane-veilryn-extensions-title">
++      </html:moz-page-nav-button>
++      <html:moz-page-nav-button id="category-veilryn-plugins"
++        view="paneVeilrynPlugins"
++        iconsrc="chrome://branding/content/veilryn-plugins-icon.svg"
++        data-l10n-id="pane-veilryn-plugins-title">
++      </html:moz-page-nav-button>
+       <html:moz-page-nav-button id="category-passwords-autofill"
+         view="panePasswordsAutofill"
+         iconsrc="chrome://browser/skin/login.svg"
+@@ -215,13 +233,6 @@
+       <html:moz-page-nav-button class="hidden-category" view="paneTranslations"/>
+ 
+       <!-- Footer links -->
+-      <html:moz-page-nav-button id="addonsButton"
+-        slot="secondary-nav"
+-        iconsrc="chrome://mozapps/skin/extensions/extension.svg"
+-        data-l10n-id="addons-button-label2"
+-        href="about:addons"
+-      >
+-      </html:moz-page-nav-button>
+       <html:moz-page-nav-button id="helpButton"
+         slot="secondary-nav"
+         support-page="preferences"
+-- 
+2.56.0.windows.3
+

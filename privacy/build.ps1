@@ -66,5 +66,8 @@ foreach ($dir in 'modules', 'panel') {
     robocopy (Join-Path $PSScriptRoot $dir) (Join-Path $dest $dir) /MIR /NJH /NJS /NP | Out-Null
     if ($LASTEXITCODE -ge 8) { throw "robocopy failed ($LASTEXITCODE)" }
 }
+# The Customization Studio page (about:studio), packaged by this component's jar.mn.
+robocopy (Join-Path $PSScriptRoot '..\studio') (Join-Path $dest 'studio') /MIR /NJH /NJS /NP | Out-Null
+if ($LASTEXITCODE -ge 8) { throw "robocopy failed ($LASTEXITCODE)" }
 $global:LASTEXITCODE = 0
 Write-Host "Copied the privacy panel to $dest"

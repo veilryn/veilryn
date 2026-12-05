@@ -1,0 +1,41 @@
+From c4de0c60984f6f898e8899a8c57e8a4269e04efd Mon Sep 17 00:00:00 2001
+From: Veilryn <veilryn@users.noreply.github.com>
+Date: Sat, 5 Dec 2026 00:21:54 +0000
+Subject: [PATCH] Register about:studio, the Customization Studio
+
+Same flags as about:preferences. The page is packaged by browser/components/veilryn.
+---
+ browser/components/about/AboutRedirector.cpp | 4 ++++
+ browser/components/about/components.conf     | 1 +
+ 2 files changed, 5 insertions(+)
+
+diff --git a/browser/components/about/AboutRedirector.cpp b/browser/components/about/AboutRedirector.cpp
+index 2f6517d7a8..c67a53cef9 100644
+--- a/browser/components/about/AboutRedirector.cpp
++++ b/browser/components/about/AboutRedirector.cpp
+@@ -106,6 +106,10 @@ static const RedirEntry kRedirMap[] = {
+      nsIAboutModule::URI_SAFE_FOR_UNTRUSTED_CONTENT |
+          nsIAboutModule::URI_MUST_LOAD_IN_CHILD | nsIAboutModule::ALLOW_SCRIPT |
+          nsIAboutModule::URI_CAN_LOAD_IN_PRIVILEGEDABOUT_PROCESS},
++    // Veilryn: the Customization Studio (packaged by browser/components/veilryn). Same flags as
++    // about:preferences, so websites can neither link to nor load it.
++    {"studio", "chrome://browser/content/veilryn-studio/studio.html",
++     nsIAboutModule::ALLOW_SCRIPT | nsIAboutModule::IS_SECURE_CHROME_UI},
+     {"profiling",
+      "chrome://devtools/content/performance-new/aboutprofiling/index.html",
+      nsIAboutModule::ALLOW_SCRIPT | nsIAboutModule::IS_SECURE_CHROME_UI},
+diff --git a/browser/components/about/components.conf b/browser/components/about/components.conf
+index f76be11e93..fb384b2f9c 100644
+--- a/browser/components/about/components.conf
++++ b/browser/components/about/components.conf
+@@ -27,6 +27,7 @@ pages = [
+     'robots',
+     'sessionrestore',
+     'settings',
++    'studio',  # Veilryn
+     'smartformfillreview',
+     'smartpage',
+     'smartwindowtasks',
+-- 
+2.56.1.windows.1
+

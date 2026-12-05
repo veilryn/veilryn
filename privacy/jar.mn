@@ -5,3 +5,8 @@
 browser.jar:
     content/browser/veilryn/panel.css (panel/panel.css)
     content/browser/veilryn/icons/toolbar.svg (panel/icons/toolbar.svg)
+# about:studio. privacy/build.ps1 copies the studio folder next to this file.
+    content/browser/veilryn-studio/studio.html (studio/studio.html)
+    content/browser/veilryn-studio/studio.css (studio/studio.css)
+    content/browser/veilryn-studio/studio.mjs (studio/studio.mjs)
+    content/browser/veilryn-studio/colors.mjs (studio/colors.mjs)

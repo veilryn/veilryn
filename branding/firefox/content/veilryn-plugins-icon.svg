@@ -1,0 +1,9 @@
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<!-- Plug for the Plugins button in Settings; context-fill matches Firefox's other icons. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="context-fill" fill-opacity="context-fill-opacity">
+  <path d="M3.5 1h1.6v3.4H3.5zM10.9 1h1.6v3.4h-1.6z"/>
+  <path d="M2.8 4.6h10.4v3.1a5.2 5.2 0 0 1-10.4 0z"/>
+  <path d="M7.3 12.6h1.4V15H7.3z"/>
+</svg>

@@ -1,0 +1,282 @@
+From 5ff29b4df36a45f184196c7b6a791bb1cef055a6 Mon Sep 17 00:00:00 2001
+From: Veilryn <veilryn@users.noreply.github.com>
+Date: Fri, 4 Dec 2026 20:58:54 +0000
+Subject: [PATCH] Settings: Vector look and Permissions in Veilryn; passwords
+ are never saved
+
+Settings: load the Vector look module, add the feedback and help button, move
+Permissions & data into Settings > Veilryn and list the accessibility and
+language groups there.
+
+Passwords: the login manager refuses every new login; import never brings in
+passwords, payment cards or form data; password file import is off; backup and
+restore skip saved logins and autofill data.
+---
+ ...edentialsAndSecurityBackupResource.sys.mjs | 40 +++----------------
+ .../migration/FileMigrators.sys.mjs           |  3 +-
+ .../migration/MigrationWizardParent.sys.mjs   |  8 +---
+ .../components/migration/MigratorBase.sys.mjs |  9 ++++-
+ browser/components/preferences/preferences.js | 20 ++++++----
+ .../components/preferences/preferences.xhtml  |  4 ++
+ .../en-US/browser/preferences/preferences.ftl |  2 +-
+ .../passwordmgr/LoginManager.sys.mjs          | 31 ++++----------
+ 8 files changed, 42 insertions(+), 75 deletions(-)
+
+diff --git a/browser/components/backup/resources/CredentialsAndSecurityBackupResource.sys.mjs b/browser/components/backup/resources/CredentialsAndSecurityBackupResource.sys.mjs
+index c2617807bd..f8171db73b 100644
+--- a/browser/components/backup/resources/CredentialsAndSecurityBackupResource.sys.mjs
++++ b/browser/components/backup/resources/CredentialsAndSecurityBackupResource.sys.mjs
+@@ -36,20 +36,14 @@ export class CredentialsAndSecurityBackupResource extends BackupResource {
+     profilePath = PathUtils.profileDir,
+     _isEncrypting = false
+   ) {
+-    const simpleCopyFiles = [
+-      "pkcs11.txt",
+-      "logins.json",
+-      "logins-backup.json",
+-      "autofill-profiles.json",
+-    ];
++    // Veilryn: saved logins and autofill data are never backed up.
++    const simpleCopyFiles = ["pkcs11.txt"];
+     await BackupResource.copyFiles(profilePath, stagingPath, simpleCopyFiles);
+ 
+     const sqliteDatabases = [
+       "cert9.db",
+       "key4.db",
+       "credentialstate.sqlite",
+-      "logins.db",
+-      "autofill.db",
+     ];
+     await BackupResource.copySqliteDatabases(
+       profilePath,
+@@ -61,33 +55,9 @@ export class CredentialsAndSecurityBackupResource extends BackupResource {
+   }
+ 
+   async recover(_manifestEntry, recoveryPath, destProfilePath) {
+-    // Payment methods would have been encrypted via OSKeyStore, which might
+-    // have a different OSKeyStore secret than this profile (particularly if
+-    // we're on a different machine).
+-    //
+-    // BackupService created a temporary native OSKeyStore that we can use
+-    // to decrypt the payment methods using the old secret used at backup
+-    // time. We should then re-encrypt those with the current OSKeyStore.
+-    const AUTOFILL_RECORDS_PATH = PathUtils.join(
+-      recoveryPath,
+-      "autofill-profiles.json"
+-    );
+-
+-    const files = [
+-      "pkcs11.txt",
+-      "logins.json",
+-      "logins-backup.json",
+-      "cert9.db",
+-      "key4.db",
+-      "credentialstate.sqlite",
+-      "logins.db",
+-      "autofill.db",
+-    ];
+-
+-    if (await IOUtils.exists(AUTOFILL_RECORDS_PATH)) {
+-      await this.encryptAutofillData(AUTOFILL_RECORDS_PATH);
+-      files.push("autofill-profiles.json");
+-    }
++    // Veilryn: saved logins and autofill data in a backup (one made by another browser, say) are
++    // not restored.
++    const files = ["pkcs11.txt", "cert9.db", "key4.db", "credentialstate.sqlite"];
+ 
+     await BackupResource.copyFiles(recoveryPath, destProfilePath, files);
+ 
+diff --git a/browser/components/migration/FileMigrators.sys.mjs b/browser/components/migration/FileMigrators.sys.mjs
+index 52134b206e..6cc83a9d0b 100644
+--- a/browser/components/migration/FileMigrators.sys.mjs
++++ b/browser/components/migration/FileMigrators.sys.mjs
+@@ -164,7 +164,8 @@ export class PasswordFileMigrator extends FileMigratorBase {
+   }
+ 
+   get enabled() {
+-    return true;
++    // Veilryn: passwords are never saved, so there is no password file import.
++    return false;
+   }
+ 
+   get displayedResourceTypes() {
+diff --git a/browser/components/migration/MigrationWizardParent.sys.mjs b/browser/components/migration/MigrationWizardParent.sys.mjs
+index 947b8a9936..767b77c8ba 100644
+--- a/browser/components/migration/MigrationWizardParent.sys.mjs
++++ b/browser/components/migration/MigrationWizardParent.sys.mjs
+@@ -795,12 +795,8 @@ export class MigrationWizardParent extends JSWindowActorParent {
+         // to express that they'd like to import passwords from it anyways. We
+         // use this to determine whether or not to show guidance on how to
+         // manually import a passwords CSV file.
+-        if (
+-          profileMigrationData & MigrationUtils.resourceTypes[resourceType] ||
+-          (MigrationUtils.resourceTypes[resourceType] ==
+-            MigrationUtils.resourceTypes.PASSWORDS &&
+-            migrator.showsManualPasswordImport)
+-        ) {
++        // Veilryn: no manual password import either.
++        if (profileMigrationData & MigrationUtils.resourceTypes[resourceType]) {
+           availableResourceTypes.push(resourceType);
+         }
+       }
+diff --git a/browser/components/migration/MigratorBase.sys.mjs b/browser/components/migration/MigratorBase.sys.mjs
+index 32c38f458d..8083ea9f83 100644
+--- a/browser/components/migration/MigratorBase.sys.mjs
++++ b/browser/components/migration/MigratorBase.sys.mjs
+@@ -578,7 +578,14 @@ export class MigratorBase {
+     } else {
+       this._resourcesByProfile = {};
+     }
+-    this._resourcesByProfile[profileKey] = await this.getResources(aProfile);
++    // Veilryn: passwords, payment cards and form data are never imported.
++    const { PASSWORDS, PAYMENT_METHODS, FORMDATA } =
++      lazy.MigrationUtils.resourceTypes;
++    const blocked = PASSWORDS | PAYMENT_METHODS | FORMDATA;
++    const resources = await this.getResources(aProfile);
++    this._resourcesByProfile[profileKey] = resources?.filter(
++      r => !(r.type & blocked)
++    );
+     return this._resourcesByProfile[profileKey];
+   }
+ }
+diff --git a/browser/components/preferences/preferences.js b/browser/components/preferences/preferences.js
+index 57e7f3a8cf..ac1d42507e 100644
+--- a/browser/components/preferences/preferences.js
++++ b/browser/components/preferences/preferences.js
+@@ -268,6 +268,12 @@ const CONFIG_PANES = Object.freeze({
+       "veilrynUpdatesGroup",
+       "veilrynDeveloper",
+       "veilrynLinksGroup",
++      // Veilryn: Permissions & data is part of Settings > Veilryn (the groups are imported by veilryn-settings.mjs).
++      "notificationsEntry",
++      "permissions",
++      "dataCollection",
++      "veilrynAccessibility",
++      "veilrynLanguages",
+     ],
+     module: "chrome://branding/content/veilryn-settings.mjs",
+   },
+@@ -443,15 +449,12 @@ const CONFIG_PANES = Object.freeze({
+     l10nId: "preferences-profiles-group-header",
+     groupIds: ["profilePane"],
+   },
++  // Veilryn: Permissions & data moved into Settings > Veilryn. With no groups this creates no pane or nav button.
+   permissionsData: {
+-    l10nId: "permissions-data-section",
+-    iconSrc: "chrome://browser/skin/permissions.svg",
+-    groupIds: ["notificationsEntry", "permissions", "dataCollection"],
+-    module: "chrome://browser/content/preferences/config/permissions-data.mjs",
+-    visible: () => srdSectionEnabled("permissionsData"),
++    groupIds: [],
+   },
+   notifications: {
+-    parent: "permissionsData",
++    parent: "veilryn",
+     l10nId: "notifications-section-header",
+     // The gate has to be the group list rather than `visible`, which
+     // SettingPane.handleVisibility only honors for top-level panes. With no
+@@ -614,6 +617,10 @@ function register_module(categoryName, categoryObject) {
+ document.addEventListener("DOMContentLoaded", init_all, { once: true });
+ 
+ function init_all() {
++  // Veilryn: feedback and help button under the settings nav.
++  document.getElementById("veilryn-feedback")?.addEventListener("click", () =>
++    openWebLinkIn("https://github.com/veilryn/veilryn/issues/new/choose", "tab")
++  );
+   Preferences.forceEnableInstantApply();
+ 
+   // Asks Preferences to queue an update of the attribute values of
+@@ -708,7 +715,6 @@ function init_all() {
+   categories.addEventListener("change-view", event => {
+     gotoPref(event.target.view);
+   });
+-
+   maybeDisplayPoliciesNotice();
+   maybeDisplayTLSKeyLoggingNotice();
+ 
+diff --git a/browser/components/preferences/preferences.xhtml b/browser/components/preferences/preferences.xhtml
+index 89225d0721..a43517b8bf 100644
+--- a/browser/components/preferences/preferences.xhtml
++++ b/browser/components/preferences/preferences.xhtml
+@@ -84,6 +84,8 @@
+   <script src="chrome://browser/content/utilityOverlay.js"/>
+   <script src="chrome://global/content/preferencesBindings.js"/>
+   <script src="chrome://browser/content/preferences/preferences.js"/>
++  <!-- Veilryn: the Vector look for the Veilryn panes. -->
++  <script type="module" src="chrome://branding/content/veilryn-vector.mjs"/>
+   <script src="chrome://browser/content/preferences/extensionControlled.js"/>
+   <script src="chrome://browser/content/preferences/findInPage.js"/>
+   <script src="chrome://browser/content/migration/migration-wizard.mjs" type="module"></script>
+@@ -240,6 +242,8 @@
+         data-l10n-id="help-button-label2">
+       </html:moz-page-nav-button>
+     </html:moz-page-nav>
++    <!-- Veilryn: ideas, feedback and help. Opens the project issue tracker (see veilryn-content.css). -->
++    <html:button id="veilryn-feedback" class="veilryn-feedback" type="button" data-l10n-id="veilryn-feedback-button"></html:button>
+ 
+     <keyset>
+       <key data-l10n-id="focus-search" key="" modifiers="accel" id="focusSearch1"/>
+diff --git a/browser/locales/en-US/browser/preferences/preferences.ftl b/browser/locales/en-US/browser/preferences/preferences.ftl
+index c89736e40d..aadbb83532 100644
+--- a/browser/locales/en-US/browser/preferences/preferences.ftl
++++ b/browser/locales/en-US/browser/preferences/preferences.ftl
+@@ -210,7 +210,7 @@ disable-extension =
+ 
+ preferences-data-migration-group =
+     .label = Import browser data
+-    .description = Bring your bookmarks, passwords, history, extensions, and autofill data from another browser.
++    .description = Bring your bookmarks, history and extensions from another browser. Passwords and autofill data are never imported.
+ preferences-data-migration-button =
+     .label = Import data
+     .accesskey = m
+diff --git a/toolkit/components/passwordmgr/LoginManager.sys.mjs b/toolkit/components/passwordmgr/LoginManager.sys.mjs
+index b0a88a8fdf..c72d777e0e 100644
+--- a/toolkit/components/passwordmgr/LoginManager.sys.mjs
++++ b/toolkit/components/passwordmgr/LoginManager.sys.mjs
+@@ -264,36 +264,19 @@ LoginManager.prototype = {
+   /**
+    * Add a new login to login storage.
+    */
+-  async addLoginAsync(login) {
+-    const storage = await this._getStorage();
+-    this._checkLogin(login);
+-
+-    lazy.log.debug("Adding login");
+-    const [resultLogin] = await storage.addLoginsAsync([login]);
+-    return resultLogin;
++  async addLoginAsync(_login) {
++    // Veilryn: passwords are never saved. Every route that stores one (save prompt, about:logins,
++    // browser and file import, sync) ends here or in addLogins.
++    throw new Error("Veilryn does not save passwords.");
+   },
+ 
+   /**
+    * Add multiple logins to login storage.
+    * TODO: rename to `addLoginsAsync` https://bugzilla.mozilla.org/show_bug.cgi?id=1832757
+    */
+-  async addLogins(logins) {
+-    const storage = await this._getStorage();
+-    if (logins.length === 0) {
+-      return logins;
+-    }
+-
+-    const validLogins = logins.filter(login => {
+-      try {
+-        this._checkLogin(login);
+-        return true;
+-      } catch (e) {
+-        console.error(e);
+-        return false;
+-      }
+-    });
+-    lazy.log.debug("Adding logins");
+-    return storage.addLoginsAsync(validLogins, true);
++  async addLogins(_logins) {
++    // Veilryn: passwords are never saved.
++    return [];
+   },
+ 
+   /**
+-- 
+2.56.0.windows.3
+

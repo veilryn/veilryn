@@ -23,7 +23,11 @@ browser.jar:
   content/branding/veilryn-chrome.css
   content/branding/veilryn-content.css
   content/branding/veilryn-settings.mjs
+  content/branding/veilryn-vector.mjs
+  content/branding/veilryn-vector.css
   content/branding/veilryn-settings-icon.svg
+  content/branding/veilryn-studio-icon.svg
+  content/branding/veilryn-plugins-icon.svg
   content/branding/fonts/ChakraPetch-Light.ttf (fonts/ChakraPetch-Light.ttf)
   content/branding/fonts/ChakraPetch-Regular.ttf (fonts/ChakraPetch-Regular.ttf)
   content/branding/fonts/ChakraPetch-Medium.ttf (fonts/ChakraPetch-Medium.ttf)

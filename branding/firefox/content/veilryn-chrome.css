@@ -44,8 +44,13 @@
   --veil-pressed:        color-mix(in srgb, var(--veil-text-primary) 12%, transparent);
 
   /* Subtle gradients (no glow), derived so palettes recolour them */
-  --veil-gradient-toolbox: linear-gradient(180deg, color-mix(in srgb, var(--veil-bg-toolbar) 60%, var(--veil-bg-primary)) 0%, var(--veil-bg-primary) 100%);
-  --veil-gradient-active-tab: linear-gradient(180deg, color-mix(in srgb, var(--veil-text-primary) 3.5%, var(--veil-bg-elevated)) 0%, var(--veil-bg-elevated) 100%);
+  /* Shades: the exact values these rules had, so the default look is unchanged. Studio palettes derive them
+     (privacy/modules/VeilrynStudio.sys.mjs, SHADES). */
+  --veil-shade-toolbox-top:  #0E0E10;
+  --veil-shade-tab-top:      #232327;
+  --veil-shade-urlbar-muted: #A0A0A5;
+  --veil-gradient-toolbox: linear-gradient(180deg, var(--veil-shade-toolbox-top) 0%, var(--veil-bg-primary) 100%);
+  --veil-gradient-active-tab: linear-gradient(180deg, var(--veil-shade-tab-top) 0%, var(--veil-bg-elevated) 100%);
 
   /* Component colours (Customization Studio slots, privacy/modules/VeilrynStudio.sys.mjs).
      Each defaults to the palette above; the Studio's generated sheet overrides them. */
@@ -354,7 +359,7 @@
 }
 
 #urlbar:not([focused]) .urlbar-input {
-  color: color-mix(in srgb, var(--veil-urlbar-text) 70%, var(--veil-urlbar-bg));
+  color: var(--veil-shade-urlbar-muted);
 }
 
 /* Focused: accent-coloured 1px border via the token above, no glow. */
@@ -565,7 +570,7 @@ moz-message-bar {
   /* The privacy panel sets its own fonts (privacy/panel/panel.css). */
   /* Not .titlebar-button: on Windows its icons are glyphs of the Segoe Fluent Icons font (browser/themes/windows). */
   :root, *:not(code, pre, kbd, samp, tt, .monospace, [class*="mono"], .vp-root, .vp-root *, .titlebar-button) {
-    font-family: "Veilryn Chakra Petch", system-ui, sans-serif !important;
+    font-family: var(--veil-ui-font, "Veilryn Chakra Petch"), system-ui, sans-serif !important;
   }
 }
 }

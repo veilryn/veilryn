@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<!-- about:studio, the Customization Studio. A privileged page: packaged files only (see the policy below),
+     and studio.mjs builds nodes with createElement and textContent, never from markup strings. -->
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src chrome: resource:; img-src chrome: resource: data:; style-src chrome: resource:; object-src 'none'">
+  <meta name="color-scheme" content="dark">
+  <title data-l10n-id="veilryn-studio-title"></title>
+  <link rel="icon" href="chrome://branding/content/icon32.png">
+  <link rel="localization" href="branding/brand.ftl">
+  <link rel="localization" href="branding/veilryn-studio.ftl">
+  <link rel="localization" href="branding/veilryn-settings.ftl">
+  <link rel="stylesheet" href="chrome://browser/content/veilryn-studio/studio.css">
+  <script type="module" src="chrome://browser/content/veilryn-studio/studio.mjs"></script>
+</head>
+<body>
+  <aside class="rail">
+    <h1 data-l10n-id="veilryn-studio-heading"></h1>
+    <input type="search" id="search" data-l10n-id="veilryn-studio-search">
+    <nav data-l10n-id="veilryn-studio-nav">
+      <button type="button" data-category="colours"><span class="mark" aria-hidden="true">▸</span><span data-l10n-id="veilryn-studio-colours"></span><span class="num" aria-hidden="true">01</span></button>
+      <button type="button" data-category="custom"><span class="mark" aria-hidden="true">▸</span><span data-l10n-id="veilryn-studio-custom"></span><span class="num" aria-hidden="true">02</span></button>
+      <button type="button" data-category="tabs"><span class="mark" aria-hidden="true">▸</span><span data-l10n-id="veilryn-studio-tabs"></span><span class="num" aria-hidden="true">03</span></button>
+      <button type="button" data-category="type"><span class="mark" aria-hidden="true">▸</span><span data-l10n-id="veilryn-studio-type"></span><span class="num" aria-hidden="true">04</span></button>
+    </nav>
+    <button type="button" id="reset-all" class="bar" data-l10n-id="veilryn-studio-reset-all"></button>
+  </aside>
+
+  <main>
+    <!-- A mock window drawn with the live tokens, for changes that are off-screen here. -->
+    <div class="preview" aria-hidden="true">
+      <div class="p-tabs"><span class="p-tab on"></span><span class="p-tab"></span><span class="p-tab"></span></div>
+      <div class="p-toolbar"><span class="p-dot"></span><span class="p-dot"></span><span class="p-url"></span></div>
+      <div class="p-page"><div class="p-menu"><span></span><span class="on"></span><span></span></div></div>
+    </div>
+
+    <p id="no-results" role="status" data-l10n-id="veilryn-studio-no-results" hidden></p>
+
+    <section data-category="colours" aria-labelledby="h-colours">
+      <h2 id="h-colours" data-l10n-id="veilryn-studio-colours"></h2>
+      <div id="overrides" class="notice" hidden>
+        <span id="overrides-text"></span>
+        <button type="button" class="bar mini" id="clear-overrides" data-l10n-id="veilryn-studio-clear-overrides"></button>
+      </div>
+      <fieldset class="setting" data-l10n-id="veilryn-studio-palette-keywords" data-l10n-attrs="data-keywords">
+        <legend data-l10n-id="veilryn-studio-palette"></legend>
+        <p class="hint" data-l10n-id="veilryn-studio-palette-hint"></p>
+        <div id="palettes"></div>
+      </fieldset>
+      <div class="setting row" data-l10n-id="veilryn-studio-accent-keywords" data-l10n-attrs="data-keywords">
+        <label for="accent" data-l10n-id="veilryn-studio-accent"></label>
+        <p class="hint" id="accent-hint" data-l10n-id="veilryn-studio-accent-hint"></p>
+        <select id="accent" data-pref="veilryn.accent" aria-describedby="accent-hint">
+          <option value="silver" data-l10n-id="veilryn-accent-silver"></option>
+          <option value="crimson" data-l10n-id="veilryn-accent-crimson"></option>
+          <option value="cyan" data-l10n-id="veilryn-accent-cyan"></option>
+          <option value="violet" data-l10n-id="veilryn-accent-violet"></option>
+          <option value="amber" data-l10n-id="veilryn-accent-amber"></option>
+          <option value="white" data-l10n-id="veilryn-accent-white"></option>
+        </select>
+      </div>
+      <button type="button" class="bar reset" data-l10n-id="veilryn-studio-reset"></button>
+    </section>
+
+    <section data-category="custom" aria-labelledby="h-custom">
+      <h2 id="h-custom" data-l10n-id="veilryn-studio-custom"></h2>
+      <p class="hint" data-l10n-id="veilryn-studio-custom-hint"></p>
+      <ul id="contrast" role="status"></ul>
+      <div class="setting" data-l10n-id="veilryn-studio-saved-keywords" data-l10n-attrs="data-keywords">
+        <h3 data-l10n-id="veilryn-studio-saved"></h3>
+        <div class="slot-line">
+          <input type="text" id="palette-name" maxlength="40" data-l10n-id="veilryn-studio-name">
+          <button type="button" class="bar mini" id="save-palette" data-l10n-id="veilryn-studio-save"></button>
+          <button type="button" class="bar mini" id="export-palette" data-l10n-id="veilryn-studio-export-button"></button>
+          <button type="button" class="bar mini" id="import-palette" data-l10n-id="veilryn-studio-import-button"></button>
+        </div>
+        <ul id="saved"></ul>
+        <p class="hint" id="palette-status" role="status"></p>
+      </div>
+      <div id="slots"></div>
+      <button type="button" class="bar reset" data-l10n-id="veilryn-studio-reset"></button>
+    </section>
+
+    <section data-category="tabs" aria-labelledby="h-tabs">
+      <h2 id="h-tabs" data-l10n-id="veilryn-studio-tabs"></h2>
+      <div class="setting row" data-l10n-id="veilryn-studio-compact-keywords" data-l10n-attrs="data-keywords">
+        <label for="compact" data-l10n-id="veilryn-studio-compact"></label>
+        <p class="hint" id="compact-hint" data-l10n-id="veilryn-studio-compact-hint"></p>
+        <input type="checkbox" role="switch" id="compact" data-pref="veilryn.density.compact" aria-describedby="compact-hint">
+      </div>
+      <div class="setting row" data-l10n-id="veilryn-studio-square-keywords" data-l10n-attrs="data-keywords">
+        <label for="square" data-l10n-id="veilryn-studio-square"></label>
+        <p class="hint" id="square-hint" data-l10n-id="veilryn-studio-square-hint"></p>
+        <input type="checkbox" role="switch" id="square" data-pref="veilryn.tabs.square" aria-describedby="square-hint">
+      </div>
+      <button type="button" class="bar reset" data-l10n-id="veilryn-studio-reset"></button>
+    </section>
+
+    <section data-category="type" aria-labelledby="h-type">
+      <h2 id="h-type" data-l10n-id="veilryn-studio-type"></h2>
+      <div class="setting row" data-l10n-id="veilryn-studio-font-keywords" data-l10n-attrs="data-keywords">
+        <label for="font" data-l10n-id="veilryn-studio-font"></label>
+        <p class="hint" id="font-hint" data-l10n-id="veilryn-studio-font-hint"></p>
+        <input type="checkbox" role="switch" id="font" data-pref="veilryn.font.chakra" aria-describedby="font-hint">
+      </div>
+      <button type="button" class="bar reset" data-l10n-id="veilryn-studio-reset"></button>
+    </section>
+  </main>
+</body>
+</html>

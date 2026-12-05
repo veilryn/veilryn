@@ -17,41 +17,61 @@
  * Prefs:
  *   veilryn.studio.palette  built-in palette id (PALETTES), "veilryn" = the default look
  *   veilryn.studio.colors   JSON {token: colour} applied on top of the palette (Custom colours)
+ *   veilryn.studio.userPalettes  JSON [{name, colors}], palettes the user saved or imported
  */
 
 export const PALETTE_PREF = "veilryn.studio.palette";
 export const COLORS_PREF = "veilryn.studio.colors";
+export const USER_PALETTES_PREF = "veilryn.studio.userPalettes";
 const MAX_COLORS_JSON = 16 * 1024;
 
 /**
- * The colour slots, each one --veil-<id> token. `content` = also used by Veilryn's about: pages (Settings, new tab),
- * so those follow the palette too. The chrome-only tokens have defaults in veilryn-chrome.css section 1.
+ * The colour slots, each one --veil-<id> token. `group` orders the editor. `content` = also used by Veilryn's about:
+ * pages, so those follow too. `gradient` = also accepts a linear gradient (see sanitizeGradient).
+ * The first slots have defaults in the Veilryn sheets. The later ones (from stage 3) have none: they only do
+ * something through RULES, once set, so the default look is untouched.
  */
 export const SLOTS = [
-  { id: "bg-main", content: true },
-  { id: "bg-primary", content: true },
-  { id: "bg-toolbar" },
-  { id: "bg-panel", content: true },
-  { id: "bg-elevated", content: true },
-  { id: "border", content: true },
-  { id: "graphite", content: true },
-  { id: "separator" },
-  { id: "text-primary", content: true },
-  { id: "text-secondary", content: true },
-  { id: "accent", content: true },
-  { id: "accent-strong", content: true },
-  { id: "icon" },
-  { id: "sidebar-bg" },
-  { id: "urlbar-bg" },
-  { id: "urlbar-text" },
-  { id: "tab-active-bg" },
-  { id: "tab-hover-bg" },
-  { id: "bg-warning", content: true },
-  { id: "bg-critical", content: true },
-  { id: "bg-success", content: true },
+  { id: "bg-main", group: "surfaces", content: true },
+  { id: "bg-primary", group: "surfaces", content: true },
+  { id: "bg-toolbar", group: "surfaces" },
+  { id: "bg-panel", group: "surfaces", content: true },
+  { id: "bg-elevated", group: "surfaces", content: true },
+  { id: "border", group: "surfaces", content: true },
+  { id: "graphite", group: "surfaces", content: true },
+  { id: "separator", group: "surfaces" },
+  { id: "sidebar-bg", group: "surfaces", gradient: true },
+  { id: "text-primary", group: "text", content: true },
+  { id: "text-secondary", group: "text", content: true },
+  { id: "icon", group: "text" },
+  { id: "selection", group: "text", content: true },
+  { id: "accent", group: "accent", content: true },
+  { id: "accent-strong", group: "accent", content: true },
+  { id: "highlight", group: "accent" },
+  { id: "focus", group: "accent", content: true },
+  { id: "progress", group: "accent" },
+  { id: "tabbar-bg", group: "tabs", gradient: true },
+  { id: "tab-active-bg", group: "tabs", gradient: true },
+  { id: "tab-inactive-bg", group: "tabs" },
+  { id: "tab-hover-bg", group: "tabs" },
+  { id: "urlbar-bg", group: "addressbar" },
+  { id: "urlbar-text", group: "addressbar" },
+  { id: "button-bg", group: "buttons" },
+  { id: "button-hover", group: "buttons" },
+  { id: "button-active", group: "buttons" },
+  { id: "menu-bg", group: "menus" },
+  { id: "contextmenu-bg", group: "menus" },
+  { id: "popup-bg", group: "menus" },
+  { id: "bg-warning", group: "status", content: true },
+  { id: "bg-critical", group: "status", content: true },
+  { id: "bg-success", group: "status", content: true },
+  { id: "notification-bg", group: "status" },
+  { id: "settings-bg", group: "pages", content: true, gradient: true },
+  { id: "newtab-bg", group: "pages", content: true, gradient: true },
+  { id: "scrollbar-thumb", group: "pages", content: true },
+  { id: "scrollbar-track", group: "pages", content: true },
 ];
-const SLOT_IDS = new Set(SLOTS.map(s => s.id));
-
+const SLOT_BY_ID = new Map(SLOTS.map(s => [s.id, s]));
 const BASE = ["bg-main", "bg-primary", "bg-toolbar", "bg-panel", "bg-elevated", "border", "graphite", "text-primary", "text-secondary", "accent", "accent-strong"];
 const palette = (label, values) => ({ label, colors: Object.fromEntries(BASE.map((id, i) => [id, values[i]])) });
 
@@ -77,7 +97,7 @@ const CONTENT_SCOPE = [
   'url-prefix("about:addons")', 'url-prefix("about:config")', 'url-prefix("about:downloads")',
   'url-prefix("about:neterror")', 'url-prefix("about:certerror")', 'url-prefix("about:privatebrowsing")',
   'url-prefix("about:support")', 'url-prefix("about:profiles")', 'url-prefix("about:logins")',
-  'url-prefix("about:protections")',
+  'url-prefix("about:protections")', 'url-prefix("about:studio")',
 ];
 
 const HEX = /^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
@@ -93,57 +113,270 @@ export function sanitizeColor(value) {
   return v.length <= 64 && (HEX.test(v) || RGB.test(v)) ? v : null;
 }
 
-/** Parses veilryn.studio.colors: {slot: colour} with unknown slots and invalid colours dropped. */
-export function parseColors(json) {
-  let out = {};
-  if (typeof json != "string" || !json || json.length > MAX_COLORS_JSON) {
-    return out;
+const GRADIENT = /^linear-gradient\(\s*(\d{1,3})deg\s*,(.*)\)$/i;
+const STOP = /^(.*\S)\s+(\d{1,3})%$/;
+
+/**
+ * "linear-gradient(<angle>deg, <colour> <pct>%, ...)" with 2 to 5 stops, rebuilt from the parsed parts, else null.
+ * Every colour goes through sanitizeColor, so nothing else (url(), another function, punctuation) gets through.
+ */
+export function sanitizeGradient(value) {
+  if (typeof value != "string" || value.length > 300) {
+    return null;
   }
-  let obj;
-  try {
-    obj = JSON.parse(json);
-  } catch (e) {
-    return out;
+  const match = GRADIENT.exec(value.trim());
+  if (!match || Number(match[1]) > 360) {
+    return null;
   }
+  // Commas separate stops, except those inside rgb( ).
+  const stops = match[2].split(/,(?![^()]*\))/).map(part => {
+    const stop = STOP.exec(part.trim());
+    const color = stop && sanitizeColor(stop[1]);
+    return color && Number(stop[2]) <= 100 ? `${color} ${Number(stop[2])}%` : null;
+  });
+  if (stops.length < 2 || stops.length > 5 || stops.includes(null)) {
+    return null;
+  }
+  return `linear-gradient(${Number(match[1])}deg, ${stops.join(", ")})`;
+}
+
+/** The value a slot may hold: a colour, or for gradient slots a gradient; else null. */
+export function sanitizeSlot(id, value) {
+  const slot = SLOT_BY_ID.get(id);
+  if (!slot) {
+    return null;
+  }
+  return sanitizeColor(value) ?? (slot.gradient ? sanitizeGradient(value) : null);
+}
+
+function cleanColors(obj) {
+  const out = {};
   if (!obj || typeof obj != "object" || Array.isArray(obj)) {
     return out;
   }
-  for (let [id, value] of Object.entries(obj)) {
-    let color = sanitizeColor(value);
-    if (SLOT_IDS.has(id) && color) {
-      out[id] = color;
+  for (const [id, value] of Object.entries(obj)) {
+    const clean = sanitizeSlot(id, value);
+    if (clean) {
+      out[id] = clean;
     }
   }
   return out;
+}
+
+/** Parses veilryn.studio.colors: {slot: value} with unknown slots and invalid values dropped. */
+export function parseColors(json) {
+  if (typeof json != "string" || !json || json.length > MAX_COLORS_JSON) {
+    return {};
+  }
+  try {
+    return cleanColors(JSON.parse(json));
+  } catch (e) {
+    return {};
+  }
+}
+
+/** A palette name: one line of text, at most 40 characters, else null. */
+export function sanitizeName(value) {
+  if (typeof value != "string") {
+    return null;
+  }
+  const name = value.replace(/[\p{Cc}\p{Cf}]/gu, " ").replace(/\s+/g, " ").trim().slice(0, 40);
+  return name || null;
+}
+
+function cleanPalette(entry) {
+  const name = sanitizeName(entry?.name);
+  return name ? { name, colors: cleanColors(entry.colors) } : null;
+}
+
+export const MAX_USER_PALETTES = 50;
+
+/** Parses veilryn.studio.userPalettes: [{name, colors}], invalid entries dropped. */
+export function parseUserPalettes(json) {
+  if (typeof json != "string" || json.length > MAX_USER_PALETTES * MAX_COLORS_JSON) {
+    return [];
+  }
+  try {
+    const list = JSON.parse(json);
+    return Array.isArray(list) ? list.map(cleanPalette).filter(Boolean).slice(0, MAX_USER_PALETTES) : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+export const PALETTE_FILE_LIMIT = 64 * 1024;
+
+/** The text of a .veilryn-palette.json file. */
+export function paletteFile(name, colors) {
+  return JSON.stringify({ format: "veilryn-palette", schema: 1, name, colors }, null, 2);
+}
+
+/** Reads a palette file, which is untrusted. Throws if it isn't one; keeps only valid names and values. */
+export function parsePaletteFile(text) {
+  if (typeof text != "string" || text.length > PALETTE_FILE_LIMIT) {
+    throw new Error("Not a Veilryn palette file (too large).");
+  }
+  const data = JSON.parse(text);
+  const entry = data?.format == "veilryn-palette" && data.schema === 1 ? cleanPalette(data) : null;
+  if (!entry || !Object.keys(entry.colors).length) {
+    throw new Error("Not a Veilryn palette file.");
+  }
+  return entry;
+}
+
+/** [r, g, b, a] (0-255, alpha 0-1) of a #hex or numeric rgb() colour, else null. */
+export function colorChannels(value) {
+  const color = sanitizeColor(value);
+  if (!color) {
+    return null;
+  }
+  if (color[0] == "#") {
+    let hex = color.slice(1);
+    if (hex.length < 6) {
+      hex = [...hex].map(c => c + c).join("");
+    }
+    const n = [0, 2, 4, 6].map(i => parseInt(hex.slice(i, i + 2), 16));
+    return [n[0], n[1], n[2], hex.length == 8 ? n[3] / 255 : 1];
+  }
+  const parts = color.match(/[\d.]+%?/g);
+  const channel = (p, max) => Math.min(max, p.endsWith("%") ? (parseFloat(p) / 100) * max : parseFloat(p));
+  return [...parts.slice(0, 3).map(p => Math.round(channel(p, 255))), parts[3] ? channel(parts[3], 1) : 1];
+}
+
+/** #rrggbb, or #rrggbbaa when not opaque. */
+export function channelsToHex([r, g, b, a = 1]) {
+  const hex = n => Math.round(Math.min(255, Math.max(0, n))).toString(16).padStart(2, "0");
+  return `#${hex(r)}${hex(g)}${hex(b)}${a < 1 ? hex(a * 255) : ""}`.toUpperCase();
+}
+
+/** WCAG contrast of text on a background (1 to 21); a translucent text colour is blended onto it first. */
+export function contrastRatio(text, background) {
+  const fg = colorChannels(text);
+  const bg = colorChannels(background);
+  if (!fg || !bg) {
+    return null;
+  }
+  const luminance = rgb =>
+    rgb.map(n => n / 255)
+      .map(n => (n <= 0.04045 ? n / 12.92 : ((n + 0.055) / 1.055) ** 2.4))
+      .reduce((sum, n, i) => sum + n * [0.2126, 0.7152, 0.0722][i], 0);
+  const blended = [0, 1, 2].map(i => fg[i] * fg[3] + bg[i] * (1 - fg[3]));
+  const [hi, lo] = [luminance(blended), luminance(bg.slice(0, 3))].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
 }
 
 /** The token values in effect: the palette's, then the user's own colours on top. */
 export function resolveTokens(paletteId, colors = {}) {
-  let base = Object.hasOwn(PALETTES, paletteId) ? PALETTES[paletteId].colors : {};
-  let out = {};
-  for (let [id, value] of Object.entries({ ...base, ...colors })) {
-    let color = sanitizeColor(value);
-    if (SLOT_IDS.has(id) && color) {
-      out[id] = color;
-    }
-  }
-  return out;
+  const base = Object.hasOwn(PALETTES, paletteId) ? PALETTES[paletteId].colors : {};
+  return cleanColors({ ...base, ...colors });
 }
 
-/** The generated stylesheet for these tokens, or "" when there is nothing to override. */
+/**
+ * Shades the Veilryn sheets use (--veil-shade-<id>, defaults = the old look). Whenever a palette or custom colour is
+ * active, each is derived from the tokens instead, so it follows them. Expressions are constants in this file.
+ */
+export const SHADES = [
+  { id: "toolbox-top", scope: "chrome", expr: "color-mix(in srgb, var(--veil-bg-toolbar) 60%, var(--veil-bg-primary))" },
+  { id: "tab-top", scope: "chrome", expr: "color-mix(in srgb, var(--veil-text-primary) 3.5%, var(--veil-bg-elevated))" },
+  { id: "urlbar-muted", scope: "chrome", expr: "color-mix(in srgb, var(--veil-urlbar-text) 70%, var(--veil-urlbar-bg))" },
+  { id: "button-hover", scope: "content", expr: "color-mix(in srgb, var(--veil-text-primary) 5%, var(--veil-bg-elevated))" },
+  { id: "button-active", scope: "content", expr: "color-mix(in srgb, var(--veil-text-primary) 9%, var(--veil-bg-elevated))" },
+  { id: "primary-hover", scope: "content", expr: "color-mix(in srgb, var(--veil-text-primary) 7.5%, var(--veil-graphite))" },
+  { id: "primary-active", scope: "content", expr: "color-mix(in srgb, var(--veil-text-primary) 14%, var(--veil-graphite))" },
+  { id: "deemphasized", scope: "content", expr: "color-mix(in srgb, var(--veil-border) 30%, var(--veil-bg-elevated))" },
+  { id: "interactive-hover", scope: "content", expr: "color-mix(in srgb, var(--veil-text-primary) 10%, var(--veil-graphite))" },
+  { id: "accent-hover", scope: "content", expr: "color-mix(in srgb, white 27%, var(--veil-accent-strong))" },
+  { id: "accent-active", scope: "content", expr: "color-mix(in srgb, white 45%, var(--veil-accent-strong))" },
+  { id: "table-alt", scope: "content", expr: "color-mix(in srgb, var(--veil-bg-elevated) 50%, var(--veil-bg-panel))" },
+];
+
+const SETTINGS_SCOPE = 'url-prefix("about:preferences"), url-prefix("about:settings"), url-prefix("about:studio")';
+const NEWTAB_SCOPE = 'url("about:newtab"), url("about:home")';
+const scopeOf = {
+  chrome: 'url-prefix("chrome://")',
+  content: CONTENT_SCOPE.join(", "),
+  settings: SETTINGS_SCOPE,
+  newtab: NEWTAB_SCOPE,
+};
+
+const NAV_BUTTON = "#nav-bar .toolbarbutton-1:not(:hover, [open], [checked]) > :is(.toolbarbutton-icon, .toolbarbutton-badge-stack)";
+
+/**
+ * Where the slots without a default take effect. Constant text written here; a rule is emitted only when its slot
+ * (any of `slots`) holds a colour. Order matters: later rules win (popup over menu).
+ */
+export const RULES = [
+  { slots: ["tabbar-bg"], scopes: ["chrome"], css: "#TabsToolbar { background-color: var(--veil-tabbar-bg) !important; }" },
+  { slots: ["tab-inactive-bg"], scopes: ["chrome"], css: ".tabbrowser-tab:not([selected], [multiselected], :hover) .tab-background { background-color: var(--veil-tab-inactive-bg) !important; }" },
+  { slots: ["highlight"], scopes: ["chrome"], css: ".urlbarView-row[selected] > .urlbarView-row-inner, #PanelUI-menu-button[open] > .toolbarbutton-badge-stack { background-color: var(--veil-highlight) !important; }" },
+  { slots: ["button-bg"], scopes: ["chrome"], css: `${NAV_BUTTON} { background-color: var(--veil-button-bg) !important; }` },
+  { slots: ["button-hover"], scopes: ["chrome"], css: ":root { --toolbarbutton-hover-background: var(--veil-button-hover) !important; --toolbarbutton-background-color-hover: var(--veil-button-hover) !important; } .subviewbutton:not([disabled]):hover, menupopup :is(menu, menuitem)[_moz-menuactive]:not([disabled]) { background-color: var(--veil-button-hover) !important; }" },
+  { slots: ["button-active"], scopes: ["chrome"], css: ":root { --toolbarbutton-active-background: var(--veil-button-active) !important; --toolbarbutton-background-color-active: var(--veil-button-active) !important; } .subviewbutton:not([disabled]):hover:active { background-color: var(--veil-button-active) !important; }" },
+  { slots: ["menu-bg"], scopes: ["chrome"], css: "panel { --panel-background-color: var(--veil-menu-bg) !important; }" },
+  { slots: ["contextmenu-bg"], scopes: ["chrome"], css: "menupopup { --panel-background-color: var(--veil-contextmenu-bg) !important; }" },
+  { slots: ["popup-bg"], scopes: ["chrome"], css: "#notification-popup, #permission-popup { --panel-background-color: var(--veil-popup-bg) !important; }" },
+  { slots: ["notification-bg"], scopes: ["chrome"], css: "notification-message, moz-message-bar { --background-color-information: var(--veil-notification-bg) !important; }" },
+  { slots: ["progress"], scopes: ["chrome"], css: ":root { --tab-loading-fill: var(--veil-progress) !important; } .downloadProgress::-moz-progress-bar { background-color: var(--veil-progress) !important; }" },
+  { slots: ["focus"], scopes: ["chrome", "content"], css: ":root { --focus-outline-color: var(--veil-focus) !important; }" },
+  { slots: ["selection"], scopes: ["chrome", "content"], css: "::selection { background-color: var(--veil-selection) !important; }" },
+  { slots: ["scrollbar-thumb", "scrollbar-track"], scopes: ["chrome", "content"], css: ":root { scrollbar-color: var(--veil-scrollbar-thumb, var(--veil-graphite)) var(--veil-scrollbar-track, transparent) !important; }" },
+  { slots: ["settings-bg"], scopes: ["settings"], css: ":root { background-color: var(--veil-settings-bg) !important; } body { background-color: transparent !important; }" },
+  { slots: ["newtab-bg"], scopes: ["newtab"], css: ":root, body { background-color: var(--veil-newtab-bg) !important; }" },
+];
+
+/** What a gradient value paints, by slot: [scope, selector]. A gradient is only ever a background image. */
+export const GRADIENT_TARGETS = {
+  "sidebar-bg": ["chrome", "sidebar-main"],
+  "tabbar-bg": ["chrome", "#TabsToolbar"],
+  "tab-active-bg": ["chrome", ".tab-background:is([selected], [multiselected])"],
+  "settings-bg": ["settings", ":root"],
+  "newtab-bg": ["newtab", "body"],
+};
+
+// The privacy panel has its own variables (privacy/panel/panel.css); they follow the tokens that are set.
+const PANEL_VARS = {
+  "vp-black": "bg-main", "vp-near-black": "bg-main", "vp-bg": "bg-primary", "vp-panel": "bg-panel",
+  "vp-panel-2": "bg-elevated", "vp-border": "border", "vp-graphite": "graphite", "vp-text": "text-primary",
+  "vp-text-2": "text-secondary",
+};
+const SHADE_SOURCES = [...BASE, "urlbar-bg", "urlbar-text"];
+
+/**
+ * The generated stylesheet for these tokens: "" when nothing is overridden (the default look, exactly).
+ * Each scope is its own block, so nothing can leave the scope it was opened in.
+ */
 export function buildSheet(tokens) {
-  let decl = slots => SLOTS.filter(s => slots(s) && tokens[s.id]).map(s => `--veil-${s.id}: ${tokens[s.id]};`).join(" ");
-  let chrome = decl(() => true);
-  if (!chrome) {
+  if (!Object.keys(tokens).length) {
     return "";
   }
-  let content = decl(s => s.content);
+  const isGradient = value => value.startsWith("linear-gradient(");
+  const flat = Object.fromEntries(Object.entries(tokens).filter(([, value]) => !isGradient(value)));
+  const decl = want => SLOTS.filter(s => want(s) && flat[s.id]).map(s => `--veil-${s.id}: ${flat[s.id]};`).join(" ");
+  // Derived shades only once a colour they come from changed; otherwise the default shades stay exactly.
+  const derive = SHADE_SOURCES.some(id => flat[id]);
+  const shades = scope => (derive ? SHADES.filter(s => s.scope == scope).map(s => `--veil-shade-${s.id}: ${s.expr};`).join(" ") : "");
+  const blocks = { chrome: [], content: [], settings: [], newtab: [] };
   // The accent presets (veilryn.accent) are -moz-pref rules in the Veilryn sheets; a palette's accent replaces them.
-  let css = `@-moz-document url-prefix("chrome://") { :root { ${chrome} } }\n`;
-  if (content) {
-    css += `@-moz-document ${CONTENT_SCOPE.join(", ")} { :root { ${content} } }\n`;
+  blocks.chrome.push(`:root { ${decl(() => true)} ${shades("chrome")} }`);
+  blocks.content.push(`:root { ${decl(s => s.content)} ${shades("content")} }`);
+  for (const rule of RULES) {
+    if (rule.slots.some(id => flat[id])) {
+      rule.scopes.forEach(scope => blocks[scope].push(rule.css));
+    }
   }
-  return css;
+  const panel = Object.entries(PANEL_VARS).filter(([, id]) => flat[id]).map(([name, id]) => `--${name}: var(--veil-${id}) !important;`);
+  if (panel.length) {
+    blocks.chrome.push(`.vp-root { ${panel.join(" ")} }`);
+  }
+  for (const [id, [scope, selector]] of Object.entries(GRADIENT_TARGETS)) {
+    if (tokens[id] && isGradient(tokens[id])) {
+      blocks[scope].push(`${selector} { background-image: ${tokens[id]} !important; }`);
+    }
+  }
+  return Object.entries(blocks)
+    .filter(([, rules]) => rules.length)
+    .map(([scope, rules]) => `@-moz-document ${scopeOf[scope]} { ${rules.join(" ")} }\n`)
+    .join("");
 }
 
 let registered = null;
@@ -152,7 +385,8 @@ export const VeilrynStudio = {
   /** Called once at startup (patches/0022), after the Veilryn sheets are registered. */
   init() {
     this.apply();
-    Services.prefs.addObserver("veilryn.studio.", () => this.apply());
+    // Saved palettes alone change nothing on screen.
+    Services.prefs.addObserver("veilryn.studio.", (_subject, _topic, pref) => pref != USER_PALETTES_PREF && this.apply());
   },
 
   /** The palette id in effect (an unknown id counts as the default). */

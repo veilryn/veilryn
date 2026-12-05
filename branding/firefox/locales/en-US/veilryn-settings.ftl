@@ -7,6 +7,13 @@
 pane-veilryn-title = Veilryn
     .title = { pane-veilryn-title }
 
+pane-veilryn-studio-title = Customization Studio
+    .title = { pane-veilryn-studio-title }
+
+veilryn-studio-pane-header =
+    .heading = Customization Studio
+
+
 veilryn-pane-header =
     .heading = Veilryn
 
@@ -14,6 +21,9 @@ veilryn-pane-header =
 
 veilryn-look-group =
     .label = Look
+
+veilryn-open-studio =
+    .label = Open Customization Studio
 
 veilryn-palette =
     .label = Colour palette
@@ -274,3 +284,69 @@ veilryn-about-config =
 
 veilryn-profile-folder =
     .label = Open profile folder
+
+pane-veilryn-extensions-title = Extensions
+    .title = { pane-veilryn-extensions-title }
+
+pane-veilryn-plugins-title = Plugins
+    .title = { pane-veilryn-plugins-title }
+
+veilryn-extensions-pane-header =
+    .heading = Extensions
+
+veilryn-plugins-pane-header =
+    .heading = Plugins
+
+veilryn-extensions-group =
+    .label = Installed extensions
+
+veilryn-plugins-group =
+    .label = Installed plugins
+
+veilryn-extensions-empty = No extensions are installed.
+
+veilryn-plugins-empty = No plugins are installed.
+
+veilryn-addon-state-active = Active
+veilryn-addon-state-off = Off
+veilryn-addon-enable = Enable
+veilryn-addon-disable = Disable
+veilryn-addon-options = Options
+veilryn-addon-remove = Remove
+veilryn-addon-remove-confirm = Remove { $name }? This cannot be undone.
+
+## Accessibility and languages (Settings > Veilryn)
+
+veilryn-accessibility-group =
+    .label = Accessibility
+veilryn-reduce-motion =
+    .label = Reduce motion
+    .description = Stops Veilryn's own animations. Websites that check for reduced motion see it too.
+veilryn-min-font =
+    .label = Smallest text size
+    .description = Pages cannot show text smaller than this. Off lets each site choose.
+veilryn-min-font-0 =
+    .label = Off
+veilryn-min-font-12 =
+    .label = 12 px
+veilryn-min-font-14 =
+    .label = 14 px
+veilryn-min-font-16 =
+    .label = 16 px
+veilryn-min-font-18 =
+    .label = 18 px
+veilryn-accessibility-more =
+    .label = More accessibility options
+veilryn-languages-group =
+    .label = Languages
+veilryn-languages-manage =
+    .label = Languages and translations
+
+## Feedback and help (bottom of the settings nav)
+
+veilryn-feedback-button = Feedback and help
+
+## Vector look: the bars above and below the settings nav
+
+veilryn-vector-previous = Previous section
+veilryn-vector-next = Next section

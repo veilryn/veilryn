@@ -5,7 +5,9 @@ tabs, toolbars, fonts, icons), with profiles and shareable theme packs. Websites
 This document is the plan, the architecture every stage must follow, and a self-contained brief for each stage so it can be
 handed to another model.
 
-Status: **stage 1 is done** (theme engine and palettes). Stages 2–15 are below, in order.
+Status: **stages 1–3 are done** (theme engine, palettes, the Studio page, custom colours). Stages 4–15 are below, in order.
+
+**Where it lives now:** `about:studio` (`studio/`, patch 0025), opened from Settings › Customization Studio › Open Customization Studio. The Settings pane keeps the same Look settings. Extensions and Plugins are their own Settings panes. Settings uses the Vector look (`veilryn-vector.mjs`), and about:studio follows it.
 
 ---
 
@@ -78,7 +80,13 @@ Each brief below is self-contained: give the model this whole document and say "
 - Settings › Veilryn › Look: **Colour palette** select. The accent select applies to the Veilryn palette only (disabled otherwise; the other palettes bring their accent).
 - Tests: `privacy/tests/studio.test.mjs`.
 
-### Stage 2: Customization Studio page (2a Opus, 2b Sonnet)
+### Stage 2: Customization Studio page — DONE
+Built with these differences from the brief below, which is kept for reference:
+- Categories shipped: Colours and themes (palette cards and accent), Tabs and density, Typography. No separate Discover category: the palette cards are the gallery.
+- The page is packaged through the Veilryn component (`privacy/jar.mn`, `privacy/build.ps1`, `build/linux/prepare-tree.sh`). Strings are in `veilryn-studio.ftl`.
+- Look: the Vector look and the Veilryn (Aquire) font, instead of Chakra Petch. The content policy has no `'unsafe-inline'`.
+- Not checked: the "Reset everything" dialog, a keyboard and screen-reader walkthrough, and Linux and macOS builds.
+
 **Goal**: a dedicated, polished page for all customization, reachable from Settings.
 
 2a — registration (Opus):
@@ -99,7 +107,13 @@ Each brief below is self-contained: give the model this whole document and say "
 
 Acceptance: about:studio opens from Settings; search filters; palette cards change the whole browser live; per-category and global reset work; keyboard and screen-reader walkthrough passes.
 
-### Stage 3: full colour customization (Sonnet; palette data by Haiku)
+### Stage 3: full colour customization — DONE
+Built with these differences from the brief below, which is kept for reference:
+- The new slots have no default token in the sheets. The engine writes their rule (`RULES` in the engine) only once one is set, so the default look is untouched. Gradients (`GRADIENT_TARGETS`) are only ever a background image: tab bar, active tab, sidebar, Settings, new tab.
+- Downloads and bookmarks panels follow "Menus and panels". The privacy panel's own variables follow the surface and text colours.
+- The editor is its own category, Custom colours (`studio/colors.mjs`). Saved palettes are in `veilryn.studio.userPalettes`; resets never delete them.
+- Not checked in the browser: the export and import file dialogs and the delete confirmation (their file format is unit-tested); and, visually, the sidebar, highlight, notification bar, new tab gradient and privacy panel colours.
+
 - Extend `SLOTS` with the remaining slots from the request and wire each to real selectors/Firefox tokens in `veilryn-chrome.css`. Each new token gets a default equal to today's look. Wiring map (verify each in the Browser Toolbox):
   - main/secondary/toolbar/sidebar/address bar: done in stage 1.
   - inactive tab background → `.tabbrowser-tab:not([selected]) .tab-background { background-color }`; tab bar background → `#TabsToolbar` background.
