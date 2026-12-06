@@ -34,6 +34,7 @@
       <button type="button" data-category="motion"><span class="mark" aria-hidden="true">▸</span><span data-l10n-id="veilryn-studio-motion"></span><span class="num" aria-hidden="true">10</span></button>
       <button type="button" data-category="sidebar"><span class="mark" aria-hidden="true">▸</span><span data-l10n-id="veilryn-studio-side"></span><span class="num" aria-hidden="true">11</span></button>
       <button type="button" data-category="toolbar"><span class="mark" aria-hidden="true">▸</span><span data-l10n-id="veilryn-studio-toolbar"></span><span class="num" aria-hidden="true">12</span></button>
+      <button type="button" data-category="transfer"><span class="mark" aria-hidden="true">▸</span><span data-l10n-id="veilryn-studio-transfer"></span><span class="num" aria-hidden="true">13</span></button>
     </nav>
     <button type="button" id="reset-all" class="bar" data-l10n-id="veilryn-studio-reset-all"></button>
   </aside>
@@ -235,6 +236,39 @@
         <p class="hint" id="snd-status" role="status"></p>
       </div>
       <button type="button" class="bar reset" data-l10n-id="veilryn-studio-reset"></button>
+    </section>
+    <section data-category="transfer" aria-labelledby="h-transfer">
+      <h2 id="h-transfer" data-l10n-id="veilryn-studio-transfer"></h2>
+      <div class="setting" data-l10n-id="veilryn-studio-transfer-keywords" data-l10n-attrs="data-keywords">
+        <h3 data-l10n-id="veilryn-studio-transfer-export-title"></h3>
+        <p class="hint" data-l10n-id="veilryn-studio-transfer-export-hint"></p>
+        <div class="control"><label for="export-kind" data-l10n-id="veilryn-studio-transfer-what"></label><select id="export-kind"></select></div>
+        <div class="control" id="export-choice-row"><label for="export-choice" data-l10n-id="veilryn-studio-transfer-which"></label><select id="export-choice"></select></div>
+        <div class="sets" id="export-parts"></div>
+        <button type="button" class="bar mini" id="export-go" data-l10n-id="veilryn-studio-transfer-export-button"></button>
+        <p class="hint" id="export-status" role="status"></p>
+      </div>
+      <div class="setting" data-l10n-id="veilryn-studio-transfer-keywords" data-l10n-attrs="data-keywords">
+        <h3 data-l10n-id="veilryn-studio-transfer-import-title"></h3>
+        <p class="hint" data-l10n-id="veilryn-studio-transfer-import-hint"></p>
+        <button type="button" class="bar mini" id="import-pick" data-l10n-id="veilryn-studio-transfer-import-button"></button>
+        <p class="hint" id="import-status" role="status"></p>
+        <div id="import-review" role="region" aria-labelledby="import-name" hidden>
+          <h3 id="import-name"></h3>
+          <p class="hint" id="import-kind"></p>
+          <p class="notice" id="import-newer" data-l10n-id="veilryn-studio-transfer-newer"></p>
+          <ul id="import-changes"></ul>
+          <p class="notice" id="import-css-note" data-l10n-id="veilryn-studio-transfer-css-off"></p>
+          <div id="import-skipped-box">
+            <p class="hint" data-l10n-id="veilryn-studio-transfer-skipped"></p>
+            <ul id="import-skipped"></ul>
+          </div>
+          <div class="sets">
+            <button type="button" class="bar mini" id="import-confirm" data-l10n-id="veilryn-studio-transfer-confirm"></button>
+            <button type="button" class="bar mini" id="import-cancel" data-l10n-id="veilryn-studio-transfer-cancel"></button>
+          </div>
+        </div>
+      </div>
     </section>
     <section data-category="toolbar" aria-labelledby="h-toolbar">
       <h2 id="h-toolbar" data-l10n-id="veilryn-studio-toolbar"></h2>

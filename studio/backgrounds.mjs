@@ -115,23 +115,30 @@ async function addImage() {
   await importFile(picker.file.path);
 }
 
-// The file is untrusted: size first, then its bytes decide the type (SVG and anything else is refused).
+// Untrusted bytes: their type (SVG and anything else is refused) and size are checked before they are decoded and
+// re-encoded. Uploads and imported archives both come through here.
+export async function toWallpaper(bytes) {
+  if (!bytes || bytes.length > MAX_UPLOAD_BYTES) {
+    throw new Error("file too large");
+  }
+  const type = sniffImage(bytes);
+  if (!type) {
+    throw new Error("not a PNG, JPEG, GIF or WebP image");
+  }
+  const size = imageSize(bytes);
+  if (!size || size.width * size.height > MAX_PIXELS) {
+    throw new Error("the image is too large, or its size cannot be read");
+  }
+  return toWebp(bytes, type);
+}
+
 export async function importFile(path) {
   say("veilryn-studio-bg-status-working");
   try {
     if ((await IOUtils.stat(path)).size > MAX_UPLOAD_BYTES) {
       throw new Error("file too large");
     }
-    const bytes = await IOUtils.read(path);
-    const type = sniffImage(bytes);
-    if (!type) {
-      throw new Error("not a PNG, JPEG, GIF or WebP image");
-    }
-    const size = imageSize(bytes);
-    if (!size || size.width * size.height > MAX_PIXELS) {
-      throw new Error("the image is too large, or its size cannot be read");
-    }
-    const id = await store.addImage(await toWebp(bytes, type));
+    const id = await store.addImage(await toWallpaper(await IOUtils.read(path)));
     change({ source: `upload:${id}` });
     say("veilryn-studio-bg-status-added");
   } catch (e) {

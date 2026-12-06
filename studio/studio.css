@@ -651,3 +651,22 @@ input[type="range"].idle {
   object-fit: contain;
 }
 
+/* Import and export. */
+#import-review {
+  margin-top: 8px;
+  padding: 12px;
+  border: 1px solid var(--line);
+}
+#import-review[hidden],
+#import-review [hidden],
+#export-parts[hidden],
+#export-choice-row[hidden] {
+  display: none;
+}
+#import-changes,
+#import-skipped {
+  max-height: 220px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+

@@ -62,24 +62,33 @@ function el(tag, props = {}, l10nId) {
 
 // Decodes the picked file once and keeps only the sound, as a plain WAV. The file is untrusted: size first, then
 // its bytes, then its length.
+// Untrusted bytes, from an upload or an imported archive: size, type and length checked, decoded once, kept as a
+// plain mono WAV.
+export async function toSound(bytes) {
+  if (!bytes || bytes.length > MAX_UPLOAD_BYTES) {
+    throw new Error("file too large");
+  }
+  if (!sniffAudio(bytes)) {
+    throw new Error("not a WAV, OGG, FLAC or MP3 file");
+  }
+  // A copy: decoding takes the buffer away.
+  const audio = await new OfflineAudioContext(1, 1, RATE).decodeAudioData(bytes.slice().buffer);
+  if (!(audio.duration <= MAX_SECONDS)) {
+    throw new Error("longer than the limit");
+  }
+  const mono = new Float32Array(audio.length);
+  for (let c = 0; c < audio.numberOfChannels; c++) {
+    audio.getChannelData(c).forEach((s, i) => (mono[i] += s / audio.numberOfChannels));
+  }
+  return pcmToWav(mono, audio.sampleRate);
+}
+
 export async function importSound(slot, path) {
   try {
     if ((await IOUtils.stat(path)).size > MAX_UPLOAD_BYTES) {
       throw new Error("file too large");
     }
-    const bytes = await IOUtils.read(path);
-    if (!sniffAudio(bytes)) {
-      throw new Error("not a WAV, OGG, FLAC or MP3 file");
-    }
-    const audio = await new OfflineAudioContext(1, 1, RATE).decodeAudioData(bytes.buffer);
-    if (!(audio.duration <= MAX_SECONDS)) {
-      throw new Error("longer than the limit");
-    }
-    const mono = new Float32Array(audio.length);
-    for (let c = 0; c < audio.numberOfChannels; c++) {
-      audio.getChannelData(c).forEach((s, i) => (mono[i] += s / audio.numberOfChannels));
-    }
-    await store.setCustom(slot, pcmToWav(mono, audio.sampleRate));
+    await store.setCustom(slot, await toSound(await IOUtils.read(path)));
     say("veilryn-studio-sound-status-replaced", slot);
   } catch (e) {
     console.error(e);
