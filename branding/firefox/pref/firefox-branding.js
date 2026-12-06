@@ -75,6 +75,7 @@ pref("veilryn.studio.icons", "{}");
 // Custom CSS stylesheets [{id, name, enabled}]; "custom" is <profile>/veilryn-studio/css/custom.css.
 pref("veilryn.studio.css.profiles", "[{\"id\":\"custom\",\"name\":\"My stylesheet\",\"enabled\":true}]");
 pref("veilryn.density.compact", false);
+pref("veilryn.studio.focus.bookmarks", false);
 pref("veilryn.tabs.square", false);
 
 // Hide Firefox-only Settings pages. Firefox Labs is turned off by the

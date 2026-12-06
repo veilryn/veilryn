@@ -697,6 +697,12 @@ input[type="range"].idle {
   overflow-wrap: anywhere;
   white-space: pre-line;
 }
+.swatch-one {
+  display: inline-block;
+  width: 36px;
+  height: 24px;
+  border: 1px solid var(--line);
+}
 .sites {
   margin: 8px 0;
   padding: 0;

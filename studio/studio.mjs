@@ -21,6 +21,7 @@ import { initLayout, renderLayout } from "chrome://browser/content/veilryn-studi
 import { initType, renderType } from "chrome://browser/content/veilryn-studio/type.mjs";
 import { initTransfer, renderTransfer } from "chrome://browser/content/veilryn-studio/transfer.mjs";
 import { initWebsites, renderWebsites } from "chrome://browser/content/veilryn-studio/websites.mjs";
+import { initAuto, renderAuto } from "chrome://browser/content/veilryn-studio/automation.mjs";
 
 // What each category's Reset clears.
 const CATEGORY_PREFS = {
@@ -35,6 +36,8 @@ const CATEGORY_PREFS = {
   themes: [],
   // Per-site choices are forgotten one by one, never by a reset.
   websites: [],
+  // The accent chosen from a wallpaper is an ordinary colour: Colours resets it.
+  auto: ["veilryn.studio.schedule", "veilryn.studio.focus.bookmarks"],
   type: ["veilryn.font.chakra", "veilryn.studio.fonts", "veilryn.studio.icons"],
   // Switches custom CSS off; the stylesheet itself is kept.
   css: ["veilryn.studio.css.enabled"],
@@ -119,6 +122,7 @@ function render() {
   renderType();
   renderTransfer();
   renderWebsites().catch(console.error);
+  renderAuto().catch(console.error);
   renderSidebar().catch(console.error);
 }
 
@@ -221,6 +225,7 @@ initLayout();
 initType();
 initTransfer();
 initWebsites();
+initAuto();
 initSidebar();
 show();
 await buildPalettes();

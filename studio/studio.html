@@ -37,6 +37,7 @@
       <button type="button" data-category="transfer"><span class="mark" aria-hidden="true">▸</span><span data-l10n-id="veilryn-studio-transfer"></span><span class="num" aria-hidden="true">13</span></button>
       <button type="button" data-category="themes"><span class="mark" aria-hidden="true">▸</span><span data-l10n-id="veilryn-studio-themes"></span><span class="num" aria-hidden="true">14</span></button>
       <button type="button" data-category="websites"><span class="mark" aria-hidden="true">▸</span><span data-l10n-id="veilryn-studio-sites"></span><span class="num" aria-hidden="true">15</span></button>
+      <button type="button" data-category="auto"><span class="mark" aria-hidden="true">▸</span><span data-l10n-id="veilryn-studio-auto"></span><span class="num" aria-hidden="true">16</span></button>
     </nav>
     <button type="button" id="reset-all" class="bar" data-l10n-id="veilryn-studio-reset-all"></button>
   </aside>
@@ -331,6 +332,43 @@
         <p class="hint" id="sites-dark-none" data-l10n-id="veilryn-studio-sites-dark-none"></p>
         <ul id="sites-dark" class="sites"></ul>
       </div>
+    </section>
+    <section data-category="auto" aria-labelledby="h-auto">
+      <h2 id="h-auto" data-l10n-id="veilryn-studio-auto"></h2>
+      <div class="setting" data-l10n-id="veilryn-studio-schedule-keywords" data-l10n-attrs="data-keywords">
+        <h3 data-l10n-id="veilryn-studio-schedule"></h3>
+        <p class="hint" data-l10n-id="veilryn-studio-schedule-hint"></p>
+        <div class="control"><label for="sched-mode" data-l10n-id="veilryn-studio-schedule-mode"></label>
+          <select id="sched-mode">
+            <option value="off" data-l10n-id="veilryn-studio-schedule-off"></option>
+            <option value="system" data-l10n-id="veilryn-studio-schedule-system"></option>
+            <option value="time" data-l10n-id="veilryn-studio-schedule-time"></option>
+          </select></div>
+        <div id="sched-fields">
+          <div class="control"><label for="sched-light" data-l10n-id="veilryn-studio-schedule-light"></label><select id="sched-light"></select></div>
+          <div class="control"><label for="sched-dark" data-l10n-id="veilryn-studio-schedule-dark"></label><select id="sched-dark"></select></div>
+          <div id="sched-times">
+            <div class="control"><label for="sched-from" data-l10n-id="veilryn-studio-schedule-from"></label><input type="time" id="sched-from"></div>
+            <div class="control"><label for="sched-to" data-l10n-id="veilryn-studio-schedule-to"></label><input type="time" id="sched-to"></div>
+          </div>
+        </div>
+      </div>
+      <div class="setting" data-l10n-id="veilryn-studio-accent-wp-keywords" data-l10n-attrs="data-keywords">
+        <h3 data-l10n-id="veilryn-studio-accent-wp"></h3>
+        <p class="hint" data-l10n-id="veilryn-studio-accent-wp-hint"></p>
+        <div class="control"><label for="accent-wp-source" data-l10n-id="veilryn-studio-accent-wp-source"></label><select id="accent-wp-source"></select></div>
+        <div class="sets">
+          <span id="accent-wp-swatch" class="swatch-one" aria-hidden="true" hidden></span>
+          <button type="button" class="bar mini" id="accent-wp-use" data-l10n-id="veilryn-studio-accent-wp-use" disabled></button>
+        </div>
+        <p class="hint" id="accent-wp-status" role="status"></p>
+      </div>
+      <div class="setting row" data-l10n-id="veilryn-studio-focus-keywords" data-l10n-attrs="data-keywords">
+        <label for="focus-bookmarks" data-l10n-id="veilryn-studio-focus-bookmarks"></label>
+        <p class="hint" id="focus-bookmarks-hint" data-l10n-id="veilryn-studio-focus-bookmarks-hint"></p>
+        <input type="checkbox" role="switch" id="focus-bookmarks" data-pref="veilryn.studio.focus.bookmarks" aria-describedby="focus-bookmarks-hint">
+      </div>
+      <button type="button" class="bar reset" data-l10n-id="veilryn-studio-reset"></button>
     </section>
     <section data-category="toolbar" aria-labelledby="h-toolbar">
       <h2 id="h-toolbar" data-l10n-id="veilryn-studio-toolbar"></h2>

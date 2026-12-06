@@ -647,3 +647,15 @@ moz-message-bar {
   }
 }
 }
+
+/* Stage 15: the bookmarks bar shows only while the pointer or focus is in the toolbars. Only this bar is hidden:
+   the address bar and its security indicators are never collapsed. */
+@media -moz-pref("veilryn.studio.focus.bookmarks") {
+  #navigator-toolbox:not(:hover, :focus-within) > #PersonalToolbar {
+    min-height: 0 !important;
+    max-height: 0 !important;
+    padding-block: 0 !important;
+    overflow: hidden !important;
+    opacity: 0 !important;
+  }
+}

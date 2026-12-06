@@ -246,13 +246,16 @@ function fileOf(id) {
   return PathUtils.join(folder(), `${id}.webp`);
 }
 
-// A stored upload as a data: URI, checked each time: the profile folder is not trusted either.
-async function readImage(id) {
+// A stored upload, checked each time: the profile folder is not trusted either.
+async function readBytes(id) {
   const bytes = await IOUtils.read(fileOf(id), { maxBytes: MAX_IMAGE_BYTES + 1 });
   if (bytes.length > MAX_IMAGE_BYTES || sniffImage(bytes) != "webp") {
     throw new Error("Not a stored wallpaper");
   }
-  return `data:image/webp;base64,${bytes.toBase64()}`;
+  return bytes;
+}
+async function readImage(id) {
+  return `data:image/webp;base64,${(await readBytes(id)).toBase64()}`;
 }
 
 const cache = new Map(); // upload id -> data: URI
@@ -305,6 +308,9 @@ export const VeilrynStudioBackgrounds = {
       registered[part] = next;
     });
   },
+
+  /** The checked bytes of one stored upload (for a colour suggestion); throws if it is not a stored wallpaper. */
+  bytes: id => readBytes(id),
 
   /** The ids of the stored uploads. */
   async images() {

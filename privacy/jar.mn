@@ -16,6 +16,7 @@ browser.jar:
     content/browser/veilryn-studio/sounds.mjs (studio/sounds.mjs)
     content/browser/veilryn-studio/transfer.mjs (studio/transfer.mjs)
     content/browser/veilryn-studio/websites.mjs (studio/websites.mjs)
+    content/browser/veilryn-studio/automation.mjs (studio/automation.mjs)
     content/browser/veilryn-studio/type.mjs (studio/type.mjs)
     content/browser/veilryn-studio/layout.mjs (studio/layout.mjs)
     content/browser/veilryn-studio/motion.mjs (studio/motion.mjs)

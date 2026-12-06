@@ -283,6 +283,60 @@ export function contrastRatio(text, background) {
   return (hi + 0.05) / (lo + 0.05);
 }
 
+const hslToChannels = (h, s, l) => {
+  const f = n => {
+    const k = (n + h / 30) % 12;
+    return Math.round(255 * (l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1))));
+  };
+  return [f(0), f(8), f(4)];
+};
+
+/**
+ * An accent suggested by a picture's pixels (RGBA bytes, as from a small canvas): the most colourful hue family,
+ * moved lighter or darker until text in it reads on the background. null for a picture with no colour in it.
+ * Returns {accent, strong}; the caller decides whether to use it.
+ */
+export function accentFromPixels(rgba, background = "#0A0A0B") {
+  const bins = Array.from({ length: 24 }, () => [0, 0, 0, 0]);
+  for (let i = 0; i + 3 < rgba.length; i += 4) {
+    const [r, g, b] = [rgba[i], rgba[i + 1], rgba[i + 2]];
+    const max = Math.max(r, g, b);
+    const chroma = (max - Math.min(r, g, b)) / 255;
+    if (rgba[i + 3] < 200 || chroma < 0.15) {
+      continue;
+    }
+    const d = chroma * 255;
+    const hue = 60 * (max == r ? ((g - b) / d + 6) % 6 : max == g ? (b - r) / d + 2 : (r - g) / d + 4);
+    const bin = bins[Math.floor(hue / 15) % 24];
+    bin[0] += chroma;
+    bin[1] += r * chroma;
+    bin[2] += g * chroma;
+    bin[3] += b * chroma;
+  }
+  const best = bins.reduce((a, b) => (b[0] > a[0] ? b : a));
+  if (best[0] <= 0) {
+    return null;
+  }
+  const [r, g, b] = [1, 2, 3].map(n => best[n] / best[0] / 255);
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const d = max - min;
+  const hue = 60 * (max == r ? ((g - b) / d + 6) % 6 : max == g ? (b - r) / d + 2 : (r - g) / d + 4);
+  const saturation = Math.max(0.55, d / (1 - Math.abs(max + min - 1) || 1));
+  const bg = colorChannels(background) ?? [0, 0, 0];
+  const lightBg = bg.slice(0, 3).reduce((a, n) => a + n, 0) / 3 > 127;
+  const make = lightness => channelsToHex(hslToChannels(hue, Math.min(1, saturation), Math.min(0.9, Math.max(0.1, lightness))));
+  let lightness = (max + min) / 2;
+  for (let n = 0; n < 20 && (contrastRatio(make(lightness), background) ?? 21) < 4.5; n++) {
+    lightness += lightBg ? -0.04 : 0.04;
+  }
+  if ((contrastRatio(make(lightness), background) ?? 0) < 4.5) {
+    return null;
+  }
+  const strongLightness = lightness + (lightBg ? -0.1 : 0.1);
+  return { accent: make(lightness), strong: make(strongLightness) };
+}
+
 /** The token values in effect: the palette's, then the user's own colours on top. */
 export function resolveTokens(paletteId, colors = {}) {
   const base = Object.hasOwn(PALETTES, paletteId) ? PALETTES[paletteId].colors : {};
@@ -473,9 +527,11 @@ export const VeilrynStudio = {
       .VeilrynStudioCSS.init()
       .catch(console.error);
     // The default style profile (stage 5) is applied before the sheet is built, so it is only built once.
+    // The schedule (stage 15) starts once it is done, so the default profile cannot overwrite a scheduled one.
     ChromeUtils.importESModule("resource:///modules/VeilrynStudioProfiles.sys.mjs")
       .VeilrynStudioProfiles.startup()
-      .catch(console.error);
+      .catch(console.error)
+      .finally(() => ChromeUtils.importESModule("resource:///modules/VeilrynStudioSchedule.sys.mjs").VeilrynStudioSchedule.init().catch(console.error));
     this.apply();
     // Wallpapers (stage 6) are a second sheet, registered after this one.
     ChromeUtils.importESModule("resource:///modules/VeilrynStudioBackgrounds.sys.mjs")
@@ -493,7 +549,7 @@ export const VeilrynStudio = {
     ChromeUtils.importESModule("resource:///modules/VeilrynStudioSounds.sys.mjs").VeilrynStudioSounds.init();
     // Saved palettes alone change nothing on screen.
     // Wallpapers have their own sheet; sounds and the sidebar's lists have nothing to do with it.
-    const elsewhere = pref => pref == USER_PALETTES_PREF || pref == "veilryn.studio.backgrounds" || pref.startsWith("veilryn.studio.sounds") || pref.startsWith("veilryn.studio.keyboard") || pref == "veilryn.studio.webpanels" || pref == "veilryn.studio.sidebar" || pref == "veilryn.studio.widgets" || pref == "veilryn.studio.icons";
+    const elsewhere = pref => pref == USER_PALETTES_PREF || pref == "veilryn.studio.backgrounds" || pref.startsWith("veilryn.studio.sounds") || pref.startsWith("veilryn.studio.keyboard") || pref == "veilryn.studio.webpanels" || pref == "veilryn.studio.sidebar" || pref == "veilryn.studio.widgets" || pref == "veilryn.studio.icons" || pref == "veilryn.studio.schedule";
     Services.prefs.addObserver("veilryn.studio.", (_subject, _topic, pref) => !elsewhere(pref) && this.apply());
   },
 
