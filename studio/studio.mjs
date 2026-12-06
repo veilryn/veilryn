@@ -17,13 +17,15 @@ import { initBackgrounds, renderBackgrounds } from "chrome://browser/content/vei
 import { initSounds, renderSounds } from "chrome://browser/content/veilryn-studio/sounds.mjs";
 import { initMotion, renderMotion } from "chrome://browser/content/veilryn-studio/motion.mjs";
 import { initSidebar, renderSidebar } from "chrome://browser/content/veilryn-studio/sidebar.mjs";
+import { initLayout, renderLayout } from "chrome://browser/content/veilryn-studio/layout.mjs";
 
 // What each category's Reset clears.
 const CATEGORY_PREFS = {
   colours: [PALETTE_PREF, COLORS_PREF, "veilryn.accent"],
   // Saved palettes are the user's own work: no reset removes them.
   custom: [COLORS_PREF],
-  tabs: ["veilryn.density.compact", "veilryn.tabs.square"],
+  tabs: ["veilryn.density.compact", "veilryn.tabs.square", "veilryn.studio.tabs", "sidebar.verticalTabs"],
+  toolbar: ["veilryn.studio.chrome"],
   type: ["veilryn.font.chakra"],
   // Switches custom CSS off; the stylesheet itself is kept.
   css: ["veilryn.studio.css.enabled"],
@@ -36,7 +38,7 @@ const CATEGORY_PREFS = {
   keyboard: ["veilryn.studio.keyboard.enabled", "veilryn.studio.keyboard"],
   motion: ["veilryn.studio.motion", "veilryn.studio.motion.custom", "veilryn.studio.effects", "veilryn.studio.animations"],
   // Added websites are the user's own list: reset only puts the buttons back.
-  sidebar: ["veilryn.studio.sidebar", "sidebar.position_start"],
+  sidebar: ["veilryn.studio.sidebar", "veilryn.studio.widgets", "sidebar.position_start"],
 };
 // Card colours of the default look, which has no overrides (veilryn-content.css section 0).
 const DEFAULT_CARD = {
@@ -104,6 +106,7 @@ function render() {
   renderBackgrounds().catch(console.error);
   renderSounds();
   renderMotion();
+  renderLayout();
   renderSidebar().catch(console.error);
 }
 
@@ -188,7 +191,13 @@ const observer = {
   },
 };
 Services.prefs.addObserver("veilryn.", observer);
-window.addEventListener("unload", () => Services.prefs.removeObserver("veilryn.", observer), { once: true });
+// Also switched from the sidebar's own menu.
+Services.prefs.addObserver("sidebar.verticalTabs", observer);
+window.addEventListener(
+  "unload",
+  () => ["veilryn.", "sidebar.verticalTabs"].forEach(prefix => Services.prefs.removeObserver(prefix, observer)),
+  { once: true }
+);
 
 initColors();
 initCss().catch(console.error);
@@ -196,6 +205,7 @@ initProfiles();
 initBackgrounds();
 initSounds();
 initMotion();
+initLayout();
 initSidebar();
 show();
 await buildPalettes();

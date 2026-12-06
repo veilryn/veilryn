@@ -273,13 +273,25 @@ export const VeilrynPrivacy = {
     if (ui.side == "shortcuts") {
       state.shortcuts = await this.getShortcuts(ui.shortcutErrors);
     }
-    state.canvas = this._canvasState(win);
     state.cleanup = this._cleanupState(win, ui);
-    state.consent = this._consentState(win);
-    state.protections = this._protections(win, state);
+    this._addProtections(win, state);
     state.view = ui.view || "menu";
     lazy.VeilrynPanel.render(view, state, { keepScroll });
     return true;
+  },
+
+  /** Fills in what protects the current site; the panel and the sidebar's Shield widget both use it. */
+  _addProtections(win, state) {
+    state.canvas = this._canvasState(win);
+    state.consent = this._consentState(win);
+    state.protections = this._protections(win, state);
+    return state;
+  },
+
+  /** {site, protections} for a window's current tab, exactly as the privacy panel lists them. */
+  async siteProtections(win) {
+    const { site, protections } = this._addProtections(win, await this.getState(win));
+    return { site, protections };
   },
 
   /**

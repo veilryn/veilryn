@@ -631,3 +631,13 @@ nav button {
   flex: 1 1 180px;
 }
 
+/* Size and shape. An untouched slider is dimmed: Veilryn's own value is in use. */
+.unset {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+input[type="range"].idle {
+  opacity: 0.45;
+}
+

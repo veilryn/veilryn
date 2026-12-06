@@ -10,6 +10,7 @@ body {
 body {
   display: flex;
   flex-direction: column;
+  overflow: auto;
   background: #0a0a0b;
   color: #e6e6e8;
   font: 13px system-ui, sans-serif;
@@ -65,4 +66,76 @@ button:disabled {
 #add p {
   margin: 0;
   color: #a0a0a5;
+}
+
+/* Widgets (widget.html). */
+.widget {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  overflow: auto;
+}
+.widget h1 {
+  margin: 0;
+  font-size: 15px;
+}
+.widget p {
+  margin: 0;
+  color: #a0a0a5;
+}
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.field select,
+.field input[type="range"] {
+  flex: 1 1 140px;
+}
+select {
+  font: inherit;
+  color: inherit;
+  background: #1c1c1f;
+  border: 1px solid #38383e;
+  border-radius: 3px;
+  padding: 5px 8px;
+}
+button[aria-pressed="true"] {
+  border-color: #e6e6e8;
+  background: #38383e;
+}
+.checks {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.checks li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px solid #29292e;
+}
+.site {
+  overflow-wrap: anywhere;
+}
+.checks small {
+  display: block;
+  color: #a0a0a5;
+}
+.remove {
+  margin-top: auto;
+}
+.choices {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }

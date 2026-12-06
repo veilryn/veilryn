@@ -1,7 +1,7 @@
 // Tests for sidebar websites and button order (privacy/modules/VeilrynStudioSidebar.sys.mjs). Run: node --test privacy/tests/
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { checkUrl, cleanTitle, parsePanels, parseLayout, arrange, moved, letterIcon, MAX_PANELS, refuseCapture, PANEL_CONTEXT } from "../modules/VeilrynStudioSidebar.sys.mjs";
+import { checkUrl, cleanTitle, parsePanels, parseLayout, arrange, moved, letterIcon, MAX_PANELS, refuseCapture, PANEL_CONTEXT, WIDGETS, parseWidgets } from "../modules/VeilrynStudioSidebar.sys.mjs";
 
 test("only https addresses without credentials", () => {
   assert.equal(checkUrl("example.com"), "https://example.com/");
@@ -54,4 +54,33 @@ test("moving a button within and between groups", () => {
   assert.deepEqual(arrange(present, moved(present, start, "zz", "a", true)), arrange(present, start));
   // A button that is not there for now keeps its pin.
   assert.deepEqual(moved(["a", "b"], { order: ["x", "a"], bottom: ["x"] }, "b", "a", false), { order: ["b", "a", "x"], bottom: ["x"] });
+});
+
+test("widgets: only known ones, each once, and every name and string is there", async () => {
+  assert.deepEqual(parseWidgets('["sounds","evil","sounds","__proto__",5,"shield"]'), ["sounds", "shield"]);
+  assert.deepEqual(parseWidgets("{}"), []);
+  const { readFileSync } = await import("node:fs");
+  const read = path => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8").replaceAll("\r\n", "\n");
+  const source = read("studio/widget.mjs");
+  for (const id of Object.keys(WIDGETS)) assert.match(source, new RegExp(`\\n  (async )?${id}\\(body\\)`), id);
+  const ftl = read("branding/firefox/locales/en-US/veilryn-studio.ftl");
+  // Whole ids; those built from a template are listed after.
+  for (const [name] of source.matchAll(/veilryn-widget-[a-z-]+[a-z](?![a-z$-])/g)) assert.ok(ftl.includes(`\n${name} = `), name);
+  for (const { l10nId } of Object.values(WIDGETS)) assert.ok(ftl.includes(`\n${l10nId} = `), l10nId);
+  for (const name of ["add-button", "security-balanced", "security-strict", "security-maximum", "sounds-interface", "sounds-typing"]) assert.ok(ftl.includes(`\nveilryn-widget-${name} = `), name);
+});
+
+test("the Studio button starts at the bottom, and stays where the user puts it", () => {
+  const present = ["viewBookmarksSidebar", "veil-add", "veil-w-studio"];
+  assert.deepEqual(arrange(present, parseLayout("{}")), { top: ["viewBookmarksSidebar", "veil-add"], bottom: ["veil-w-studio"] });
+  const up = moved(present, parseLayout("{}"), "veil-w-studio", "veil-add", false);
+  assert.deepEqual(arrange(present, up), { top: ["viewBookmarksSidebar", "veil-w-studio", "veil-add"], bottom: [] });
+});
+
+test("a button without a saved place joins its group: tools, websites, widgets", () => {
+  const present = ["viewBookmarksSidebar", "veil-w-sounds", "veil-wp-a", "veil-add"];
+  assert.deepEqual(arrange(present, parseLayout("{}")).top, ["viewBookmarksSidebar", "veil-wp-a", "veil-add", "veil-w-sounds"]);
+  assert.deepEqual(arrange(["veil-add", "veil-wp-a"], parseLayout("{}")).top, ["veil-wp-a", "veil-add"]);
+  const saved = parseLayout('{"order":["veil-w-sounds","viewBookmarksSidebar","veil-wp-a","veil-add"]}');
+  assert.deepEqual(arrange([...present, "veil-wp-b", "veil-w-shield"], saved).top, ["veil-w-sounds", "veil-w-shield", "viewBookmarksSidebar", "veil-wp-a", "veil-wp-b", "veil-add"]);
 });

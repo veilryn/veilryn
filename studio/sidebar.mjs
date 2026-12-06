@@ -4,7 +4,7 @@
 
 // about:studio: websites in the sidebar and the order of its buttons. Rules: VeilrynStudioSidebar.sys.mjs.
 
-const { VeilrynStudioSidebar: store, PANELS_PREF, LAYOUT_PREF } = ChromeUtils.importESModule("resource:///modules/VeilrynStudioSidebar.sys.mjs");
+const { VeilrynStudioSidebar: store, PANELS_PREF, LAYOUT_PREF, WIDGETS_PREF, WIDGETS } = ChromeUtils.importESModule("resource:///modules/VeilrynStudioSidebar.sys.mjs");
 
 const SIDE_PREF = "sidebar.position_start";
 const $ = selector => document.querySelector(selector);
@@ -30,6 +30,10 @@ async function nameOf({ title, l10nId }) {
 
 let drawing = 0;
 export async function renderSidebar() {
+  const added = new Set(store.widgets());
+  for (const id of Object.keys(WIDGETS)) {
+    $(`#side-widget-${id}`).checked = added.has(id);
+  }
   $("#side-position").value = Services.prefs.getBoolPref(SIDE_PREF, true) ? "left" : "right";
   const turn = ++drawing;
   const buttons = store.buttons(win());
@@ -58,6 +62,9 @@ export async function renderSidebar() {
         act("down", "veilryn-studio-side-down", at == group.length - 1, () => store.move(win(), button.id, group[at + 2]?.id ?? null, button.bottom)),
         act("pin", button.bottom ? "veilryn-studio-side-to-top" : "veilryn-studio-side-to-bottom", false, () => store.move(win(), button.id, null, !button.bottom))
       );
+      if (button.widget) {
+        item.append(act("remove", "veilryn-studio-side-remove", false, () => store.setWidget(button.widget, false)));
+      }
       if (button.panel) {
         item.append(act("remove", "veilryn-studio-side-remove", false, () => store.remove(button.panel)));
       }
@@ -70,6 +77,15 @@ export async function renderSidebar() {
 }
 
 export function initSidebar() {
+  $("#side-widgets").append(
+    ...Object.entries(WIDGETS).map(([id, { l10nId }]) => {
+      const label = el("label", { className: "inline" });
+      const box = el("input", { type: "checkbox", id: `side-widget-${id}` });
+      box.addEventListener("change", () => store.setWidget(id, box.checked));
+      label.append(box, el("span", {}, l10nId));
+      return label;
+    })
+  );
   $("#side-position").addEventListener("change", event => Services.prefs.setBoolPref(SIDE_PREF, event.target.value == "left"));
   $("#side-add").addEventListener("submit", event => {
     event.preventDefault();
@@ -81,7 +97,7 @@ export function initSidebar() {
   });
   // The window redraws its buttons after the same change: read them afterwards.
   const redraw = () => setTimeout(() => renderSidebar().catch(console.error), 100);
-  const prefs = [PANELS_PREF, LAYOUT_PREF, SIDE_PREF];
+  const prefs = [PANELS_PREF, LAYOUT_PREF, WIDGETS_PREF, SIDE_PREF];
   prefs.forEach(pref => Services.prefs.addObserver(pref, redraw));
   window.addEventListener("unload", () => prefs.forEach(pref => Services.prefs.removeObserver(pref, redraw)), { once: true });
 }

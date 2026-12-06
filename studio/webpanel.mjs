@@ -5,7 +5,7 @@
 // A website in the sidebar (?id=…), or the form that adds one (?add). This page is privileged; the website is not:
 // it gets an ordinary remote content <browser> in the panels' own container. createElement only.
 
-const { VeilrynStudioSidebar: store, PANEL_CONTEXT } = ChromeUtils.importESModule("resource:///modules/VeilrynStudioSidebar.sys.mjs");
+const { VeilrynStudioSidebar: store, PANEL_CONTEXT, WIDGETS } = ChromeUtils.importESModule("resource:///modules/VeilrynStudioSidebar.sys.mjs");
 
 const $ = selector => document.querySelector(selector);
 const win = window.browsingContext.topChromeWindow;
@@ -74,6 +74,19 @@ async function show(panel) {
 
 function offer() {
   $("#add").hidden = false;
+  $("#widgets").hidden = false;
+  const added = new Set(store.widgets());
+  $("#choices").append(
+    ...Object.entries(WIDGETS).map(([id, { l10nId }]) => {
+      const label = document.createElement("label");
+      const box = Object.assign(document.createElement("input"), { type: "checkbox", id: `widget-${id}`, checked: added.has(id) });
+      box.addEventListener("change", () => store.setWidget(id, box.checked));
+      const name = document.createElement("span");
+      name.setAttribute("data-l10n-id", l10nId);
+      label.append(box, " ", name);
+      return label;
+    })
+  );
   const done = (address, title) => {
     const command = store.add(address, title);
     if (command) {

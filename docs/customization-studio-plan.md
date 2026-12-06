@@ -234,7 +234,7 @@ Built: `privacy/modules/VeilrynStudioAnimations.sys.mjs`, "A style for each mome
 - Limits: releasing a button replays its hover style; changing a setting replays the styles of things already on screen; a tab not yet faded in matches the closing rule for a frame at no width.
 - Not checked: how any style looks by eye, real mouse hover and press (forced pseudo-classes), menu-bar menus and submenus, dragging tabs with a style set, vertical tabs, Linux and macOS.
 
-### Stage 10: tabs, toolbar, sidebar and panels — sidebar websites and button order DONE; styling to do (Sonnet)
+### Stage 10: tabs, toolbar, sidebar and panels — DONE (Sonnet)
 
 #### 10a: websites in the sidebar and button placement — DONE
 Built: `privacy/modules/VeilrynStudioSidebar.sys.mjs`, `studio/webpanel.{html,css,mjs}`, the Sidebar category in about:studio (`studio/sidebar.mjs`). Tests: `privacy/tests/studio-sidebar.test.mjs`. No Gecko patch.
@@ -246,12 +246,27 @@ Built: `privacy/modules/VeilrynStudioSidebar.sys.mjs`, `studio/webpanel.{html,cs
 - Known: a location (or other non-capture) permission saved for a site in tabs also applies to its panel, unless `permissions.isolateBy.userContext` is turned on (not done: it also separates the user's own containers); a tab or window a panel opens keeps the panel's container and looks like any other; no page tooltips; a panel shows its site the exact sidebar size; "Add website" in the sidebar is hard-coded English; panels have no right-click menu and no permission prompts; an open panel is not reopened after a restart; a panel is unloaded when another one or nothing is shown.
 - Not checked: `beforeunload`, screen sharing, downloads from a panel, a real mouse drag (events were synthesized), Tor mode (panels use the profile's proxy like any content, not measured), vertical tabs, Linux and macOS.
 
-#### 10b: styling — not started
-- Tabs: tokens for height, min/max width, spacing, radius/chamfer, font size, icon size, close-button style (always/hover/never), separators, shadows, borders, active indicator (bottom line / side line / glow / none). Layouts: horizontal, compact, minimal (no close buttons, thin), icon-only (labels hidden, fixed width), vertical (`sidebar.verticalTabs`). Pinned tabs styled separately (`.tabbrowser-tab[pinned]`).
-- Toolbar: button "Customize toolbar…" opens Firefox's Customize mode (`gCustomizeMode.enter()`) for moving/adding/hiding buttons; Studio controls for icon size, button spacing, toolbar height, button style, URL bar height/width/radius/border/focus effect; compact vs expanded.
-- Sidebar: width, position (`sidebar.position_start`), visible panels and order (`sidebar.main.tools`), icon size, background (stage 6), animations.
-- Menus and panels: radius, padding, border, background opacity.
-- All tab features keep working (drag, groups, multiselect, containers, pinning).
+#### 10b: size and shape — DONE
+Built: `privacy/modules/VeilrynStudioLayout.sys.mjs`, "Size and shape" and a Vertical tabs switch under Tabs and density, the Toolbar and menus category (`studio/layout.mjs`). Tests: `privacy/tests/studio-layout.test.mjs`.
+- `veilryn.studio.tabs` and `veilryn.studio.chrome`, parsed as untrusted; every setting is unset by default and then writes nothing. Mostly the existing --veil-* tokens; browser windows only.
+- Tabs: height, smallest and largest width, spacing, text and icon size, corner cut; layout horizontal, minimal or icons only; close button as usual, always, on hover or never; marker line below, side, glow or none; separators; vertical tabs. These (but not text and icon size) are for horizontal tabs.
+- Toolbar and menus: corner roundness, toolbar icon size, space and gap, plain, outlined or filled buttons, address bar height, roundness and focus look (a focus ring always stays), sidebar button size, menu roundness and padding; buttons that open Firefox's Customize toolbar and sidebar tool chooser.
+- Checked in the build: each setting changed the computed size or style of the real element (hover close with a forced hover; "always" with 22 narrow tabs); icons only gives a page without an icon a default one and its tab still closes (128 ms); pinned tabs keep their width; vertical tabs switch on and off; the Studio rows, unset and Default; Customize toolbar opens.
+- All tab features keep working: with a layout set, a collapsed group stays collapsed (its tabs are excluded from the width, spacing and separator rules), tabs selected with the active one take a dimmed form of the chosen marker, a container tab keeps its colour line under icons only and every marker, pinned tabs keep their width, and a drag session starts (synthesized; dropping and reordering by mouse not checked).
+- With vertical tabs the sidebar buttons follow the tab height; the sidebar button size row is hidden then. The app menu button, which sits in the tab strip, is left out of the toolbar icon size.
+- Looked at in the window: 22 px icon tabs with a 44 px address bar and 24 px icons, and 48 px tabs with the glow marker; window buttons unaffected. Popups are not in these screenshots, so menu padding was only measured.
+- Found: the sidebar button size token in veilryn-chrome.css never reached the launcher (Firefox sets it inside its shadow tree), so compact mode doesn't shrink those buttons either; the new setting uses the variable that does.
+- Left out: menu background opacity (needs the Windows material stage 9 left out), menu border width (unreachable from this sheet), separate pinned tab styling, sidebar width (already draggable), a toolbar height setting (it follows icon size and spacing), these settings in style profiles.
+- Not checked: how it looks by eye beyond those two, a real mouse drag, Linux and macOS.
+
+#### 10c: centred sidebar and widgets — DONE
+Built: the rail styling and `WIDGETS` in VeilrynStudioSidebar.sys.mjs, `studio/widget.{html,mjs}`.
+- With horizontal tabs the launcher's buttons sit in the middle of the rail, with a line between Firefox's tools, the user's websites (and "+") and widgets; Customize stays at the bottom. Dragging still moves any button anywhere; lines follow wherever the kind changes. With vertical tabs nothing is centred. When the buttons don't fit, the list scrolls with no scrollbar (before that, 10 of 19 were cut off with no way to reach them).
+- A Customization Studio button (paintbrush) is added by default beside the sidebar settings gear and opens the Studio in a tab (switching to it if open); Firefox's Customize sidebar panel has a button for it too. It can be unticked or dragged like the others.
+- Six widgets, none added by default (`veilryn.studio.widgets`), ticked on the "+" page or in about:studio, each with its own button and panel: Shield (the privacy panel's protection list for the current tab), Security level, Quick style (palette, style profile, animation set), Sounds, Cleanup (opens Firefox's clear-data dialog or the privacy panel; both ask first), Updates (version; checks only when pressed).
+- Widget pages are privileged chrome pages calling the same functions Veilryn's own panel and pages use; they load nothing from the web.
+- Checked in the build: equal space above and below the buttons, a new website lands before "+"; ticking widgets on the "+" page keeps it open (it closed before that fix); Shield's eight rows match the privacy panel's for the same tab, with the consent add-on off and on (`VeilrynPrivacy.siteProtections`; before it, Canvas protection read Off wrongly), and it follows the tab and works in a private window; widget names are Fluent strings; a short window reaches all 20 buttons by scrolling; security level switches and back; style choices write their settings; sounds switches and volume; the clear-data dialog and privacy panel open; the update check answers; Remove widget; no console errors from these pages.
+- Not checked: how it looks by eye beyond the screenshots, widgets in Tor mode, expanded and expand-on-hover launcher, mouse-wheel scrolling by hand, Linux and macOS.
 
 ### Stage 11: typography and icons (Sonnet; icon validation reviewed by Opus)
 - Fonts: list installed fonts with `Cc["@mozilla.org/gfx/fontenumerator;1"]` (chrome only: websites never learn the choice, so no fingerprinting effect). Prefs for UI, monospace, address bar, tabs, menus, Settings: family must be one of the enumerated names (validated, then quoted), size/weight/letter-spacing/line-height in validated ranges. Chakra Petch stays the default.

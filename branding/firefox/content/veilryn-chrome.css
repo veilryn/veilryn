@@ -543,6 +543,28 @@ moz-message-bar {
 
 
 /* =====================================================================
+   7d. THE FRAME AROUND WEBSITES (letterboxing)
+   Letterboxing rounds the page area to a few common sizes; what is left
+   over frames the page. Firefox 161 puts all of the vertical rest below
+   it (letterboxing.css, place-content: start center), so the page runs
+   into the toolbar. Centre it, as Mullvad Browser does. Only where the
+   page sits changes, never its size, which is what protects against
+   fingerprinting; websites can't tell where it sits.
+   ===================================================================== */
+.letterboxing {
+  --letterboxing-bgcolor: var(--veil-bg-toolbar) !important;
+}
+
+:root:not([inDOMFullscreen]) .letterboxing.letterboxing-ready .browserContainer:not(.responsive-mode) > .browserStack:not(.exclude-letterboxing) {
+  place-content: center !important;
+}
+
+:root:not([inDOMFullscreen]) .letterboxing.letterboxing-ready .browserContainer:not(.responsive-mode) > .browserStack:not(.exclude-letterboxing) > browser {
+  border-radius: var(--veil-radius-md) !important;
+}
+
+
+/* =====================================================================
    8. ACCESSIBILITY: reduced motion
    ===================================================================== */
 @media (prefers-reduced-motion: reduce) {

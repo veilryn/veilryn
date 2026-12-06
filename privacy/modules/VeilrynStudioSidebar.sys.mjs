@@ -14,15 +14,48 @@
 
 export const PANELS_PREF = "veilryn.studio.webpanels";
 export const LAYOUT_PREF = "veilryn.studio.sidebar";
+export const WIDGETS_PREF = "veilryn.studio.widgets";
 // A userContextId far above any the container service hands out, and never registered with it: it appears in no
 // container menu. Clearing site data covers it like any other.
 export const PANEL_CONTEXT = 0x7ffffff1;
 export const MAX_PANELS = 20;
 export const ADD_COMMAND = "veil-add";
+// The Studio's button opens it in a tab; until the user moves it, it sits by the sidebar settings at the bottom.
+export const STUDIO_COMMAND = "veil-w-studio";
 const PAGE = "chrome://browser/content/veilryn-studio/webpanel.html";
 const PANEL_ID = /^wp-[a-z0-9]{1,16}$/;
 const BUTTON_ID = /^[\w@.{}-]{1,100}$/;
 const DRAG_TYPE = "application/x-veilryn-sidebar";
+const WIDGET_PAGE = "chrome://browser/content/veilryn-studio/widget.html";
+
+/** Veilryn's own panels the user can add to the sidebar (studio/widget.mjs). */
+export const WIDGETS = {
+  studio: { l10nId: "veilryn-widget-name-studio", icon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#B5B6BB"><path transform="rotate(45 12 12)" fill-rule="evenodd" d="M7 .8h10a1 1 0 0 1 1 1v10.6l-3.9 1.8a1.2 1.2 0 0 0-.7 1.1v.9a3.6 3.6 0 1 1-2.8 0v-.9a1.2 1.2 0 0 0-.7-1.1L6 12.4V1.8a1 1 0 0 1 1-1zM7.5 2.3v4.9c1 0 1.2-1.2 2.1-1.2s.9 2.1 2.1 2.1.9-3.2 2.4-3.2.8 2 2.4 2V2.3zM12 18.3a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4z"/></svg>' },
+  shield: { l10nId: "veilryn-widget-name-shield", icon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="#B5B6BB" stroke-width="1.4"><path d="M8 1.5 13.5 4v4c0 3.2-2.4 5.4-5.5 6.5C4.9 13.4 2.5 11.2 2.5 8V4z"/></svg>' },
+  security: { l10nId: "veilryn-widget-name-security", icon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="#B5B6BB" stroke-width="1.4"><rect x="3" y="7" width="10" height="7" rx="1"/><path d="M5 7V5a3 3 0 0 1 6 0v2"/></svg>' },
+  style: { l10nId: "veilryn-widget-name-style", icon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="#B5B6BB" stroke-width="1.4"><circle cx="8" cy="8" r="6"/><path d="M8 2v12a6 6 0 0 0 0-12z" fill="#B5B6BB"/></svg>' },
+  sounds: { l10nId: "veilryn-widget-name-sounds", icon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="#B5B6BB" stroke-width="1.4"><path d="M2.5 6h2.5L9 3v10L5 10H2.5z"/><path d="M11 5.5a3.5 3.5 0 0 1 0 5"/></svg>' },
+  cleanup: { l10nId: "veilryn-widget-name-cleanup", icon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="#B5B6BB" stroke-width="1.4"><path d="M3 4.5h10M6 4V2.5h4V4M4.5 4.5l.7 9h5.6l.7-9M8 7v4"/></svg>' },
+  updates: { l10nId: "veilryn-widget-name-updates", icon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="#B5B6BB" stroke-width="1.4"><path d="M8 2v8M4.5 7 8 10.5 11.5 7M3 13.5h10"/></svg>' },
+};
+
+// The browser window doesn't load the Studio's strings; the rail's tooltips are formatted here.
+let strings = null;
+const text = id => (strings ??= new Localization(["branding/veilryn-studio.ftl"], true)).formatValueSync(id);
+
+/** The added widgets: known ids, each once. */
+export function parseWidgets(json) {
+  const list = parseJson(json);
+  return [...new Set(Array.isArray(list) ? list.filter(id => typeof id == "string" && Object.hasOwn(WIDGETS, id)) : [])];
+}
+
+/** Which group a button belongs to: Firefox's tools, the user's websites, or widgets. */
+export function kindOf(id) {
+  if (id.startsWith("veil-w-")) {
+    return 2;
+  }
+  return id == ADD_COMMAND || id.startsWith("veil-wp-") ? 1 : 0;
+}
 
 /** The https address meant by what was typed or stored, or null. A bare "example.com" gets https. */
 export function checkUrl(input) {
@@ -79,8 +112,19 @@ export function parseLayout(json) {
 /** The buttons that exist, split into top and bottom, in the saved order; new ones go last in the top group. */
 export function arrange(present, layout) {
   const rank = new Map(layout.order.map((id, i) => [id, i]));
-  const sorted = [...present].sort((a, b) => (rank.get(a) ?? Infinity) - (rank.get(b) ?? Infinity) || 0);
+  const sorted = present.filter(id => rank.has(id)).sort((a, b) => rank.get(a) - rank.get(b));
+  // A button without a saved place joins its group: after the last of its kind, else before any later kind.
+  for (const id of present.filter(id => !rank.has(id))) {
+    const after = sorted.findLastIndex(other => kindOf(other) == kindOf(id));
+    const before = sorted.findIndex(other => kindOf(other) > kindOf(id));
+    // A new website goes ahead of the "add" button, not after it.
+    const next = sorted[after] == ADD_COMMAND ? after : after + 1;
+    sorted.splice(after >= 0 ? next : before >= 0 ? before : sorted.length, 0, id);
+  }
   const bottom = new Set(layout.bottom);
+  if (!rank.has(STUDIO_COMMAND)) {
+    bottom.add(STUDIO_COMMAND);
+  }
   return { top: sorted.filter(id => !bottom.has(id)), bottom: sorted.filter(id => bottom.has(id)) };
 }
 
@@ -110,6 +154,7 @@ const ADD_ICON = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://ww
 
 const readPanels = () => parsePanels(Services.prefs.getStringPref(PANELS_PREF, "[]"));
 const readLayout = () => parseLayout(Services.prefs.getStringPref(LAYOUT_PREF, "{}"));
+const readWidgets = () => parseWidgets(Services.prefs.getStringPref(WIDGETS_PREF, "[]"));
 const writePanels = list => Services.prefs.setStringPref(PANELS_PREF, JSON.stringify(list));
 const writeLayout = value => Services.prefs.setStringPref(LAYOUT_PREF, JSON.stringify(value));
 
@@ -171,11 +216,73 @@ function patchLauncher(win) {
       this.bottomActions = [...(this.veilBottom ?? []).map(id => tools.get(id)).filter(t => t && !t.disabled && !t.hidden), ...this.bottomActions];
     }
   };
+  const { showView } = main;
+  main.showView = function (view, triggerNode) {
+    return view == STUDIO_COMMAND ? openStudio(win) : showView.call(this, view, triggerNode);
+  };
+  linkFromSettings(win);
   main.getLauncherActions = function () {
     const actions = getLauncherActions.call(this);
     return vertical() ? actions : actions.filter(a => !this.veilBottom?.includes(a.view));
   };
   dragToArrange(win, main);
+  groupButtons(win, main);
+}
+
+// Like Opera GX: the buttons sit in the middle of the rail, with a line between the groups. With vertical tabs the
+// rail belongs to the tabs, so nothing is moved.
+const RAIL_CSS = `
+:host([veil-centered]) .wrapper { grid-template-rows: minmax(0, 1fr) min-content min-content; }
+:host([veil-centered]) .buttons-wrapper { min-height: 0; overflow: hidden; }
+/* Auto margins centre the buttons while they fit; when they don't, the list scrolls (Firefox gives it no overflow menu here). */
+:host([veil-centered]) .buttons-wrapper > .tools-and-extensions { margin-block: auto; min-height: 0; overflow: hidden auto; scrollbar-width: none; }
+:host([veil-centered]) .buttons-wrapper > .tools-and-extensions > moz-button { flex-shrink: 0; }
+:host([veil-centered]) .bottom-actions { flex-shrink: 0; }
+:host([veil-centered]) moz-button[veil-sep] { margin-block-start: 15px; position: relative; }
+:host([veil-centered]) moz-button[veil-sep]::before { content: ""; position: absolute; inset-inline: 22%; inset-block-start: -8px; height: 1px; background: var(--veil-text-secondary); opacity: 0.45; }
+`;
+
+function groupButtons(win, main) {
+  const root = main.shadowRoot;
+  const style = win.document.createElementNS("http://www.w3.org/1999/xhtml", "style");
+  style.textContent = RAIL_CSS;
+  root.append(style);
+  const mark = () => {
+    main.toggleAttribute("veil-centered", !win.SidebarController.sidebarVerticalTabsEnabled);
+    let last = null;
+    for (const button of root.querySelectorAll(".buttons-wrapper > .tools-and-extensions > moz-button[view]")) {
+      const kind = kindOf(button.getAttribute("view"));
+      button.toggleAttribute("veil-sep", last !== null && kind != last);
+      last = kind;
+    }
+  };
+  new win.MutationObserver(mark).observe(root, { childList: true, subtree: true });
+  mark();
+}
+
+function openStudio(win) {
+  win.switchToTabHavingURI("about:studio", true, { triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal() });
+}
+
+// Firefox's "Customize sidebar" panel, behind the gear, gets a way into the Studio too.
+function linkFromSettings(win) {
+  const { browser } = win.SidebarController;
+  const add = async () => {
+    const panel = browser.contentDocument?.querySelector("sidebar-customize");
+    await panel?.updateComplete;
+    const place = panel?.shadowRoot.querySelector(".sidebar-panel-scrollable-content");
+    if (!place || place.querySelector("#veil-open-studio")) {
+      return;
+    }
+    const button = browser.contentDocument.createElement("moz-button");
+    button.id = "veil-open-studio";
+    button.setAttribute("label", text("veilryn-widget-studio"));
+    button.setAttribute("iconsrc", "chrome://branding/content/veilryn-studio-icon.svg");
+    button.addEventListener("click", () => openStudio(win));
+    place.append(button);
+  };
+  browser.addEventListener("load", () => add().catch(console.error), true);
+  add().catch(console.error);
 }
 
 function dragToArrange(win, main) {
@@ -217,22 +324,24 @@ function dragToArrange(win, main) {
 
 function sync(win) {
   const { SidebarController } = win;
-  const wanted = new Map(readPanels().map(p => [command(p.id), p]));
+  const wanted = new Map(readPanels().map(p => [command(p.id), { title: p.title, url: `${PAGE}?id=${p.id}`, icon: letterIcon(p.title) }]));
+  const widgets = new Map(readWidgets().map(id => [command(`w-${id}`), { title: text(WIDGETS[id].l10nId), url: `${WIDGET_PAGE}?w=${id}`, icon: `data:image/svg+xml,${encodeURIComponent(WIDGETS[id].icon)}` }]));
+  widgets.forEach((entry, id) => wanted.set(id, entry));
   for (const [id, sidebar] of [...SidebarController.sidebars]) {
     const panel = wanted.get(id);
     if (sidebar.veilryn && id != ADD_COMMAND && (!panel || sidebar.title != panel.title)) {
       SidebarController.removeExtension(id);
     }
   }
-  if (SidebarController.sidebars.has(ADD_COMMAND)) {
-    SidebarController.removeExtension(ADD_COMMAND);
-  }
-  for (const [id, panel] of wanted) {
+  for (const [id, entry] of wanted) {
     if (!SidebarController.sidebars.has(id)) {
-      register(win, id, panel.title, `${PAGE}?id=${panel.id}`, letterIcon(panel.title));
+      register(win, id, entry.title, entry.url, entry.icon);
     }
   }
-  register(win, ADD_COMMAND, "Add website", `${PAGE}?add`, ADD_ICON);
+  // Registered once: removing it would close the sidebar while the user ticks widgets on its page.
+  if (!SidebarController.sidebars.has(ADD_COMMAND)) {
+    register(win, ADD_COMMAND, text("veilryn-widget-add-button"), `${PAGE}?add`, ADD_ICON);
+  }
   patchLauncher(win);
   layOut(win);
   win.dispatchEvent(new win.CustomEvent("SidebarItemAdded"));
@@ -287,10 +396,22 @@ export const VeilrynStudioSidebar = {
     Services.obs.addObserver(win => attach(win).catch(console.error), "browser-delayed-startup-finished");
     Services.prefs.addObserver(PANELS_PREF, refresh);
     Services.prefs.addObserver(LAYOUT_PREF, refresh);
+    Services.prefs.addObserver(WIDGETS_PREF, refresh);
     windows().forEach(win => attach(win).catch(console.error));
   },
 
   panels: readPanels,
+  widgets: readWidgets,
+
+  /** Adds or removes a widget; returns its command id when it is added. */
+  setWidget(id, on) {
+    if (!Object.hasOwn(WIDGETS, id)) {
+      return null;
+    }
+    const others = readWidgets().filter(other => other != id);
+    Services.prefs.setStringPref(WIDGETS_PREF, JSON.stringify(on ? [...others, id] : others));
+    return on ? command(`w-${id}`) : null;
+  },
   layout: readLayout,
 
   /** Adds a website; returns its command id, or null for an address that is not allowed or a full list. */
@@ -320,7 +441,8 @@ export const VeilrynStudioSidebar = {
         id,
         title: tool.tooltiptext ?? SidebarController.sidebars.get(id)?.title ?? null,
         l10nId: tool.l10nId ?? null,
-        panel: SidebarController.sidebars.get(id)?.veilryn ? id.slice("veil-".length) : null,
+        panel: id.startsWith("veil-wp-") ? id.slice("veil-".length) : null,
+        widget: id.startsWith("veil-w-") ? id.slice("veil-w-".length) : null,
         bottom: bottom.includes(id),
       }));
   },
