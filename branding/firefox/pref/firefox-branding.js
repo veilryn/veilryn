@@ -69,6 +69,9 @@ pref("veilryn.studio.widgets", "[\"studio\"]");
 // Size and shape of tabs, and of the toolbar, address bar, sidebar and menus; unset by default.
 pref("veilryn.studio.tabs", "{}");
 pref("veilryn.studio.chrome", "{}");
+// Fonts for parts of Veilryn's interface, and toolbar icons {style, custom}; files in <profile>/veilryn-studio/icons/.
+pref("veilryn.studio.fonts", "{}");
+pref("veilryn.studio.icons", "{}");
 // Custom CSS stylesheets [{id, name, enabled}]; "custom" is <profile>/veilryn-studio/css/custom.css.
 pref("veilryn.studio.css.profiles", "[{\"id\":\"custom\",\"name\":\"My stylesheet\",\"enabled\":true}]");
 pref("veilryn.density.compact", false);

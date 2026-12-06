@@ -18,6 +18,8 @@ EXTRA_JS_MODULES += [
     "modules/VeilrynStudioAnimations.sys.mjs",
     "modules/VeilrynStudioBackgrounds.sys.mjs",
     "modules/VeilrynStudioCSS.sys.mjs",
+    "modules/VeilrynStudioFonts.sys.mjs",
+    "modules/VeilrynStudioIcons.sys.mjs",
     "modules/VeilrynStudioLayout.sys.mjs",
     "modules/VeilrynStudioProfiles.sys.mjs",
     "modules/VeilrynStudioSidebar.sys.mjs",

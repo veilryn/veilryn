@@ -18,6 +18,7 @@ import { initSounds, renderSounds } from "chrome://browser/content/veilryn-studi
 import { initMotion, renderMotion } from "chrome://browser/content/veilryn-studio/motion.mjs";
 import { initSidebar, renderSidebar } from "chrome://browser/content/veilryn-studio/sidebar.mjs";
 import { initLayout, renderLayout } from "chrome://browser/content/veilryn-studio/layout.mjs";
+import { initType, renderType } from "chrome://browser/content/veilryn-studio/type.mjs";
 
 // What each category's Reset clears.
 const CATEGORY_PREFS = {
@@ -26,7 +27,7 @@ const CATEGORY_PREFS = {
   custom: [COLORS_PREF],
   tabs: ["veilryn.density.compact", "veilryn.tabs.square", "veilryn.studio.tabs", "sidebar.verticalTabs"],
   toolbar: ["veilryn.studio.chrome"],
-  type: ["veilryn.font.chakra"],
+  type: ["veilryn.font.chakra", "veilryn.studio.fonts", "veilryn.studio.icons"],
   // Switches custom CSS off; the stylesheet itself is kept.
   css: ["veilryn.studio.css.enabled"],
   // Saved profiles are the user's own work; no reset removes them.
@@ -107,6 +108,7 @@ function render() {
   renderSounds();
   renderMotion();
   renderLayout();
+  renderType();
   renderSidebar().catch(console.error);
 }
 
@@ -206,6 +208,7 @@ initBackgrounds();
 initSounds();
 initMotion();
 initLayout();
+initType();
 initSidebar();
 show();
 await buildPalettes();

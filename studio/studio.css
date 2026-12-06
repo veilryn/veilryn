@@ -641,3 +641,13 @@ input[type="range"].idle {
   opacity: 0.45;
 }
 
+/* Icons. */
+#icon-list {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.iconsample {
+  object-fit: contain;
+}
+

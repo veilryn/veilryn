@@ -22,6 +22,7 @@
 
 import { ANIMATIONS_PREF, parseAnimations, animationRules, markMenus } from "./VeilrynStudioAnimations.sys.mjs";
 import { TABS_PREF, CHROME_PREF, parseLayout, layoutRules } from "./VeilrynStudioLayout.sys.mjs";
+import { FONTS_PREF, parseFonts, fontRules } from "./VeilrynStudioFonts.sys.mjs";
 
 export const PALETTE_PREF = "veilryn.studio.palette";
 export const COLORS_PREF = "veilryn.studio.colors";
@@ -314,6 +315,10 @@ const scopeOf = {
   content: CONTENT_SCOPE.join(", "),
   settings: SETTINGS_SCOPE,
   newtab: NEWTAB_SCOPE,
+  // Veilryn's own pages, but not the error pages: a website can put those in a frame.
+  pages: CONTENT_SCOPE.filter(scope => !/neterror|certerror/.test(scope)).join(", "),
+  // Browser windows and dialogs, not the developer tools (code there stays monospace).
+  ui: 'url-prefix("chrome://browser/"), url-prefix("chrome://global/")',
 };
 
 const NAV_BUTTON = "#nav-bar .toolbarbutton-1:not(:hover, [open], [checked]) > :is(.toolbarbutton-icon, .toolbarbutton-badge-stack)";
@@ -411,12 +416,13 @@ export function motionRules(m) {
  * The generated stylesheet for these tokens: "" when nothing is overridden (the default look, exactly).
  * Each scope is its own block, so nothing can leave the scope it was opened in.
  */
-export function buildSheet(tokens, motion = parseMotion(), animations = parseAnimations(), layout = parseLayout()) {
+export function buildSheet(tokens, motion = parseMotion(), animations = parseAnimations(), layout = parseLayout(), fonts = parseFonts()) {
   const shape = layoutRules(layout);
+  const type = fontRules(fonts);
   const extra = motionRules(motion);
   // The motion preset "none" switches the per-moment styles off too.
   const moments = animationRules(motion.preset == "none" ? parseAnimations() : animations);
-  if (!Object.keys(tokens).length && ![extra.chrome, extra.content, moments.chrome, moments.newtab, shape].some(list => list.length)) {
+  if (!Object.keys(tokens).length && ![extra.chrome, extra.content, moments.chrome, moments.newtab, shape, ...Object.values(type)].some(list => list.length)) {
     return "";
   }
   const isGradient = value => value.startsWith("linear-gradient(");
@@ -425,7 +431,8 @@ export function buildSheet(tokens, motion = parseMotion(), animations = parseAni
   // Derived shades only once a colour they come from changed; otherwise the default shades stay exactly.
   const derive = SHADE_SOURCES.some(id => flat[id]);
   const shades = scope => (derive ? SHADES.filter(s => s.scope == scope).map(s => `--veil-shade-${s.id}: ${s.expr};`).join(" ") : "");
-  const blocks = { chrome: [], content: [], settings: [], newtab: [] };
+  // "pages" before "settings": a Settings font wins over the interface-wide one.
+  const blocks = { chrome: [], content: [], pages: [], settings: [], newtab: [], ui: [] };
   // The accent presets (veilryn.accent) are -moz-pref rules in the Veilryn sheets; a palette's accent replaces them.
   blocks.chrome.push(`:root { ${decl(() => true)} ${shades("chrome")} }`);
   blocks.content.push(`:root { ${decl(s => s.content)} ${shades("content")} }`);
@@ -447,6 +454,9 @@ export function buildSheet(tokens, motion = parseMotion(), animations = parseAni
   blocks.chrome.push(...extra.chrome, ...shape, ...moments.chrome);
   blocks.content.push(...extra.content);
   blocks.newtab.push(...moments.newtab);
+  blocks.pages.push(...type.pages);
+  blocks.settings.push(...type.settings);
+  blocks.ui.push(...type.ui);
   return Object.entries(blocks)
     .filter(([, rules]) => rules.length)
     .map(([scope, rules]) => `@-moz-document ${scopeOf[scope]} { ${rules.join(" ")} }\n`)
@@ -471,6 +481,8 @@ export const VeilrynStudio = {
     ChromeUtils.importESModule("resource:///modules/VeilrynStudioBackgrounds.sys.mjs")
       .VeilrynStudioBackgrounds.init()
       .catch(console.error);
+    // Toolbar icons (stage 11) are a sheet of their own: reading the user's files takes a moment.
+    ChromeUtils.importESModule("resource:///modules/VeilrynStudioIcons.sys.mjs").VeilrynStudioIcons.init().catch(console.error);
     // Websites in the sidebar and the order of its buttons (stage 10).
     try {
       ChromeUtils.importESModule("resource:///modules/VeilrynStudioSidebar.sys.mjs").VeilrynStudioSidebar.init();
@@ -481,7 +493,7 @@ export const VeilrynStudio = {
     ChromeUtils.importESModule("resource:///modules/VeilrynStudioSounds.sys.mjs").VeilrynStudioSounds.init();
     // Saved palettes alone change nothing on screen.
     // Wallpapers have their own sheet; sounds and the sidebar's lists have nothing to do with it.
-    const elsewhere = pref => pref == USER_PALETTES_PREF || pref == "veilryn.studio.backgrounds" || pref.startsWith("veilryn.studio.sounds") || pref.startsWith("veilryn.studio.keyboard") || pref == "veilryn.studio.webpanels" || pref == "veilryn.studio.sidebar" || pref == "veilryn.studio.widgets";
+    const elsewhere = pref => pref == USER_PALETTES_PREF || pref == "veilryn.studio.backgrounds" || pref.startsWith("veilryn.studio.sounds") || pref.startsWith("veilryn.studio.keyboard") || pref == "veilryn.studio.webpanels" || pref == "veilryn.studio.sidebar" || pref == "veilryn.studio.widgets" || pref == "veilryn.studio.icons";
     Services.prefs.addObserver("veilryn.studio.", (_subject, _topic, pref) => !elsewhere(pref) && this.apply());
   },
 
@@ -506,7 +518,7 @@ export const VeilrynStudio = {
       const animations = parseAnimations(pref(ANIMATIONS_PREF, "{}"));
       markMenus(motion.preset != "none" && animations["menu-open"].style != "default");
       const layout = parseLayout(pref(TABS_PREF, "{}"), pref(CHROME_PREF, "{}"));
-      let css = buildSheet(resolveTokens(this.paletteId, parseColors(pref(COLORS_PREF, "{}"))), motion, animations, layout);
+      let css = buildSheet(resolveTokens(this.paletteId, parseColors(pref(COLORS_PREF, "{}"))), motion, animations, layout, parseFonts(pref(FONTS_PREF, "{}")));
       if (css) {
         registered = Services.io.newURI("data:text/css;charset=utf-8," + encodeURIComponent(css));
         sss.loadAndRegisterSheet(registered, sss.USER_SHEET);
