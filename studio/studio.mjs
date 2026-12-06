@@ -20,6 +20,7 @@ import { initSidebar, renderSidebar } from "chrome://browser/content/veilryn-stu
 import { initLayout, renderLayout } from "chrome://browser/content/veilryn-studio/layout.mjs";
 import { initType, renderType } from "chrome://browser/content/veilryn-studio/type.mjs";
 import { initTransfer, renderTransfer } from "chrome://browser/content/veilryn-studio/transfer.mjs";
+import { initWebsites, renderWebsites } from "chrome://browser/content/veilryn-studio/websites.mjs";
 
 // What each category's Reset clears.
 const CATEGORY_PREFS = {
@@ -30,6 +31,10 @@ const CATEGORY_PREFS = {
   toolbar: ["veilryn.studio.chrome"],
   // Nothing of its own to reset.
   transfer: [],
+  // Installed packs are removed one by one, never by a reset.
+  themes: [],
+  // Per-site choices are forgotten one by one, never by a reset.
+  websites: [],
   type: ["veilryn.font.chakra", "veilryn.studio.fonts", "veilryn.studio.icons"],
   // Switches custom CSS off; the stylesheet itself is kept.
   css: ["veilryn.studio.css.enabled"],
@@ -113,6 +118,7 @@ function render() {
   renderLayout();
   renderType();
   renderTransfer();
+  renderWebsites().catch(console.error);
   renderSidebar().catch(console.error);
 }
 
@@ -214,6 +220,7 @@ initMotion();
 initLayout();
 initType();
 initTransfer();
+initWebsites();
 initSidebar();
 show();
 await buildPalettes();

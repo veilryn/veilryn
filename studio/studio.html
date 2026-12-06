@@ -35,6 +35,8 @@
       <button type="button" data-category="sidebar"><span class="mark" aria-hidden="true">▸</span><span data-l10n-id="veilryn-studio-side"></span><span class="num" aria-hidden="true">11</span></button>
       <button type="button" data-category="toolbar"><span class="mark" aria-hidden="true">▸</span><span data-l10n-id="veilryn-studio-toolbar"></span><span class="num" aria-hidden="true">12</span></button>
       <button type="button" data-category="transfer"><span class="mark" aria-hidden="true">▸</span><span data-l10n-id="veilryn-studio-transfer"></span><span class="num" aria-hidden="true">13</span></button>
+      <button type="button" data-category="themes"><span class="mark" aria-hidden="true">▸</span><span data-l10n-id="veilryn-studio-themes"></span><span class="num" aria-hidden="true">14</span></button>
+      <button type="button" data-category="websites"><span class="mark" aria-hidden="true">▸</span><span data-l10n-id="veilryn-studio-sites"></span><span class="num" aria-hidden="true">15</span></button>
     </nav>
     <button type="button" id="reset-all" class="bar" data-l10n-id="veilryn-studio-reset-all"></button>
   </aside>
@@ -245,6 +247,15 @@
         <div class="control"><label for="export-kind" data-l10n-id="veilryn-studio-transfer-what"></label><select id="export-kind"></select></div>
         <div class="control" id="export-choice-row"><label for="export-choice" data-l10n-id="veilryn-studio-transfer-which"></label><select id="export-choice"></select></div>
         <div class="sets" id="export-parts"></div>
+        <div id="export-pack">
+          <p class="hint" data-l10n-id="veilryn-studio-pack-export-hint"></p>
+          <div class="control"><label for="export-author" data-l10n-id="veilryn-studio-pack-author"></label><input type="text" id="export-author" maxlength="60" autocomplete="off"></div>
+          <div class="control"><label for="export-version" data-l10n-id="veilryn-studio-pack-version"></label><input type="text" id="export-version" maxlength="30" autocomplete="off"></div>
+          <div class="control"><label for="export-licence" data-l10n-id="veilryn-studio-pack-licence"></label><input type="text" id="export-licence" maxlength="60" autocomplete="off"></div>
+          <div class="control"><label for="export-description" data-l10n-id="veilryn-studio-pack-description"></label><textarea id="export-description" maxlength="500" rows="3"></textarea></div>
+          <button type="button" class="bar mini" id="export-preview" data-l10n-id="veilryn-studio-pack-preview"></button>
+          <p class="hint" id="export-preview-status" role="status"></p>
+        </div>
         <button type="button" class="bar mini" id="export-go" data-l10n-id="veilryn-studio-transfer-export-button"></button>
         <p class="hint" id="export-status" role="status"></p>
       </div>
@@ -253,12 +264,21 @@
         <p class="hint" data-l10n-id="veilryn-studio-transfer-import-hint"></p>
         <button type="button" class="bar mini" id="import-pick" data-l10n-id="veilryn-studio-transfer-import-button"></button>
         <p class="hint" id="import-status" role="status"></p>
+        <div id="import-place">
         <div id="import-review" role="region" aria-labelledby="import-name" hidden>
           <h3 id="import-name"></h3>
           <p class="hint" id="import-kind"></p>
+          <p class="notice" id="import-warning" data-l10n-id="veilryn-studio-pack-warning"></p>
+          <img id="import-preview" class="pack-preview" alt="" hidden>
+          <div id="import-about"></div>
           <p class="notice" id="import-newer" data-l10n-id="veilryn-studio-transfer-newer"></p>
+          <p class="notice" id="import-older" data-l10n-id="veilryn-studio-pack-older"></p>
+          <p class="hint" data-l10n-id="veilryn-studio-transfer-will"></p>
           <ul id="import-changes"></ul>
-          <p class="notice" id="import-css-note" data-l10n-id="veilryn-studio-transfer-css-off"></p>
+          <div id="import-css-box" class="notice">
+            <label class="inline"><input type="checkbox" id="import-allow-css"><span data-l10n-id="veilryn-studio-pack-allow-css"></span></label>
+            <p class="hint" data-l10n-id="veilryn-studio-pack-allow-css-hint"></p>
+          </div>
           <div id="import-skipped-box">
             <p class="hint" data-l10n-id="veilryn-studio-transfer-skipped"></p>
             <ul id="import-skipped"></ul>
@@ -268,6 +288,48 @@
             <button type="button" class="bar mini" id="import-cancel" data-l10n-id="veilryn-studio-transfer-cancel"></button>
           </div>
         </div>
+        </div>
+      </div>
+    </section>
+    <section data-category="themes" aria-labelledby="h-themes">
+      <h2 id="h-themes" data-l10n-id="veilryn-studio-themes"></h2>
+      <div class="setting" data-l10n-id="veilryn-studio-themes-keywords" data-l10n-attrs="data-keywords">
+        <h3 data-l10n-id="veilryn-studio-themes-builtin"></h3>
+        <ul id="themes-builtin" class="packs"></ul>
+      </div>
+      <div class="setting" data-l10n-id="veilryn-studio-themes-keywords" data-l10n-attrs="data-keywords">
+        <h3 data-l10n-id="veilryn-studio-themes-installed"></h3>
+        <p class="hint" data-l10n-id="veilryn-studio-themes-installed-hint"></p>
+        <button type="button" class="bar mini" id="themes-install" data-l10n-id="veilryn-studio-themes-install"></button>
+        <p class="hint" id="themes-status" role="status"></p>
+        <div id="themes-place"></div>
+        <p class="hint" id="themes-none" data-l10n-id="veilryn-studio-themes-none"></p>
+        <ul id="themes-installed" class="packs"></ul>
+      </div>
+    </section>
+    <section data-category="websites" aria-labelledby="h-websites">
+      <h2 id="h-websites" data-l10n-id="veilryn-studio-sites"></h2>
+      <p class="notice" data-l10n-id="veilryn-studio-sites-apart"></p>
+      <div class="setting" data-l10n-id="veilryn-studio-sites-zoom-keywords" data-l10n-attrs="data-keywords">
+        <h3 data-l10n-id="veilryn-studio-sites-zoom"></h3>
+        <p class="hint" data-l10n-id="veilryn-studio-sites-zoom-hint"></p>
+        <div class="row">
+          <label for="sites-zoom-site" data-l10n-id="veilryn-studio-sites-zoom-site"></label>
+          <input type="checkbox" role="switch" id="sites-zoom-site">
+        </div>
+        <div class="row">
+          <label for="sites-zoom-text" data-l10n-id="veilryn-studio-sites-zoom-text"></label>
+          <input type="checkbox" role="switch" id="sites-zoom-text">
+        </div>
+        <p class="hint" id="sites-zoom-none" data-l10n-id="veilryn-studio-sites-zoom-none"></p>
+        <ul id="sites-zoom" class="sites"></ul>
+        <button type="button" class="bar mini" id="sites-zoom-clear" data-l10n-id="veilryn-studio-sites-zoom-clear"></button>
+      </div>
+      <div class="setting" data-l10n-id="veilryn-studio-sites-dark-keywords" data-l10n-attrs="data-keywords">
+        <h3 data-l10n-id="veilryn-studio-sites-dark"></h3>
+        <p class="hint" data-l10n-id="veilryn-studio-sites-dark-hint"></p>
+        <p class="hint" id="sites-dark-none" data-l10n-id="veilryn-studio-sites-dark-none"></p>
+        <ul id="sites-dark" class="sites"></ul>
       </div>
     </section>
     <section data-category="toolbar" aria-labelledby="h-toolbar">

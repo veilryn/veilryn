@@ -85,10 +85,10 @@ function setOverlay() {
 }
 
 // Decodes the picked image and re-encodes it as WebP: this drops its metadata and turns it into plain pixels.
-async function toWebp(bytes, type) {
+async function toWebp(bytes, type, maxSide = MAX_SIDE) {
   const bitmap = await createImageBitmap(new Blob([bytes], { type: `image/${type}` }));
   try {
-    let side = MAX_SIDE;
+    let side = maxSide;
     for (const quality of [0.86, 0.78, 0.7, 0.6, 0.5]) {
       const scale = Math.min(1, side / Math.max(bitmap.width, bitmap.height));
       const canvas = new OffscreenCanvas(Math.max(1, Math.round(bitmap.width * scale)), Math.max(1, Math.round(bitmap.height * scale)));
@@ -117,7 +117,7 @@ async function addImage() {
 
 // Untrusted bytes: their type (SVG and anything else is refused) and size are checked before they are decoded and
 // re-encoded. Uploads and imported archives both come through here.
-export async function toWallpaper(bytes) {
+export async function toWallpaper(bytes, maxSide = MAX_SIDE) {
   if (!bytes || bytes.length > MAX_UPLOAD_BYTES) {
     throw new Error("file too large");
   }
@@ -129,8 +129,11 @@ export async function toWallpaper(bytes) {
   if (!size || size.width * size.height > MAX_PIXELS) {
     throw new Error("the image is too large, or its size cannot be read");
   }
-  return toWebp(bytes, type);
+  return toWebp(bytes, type, maxSide);
 }
+
+/** A theme pack's preview: the same check and re-encoding, smaller. */
+export const toPreview = bytes => toWallpaper(bytes, 800);
 
 export async function importFile(path) {
   say("veilryn-studio-bg-status-working");

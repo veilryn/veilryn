@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { KINDS, MAX_TOTAL, MAX_ENTRIES, forbiddenName, planEntries, parseManifest, lookPrefs, readProfile, prepare, buildEntries } from "../modules/VeilrynStudioArchive.sys.mjs";
+import { KINDS, MAX_TOTAL, MAX_ENTRIES, PACK_PREFS, THEMES_PREF, forbiddenName, planEntries, parseManifest, packInfo, cleanText, lookPrefs, readProfile, prepare, buildEntries, parseThemes } from "../modules/VeilrynStudioArchive.sys.mjs";
 import { PRESETS } from "../modules/VeilrynStudioProfiles.sys.mjs";
 import { parseBackgrounds } from "../modules/VeilrynStudioBackgrounds.sys.mjs";
 import { parseSoundSettings, parseKeyboardSettings, EVENTS } from "../modules/VeilrynStudioSounds.sys.mjs";
@@ -13,7 +13,7 @@ const entry = (name, size = 10) => ({ name, size, directory: false });
 const manifest = (kind, extra = {}) => ["manifest.json", bytes({ format: "veilryn-export", schema: 1, kind, name: "x", ...extra })];
 const archive = (kind, files = {}, extra) => ({ files: new Map([manifest(kind, extra), ...Object.entries(files).map(([n, v]) => [n, v instanceof Uint8Array ? v : bytes(v)])]), skipped: [] });
 const have = { palettes: [], sheets: 0, profiles: 0, images: 0, customSounds: [], customIcons: [] };
-const convert = { wallpaper: async b => b, sound: async b => b, icon: text => (text.includes("<svg") ? { svg: text, dropped: [] } : null) };
+const convert = { wallpaper: async b => b, sound: async b => b, preview: async b => (b.length > 1 ? b : null), icon: text => (text.includes("<svg") ? { svg: text, dropped: [] } : null) };
 const refused = (promise, code) => assert.rejects(promise, e => e.code == code, code);
 
 test("entry names that could be paths or run code refuse the whole file", () => {
@@ -44,7 +44,7 @@ test("the manifest has to say what the file is", () => {
     assert.throws(() => parseManifest(new Map([["manifest.json", bytes(bad)]])), e => e.code == "manifest");
   }
   assert.throws(() => parseManifest(new Map([manifest("__proto__")])), e => e.code == "kind");
-  assert.deepEqual(parseManifest(new Map([manifest("css", { name: "a\u202eb", veilrynMin: "<x>" })])), { kind: "css", name: "a b", schema: 1, veilrynMin: null });
+  assert.deepEqual(parseManifest(new Map([manifest("css", { name: "a\u202eb", veilrynMin: "<x>" })])), { kind: "css", name: "a b", schema: 1, veilrynMin: null, info: packInfo({}) });
 });
 
 test("look settings become prefs only through their parsers", () => {
@@ -62,7 +62,7 @@ test("a profile may not carry other settings; a newer file's extra ones are left
   const prefs = { ...PRESETS[0].prefs, "network.proxy.type": 1 };
   assert.throws(() => readProfile({ name: "p", prefs }, 1, []), e => e.code == "part");
   const skipped = [];
-  assert.equal(readProfile({ name: "p", prefs }, 2, skipped).prefs["network.proxy.type"], undefined);
+  assert.equal(readProfile({ name: "p", prefs }, 3, skipped).prefs["network.proxy.type"], undefined);
   assert.deepEqual(skipped, ["network.proxy.type"]);
 });
 
@@ -114,7 +114,7 @@ test("what is exported reads back", async () => {
 });
 
 test("a newer file says so, and an old Veilryn is still told what it can do", async () => {
-  const out = await prepare(archive("palette", { "palette.json": { format: "veilryn-palette", schema: 1, name: "n", colors: { accent: "#123456" } } }, { schema: 2 }), have, convert);
+  const out = await prepare(archive("palette", { "palette.json": { format: "veilryn-palette", schema: 1, name: "n", colors: { accent: "#123456" } } }, { schema: 3 }), have, convert);
   assert.equal(out.newer, true);
 });
 
@@ -125,10 +125,94 @@ test("every kind, change, part and error has a label", () => {
   for (const [, action, what] of source.matchAll(/change\("(add|replace)", "([a-z-]+)"/g)) ids.push(`${action}-${what}`);
   for (const [, what] of source.matchAll(/change\([\w.]+ \? "replace" : "add", "([a-z-]+)"/g)) ids.push(`add-${what}`);
   for (const what of ["palette", "sound", "icon"]) ids.push(`add-${what}`, `replace-${what}`);
-  ids.push("remove-sound", "remove-icon");
+  ids.push("remove-sound", "remove-icon", "replace-css", "remove-pack-images");
   for (const [, code] of source.matchAll(/fail\("([a-z-]+)"/g)) ids.push(`error-${code}`);
   assert.ok(ids.length > 25);
   for (const id of ids) assert.match(ftl, new RegExp(`\\nveilryn-studio-transfer-${id} =`), id);
   for (const slot of Object.keys(EVENTS)) assert.match(ftl, new RegExp(`veilryn-studio-sound-event-${slot} =`));
   for (const button of Object.keys(BUTTONS)) assert.match(ftl, new RegExp(`veilryn-studio-icon-${button} =`));
+});
+
+// ---- Theme packs (stage 13) ----
+
+test("what a pack says about itself is cleaned text, and its source is never more than a stored https address", () => {
+  const info = packInfo({
+    author: "Veilryn\u202e Official\u0000<b>x</b>",
+    version: "1.0; drop",
+    description: "line one\nline two\u2028" + "x".repeat(900),
+    licence: 5,
+    veilrynMax: "999.0-1",
+    source: "javascript:alert(1)",
+  });
+  assert.equal(info.author, "Veilryn Official <b>x</b>");
+  assert.equal(info.version, null);
+  assert.equal([...info.description].length, 500);
+  assert.doesNotMatch(info.description, /\n/);
+  assert.deepEqual([info.licence, info.veilrynMax, info.source], [null, "999.0-1", null]);
+  for (const source of ["http://example.com/", "data:text/html,x", "https://user:pw@example.com/", "file:///c:/", "https://" + "x".repeat(300)]) assert.equal(packInfo({ source }).source, null, source);
+  assert.equal(packInfo({ source: "https://example.com/pack" }).source, "https://example.com/pack");
+  assert.equal(cleanText("\u200f\u2066 ", 10), null);
+});
+
+test("a pack can only write the settings on the list, and nothing outside Customization Studio is on it", () => {
+  const { strings, bools } = lookPrefs({ switches: { "veilryn.density.compact": true, "veilryn.tabs.square": true, "veilryn.font.chakra": true } });
+  for (const name of [...Object.keys(strings), ...Object.keys(bools)]) assert.ok(PACK_PREFS.has(name), name);
+  for (const name of PACK_PREFS) assert.match(name, /^veilryn\.(studio\.|accent$|density\.compact$|tabs\.square$|font\.chakra$)/, name);
+  assert.ok(PACK_PREFS.has(THEMES_PREF));
+  // Every write in the module goes through the one guarded function.
+  const source = readFileSync(new URL("../modules/VeilrynStudioArchive.sys.mjs", import.meta.url), "utf8");
+  assert.equal(source.match(/Services\.prefs\.set\w+Pref\(/g).length, 2);
+  assert.match(source, /function write\(name, value\) \{\n\s+if \(!PACK_PREFS\.has\(name\)\)/);
+});
+
+test("a preview is only for theme packs, and is re-made or the pack is refused", async () => {
+  const look = { "look.json": { palette: "crimson" } };
+  const out = await prepare(archive("theme", { ...look, "preview.webp": "img" }), have, convert);
+  assert.ok(out.ready.preview);
+  await refused(prepare(archive("theme", { ...look, "preview.webp": "x" }), have, convert), "part");
+  await refused(prepare(archive("palette", { "palette.json": { format: "veilryn-palette", schema: 1, name: "n", colors: { accent: "#123456" } }, "preview.webp": "img" }), have, convert), "part");
+  // A preview alone changes nothing.
+  await refused(prepare(archive("theme", { "preview.webp": "img" }), have, convert), "empty");
+});
+
+test("outside its range a pack is still allowed, and says so", async () => {
+  const compare = (a, b) => Number(a) - Number(b);
+  const file = extra => archive("theme", { "look.json": {} }, extra);
+  assert.deepEqual(Object.values(await prepare(file({ veilrynMax: "5" }), have, convert, "6", compare)).length > 0, true);
+  const older = await prepare(file({ veilrynMax: "5" }), have, convert, "6", compare);
+  const newer = await prepare(file({ veilrynMin: "7" }), have, convert, "6", compare);
+  const fits = await prepare(file({ veilrynMin: "5", veilrynMax: "7" }), have, convert, "6", compare);
+  assert.deepEqual([older.older, older.newer, newer.newer, newer.older, fits.newer, fits.older], [true, false, true, false, false, false]);
+});
+
+test("an exported pack carries only what was typed, cleaned", () => {
+  const [, manifest] = buildEntries("theme", "Mine", { look: { palette: "veilryn" } }, "161.0-4", "2026-12-06", { author: " Me\u202e ", description: "", source: "https://example.com/", extra: "x" })[0];
+  const parsed = JSON.parse(new TextDecoder().decode(manifest));
+  assert.deepEqual(Object.keys(parsed).sort(), ["author", "created", "format", "kind", "name", "schema", "veilrynMin"]);
+  assert.equal(parsed.author, "Me");
+  const [, css] = buildEntries("css", "x", {}, "1", "d", { author: "Me" })[0];
+  assert.equal(JSON.parse(new TextDecoder().decode(css)).author, undefined);
+});
+
+test("the installed list is cleaned on every read", () => {
+  const good = { id: "th-abc-1", name: "Sea", info: { author: "a\u202eb" }, sheets: ["css-1-a", "../x"], images: ["wp-1-a", 5], preview: true };
+  const list = parseThemes(JSON.stringify([good, { ...good }, { id: "../../x" }, { id: "th-z", name: "<b>" }, null]));
+  assert.deepEqual(list.map(t => t.id), ["th-abc-1", "th-z"]);
+  assert.deepEqual([list[0].info.author, list[0].sheets, list[0].images, list[0].preview], ["a b", ["css-1-a"], ["wp-1-a"], true]);
+  assert.equal(parseThemes(JSON.stringify(Array.from({ length: 40 }, (_, i) => ({ id: `th-${i}` })))).length, 20);
+  assert.deepEqual(parseThemes("nope"), []);
+});
+
+test("bytes from another realm are written as bytes", async () => {
+  const { runInNewContext } = await import("node:vm");
+  const foreign = runInNewContext("new Uint8Array([82, 73, 70, 70])");
+  assert.ok(!(foreign instanceof Uint8Array));
+  const entries = buildEntries("theme", "x", { look: {}, preview: foreign }, "1", "d");
+  assert.deepEqual([...entries.find(([name]) => name == "preview.webp")[1]], [82, 73, 70, 70]);
+});
+
+test("a pack applied again says it replaces its own stylesheets and pictures", async () => {
+  const css = { "css.json": { sheets: [{ name: "mine" }] }, "css/0.css": "#nav-bar { color: red; }", "wallpapers.json": {}, "look.json": {} };
+  const out = await prepare(archive("theme", css), { ...have, sheets: 0, ownSheets: ["mine"], ownImages: 2 }, convert);
+  assert.deepEqual(out.changes.filter(c => c.what == "css" || c.what == "pack-images").map(c => `${c.action} ${c.what} ${c.name}`), ["replace css mine", "remove pack-images 2"]);
 });

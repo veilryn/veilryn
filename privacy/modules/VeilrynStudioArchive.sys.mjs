@@ -9,6 +9,10 @@
  * An archive is untrusted. It is never extracted: entries are read into memory, each under its own size limit, and
  * their names only pick a slot (they never become paths). Every part then goes through the same check as a direct
  * upload. Importing happens in two steps: prepare() validates all of it and says what would change, apply() writes.
+ *
+ * Theme packs (stage 13) are files of the theme kind with a description and a preview. Installing one is importing
+ * it; a copy is kept so it can be applied again, and every time it is, it is checked again in full. Whatever a file
+ * says about itself, it can only ever write the settings in PACK_PREFS.
  */
 
 import { PALETTES, PALETTE_PREF, COLORS_PREF, USER_PALETTES_PREF, MOTION_PREF, MOTION_CUSTOM_PREF, EFFECTS_PREF, MAX_USER_PALETTES, PALETTE_FILE_LIMIT, sanitizeName, parseColors, parseUserPalettes, parsePaletteFile, paletteFile, parseMotion, CUSTOM_RANGES, EFFECT_RANGES } from "./VeilrynStudio.sys.mjs";
@@ -18,12 +22,13 @@ import { FONTS_PREF, parseFonts } from "./VeilrynStudioFonts.sys.mjs";
 import { BUTTONS, ICONS_PREF, MAX_BYTES as MAX_ICON, parseIcons } from "./VeilrynStudioIcons.sys.mjs";
 import { EVENTS, KEY_SHAPES, SETTINGS_PREF, KEY_SETTINGS_PREF, MAX_SOUNDS, parseSoundSettings, parseKeyboardSettings } from "./VeilrynStudioSounds.sys.mjs";
 import { BACKGROUNDS_PREF, MAX_IMAGES, SURFACES, parseBackgrounds } from "./VeilrynStudioBackgrounds.sys.mjs";
-import { MAX_CSS, MAX_PROFILES as MAX_SHEETS, validateCss } from "./VeilrynStudioCSS.sys.mjs";
-import { checkProfile, MAX_PROFILES } from "./VeilrynStudioProfiles.sys.mjs";
+import { CSS_ENABLED_PREF, MAX_CSS, MAX_PROFILES as MAX_SHEETS, PROFILES_PREF as SHEETS_PREF, validateCss } from "./VeilrynStudioCSS.sys.mjs";
+import { checkProfile, MAX_PROFILES, PROFILE_LIST_PREF } from "./VeilrynStudioProfiles.sys.mjs";
 import { compareVersions } from "./VeilrynUpdateVerify.sys.mjs";
 
 export const FORMAT = "veilryn-export";
-export const SCHEMA = 1;
+// 2: theme packs (description, preview). A reader of schema 1 skips what it doesn't know and says so.
+export const SCHEMA = 2;
 export const MAX_TOTAL = 50 * 1024 * 1024;
 export const MAX_ENTRIES = 500;
 const JSON_LIMIT = 64 * 1024;
@@ -48,6 +53,7 @@ const ENTRIES = [
   [/^wallpapers\/\d{1,2}\.webp$/, 8 * 1024 * 1024, "wallpapers"],
   [/^icons\.json$/, JSON_LIMIT, "icons"],
   [/^icons\/[a-z]{1,20}\.svg$/, MAX_ICON, "icons"],
+  [/^preview\.webp$/, 4 * 1024 * 1024, "preview"],
 ];
 
 /** kind -> the parts it carries. */
@@ -58,7 +64,7 @@ export const KINDS = {
   sounds: ["sounds"],
   wallpapers: ["wallpapers"],
   icons: ["icons"],
-  theme: ["look", "css", "sounds", "wallpapers", "icons"],
+  theme: ["look", "css", "sounds", "wallpapers", "icons", "preview"],
 };
 
 export class ArchiveError extends Error {
@@ -135,7 +141,37 @@ function json(files, name) {
   }
 }
 
-/** {kind, name, schema, veilrynMin} from manifest.json, which must be there and say what it is. */
+/** One line of text from a file: no control or direction characters, at most `max` characters, or null. */
+export function cleanText(value, max) {
+  if (typeof value != "string") {
+    return null;
+  }
+  const text = [...value.replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, " ").replace(/\s+/g, " ").trim()].slice(0, max).join("");
+  return text || null;
+}
+
+const VERSION = /^[0-9][0-9a-z.+-]{0,30}$/i;
+const version = value => (typeof value == "string" && VERSION.test(value) ? value : null);
+
+/** What a pack says about itself. Shown as plain text only; none of it is trusted or followed. */
+export function packInfo(raw) {
+  let source = null;
+  try {
+    const url = typeof raw?.source == "string" && raw.source.length <= 300 ? new URL(raw.source) : null;
+    // Kept for a future catalogue; never fetched, never shown as a link.
+    source = url?.protocol == "https:" && !url.username && !url.password ? url.href : null;
+  } catch (e) {}
+  return {
+    author: cleanText(raw?.author, 60),
+    version: version(raw?.version),
+    description: cleanText(raw?.description, 500),
+    licence: cleanText(raw?.licence, 60),
+    veilrynMax: version(raw?.veilrynMax),
+    source,
+  };
+}
+
+/** {kind, name, schema, veilrynMin, info} from manifest.json, which must be there and say what it is. */
 export function parseManifest(files) {
   let raw;
   try {
@@ -149,8 +185,8 @@ export function parseManifest(files) {
   if (!Object.hasOwn(KINDS, raw.kind)) {
     fail("kind", String(raw.kind).slice(0, 30));
   }
-  const veilrynMin = typeof raw.veilrynMin == "string" && /^[0-9][0-9a-z.-]{0,30}$/i.test(raw.veilrynMin) ? raw.veilrynMin : null;
-  return { kind: raw.kind, name: sanitizeName(raw.name) ?? raw.kind, schema: raw.schema, veilrynMin };
+  const veilrynMin = version(raw.veilrynMin);
+  return { kind: raw.kind, name: sanitizeName(raw.name) ?? raw.kind, schema: raw.schema, veilrynMin, info: packInfo(raw) };
 }
 
 /** The look's settings as the prefs they become, each through its own parser. */
@@ -172,6 +208,31 @@ export function lookPrefs(raw) {
   };
   const bools = Object.fromEntries(SWITCHES.filter(name => typeof raw?.switches?.[name] == "boolean").map(name => [name, raw.switches[name]]));
   return { strings, bools };
+}
+
+/**
+ * Every setting an import may write, theme packs included; apply() refuses any other. Settings outside Customization
+ * Studio (privacy, network, proxy, Tor, certificates, permissions, extensions) can never be in a file's reach.
+ */
+export const THEMES_PREF = "veilryn.studio.themes";
+export const PACK_PREFS = new Set([
+  PALETTE_PREF, "veilryn.accent", COLORS_PREF, FONTS_PREF, TABS_PREF, CHROME_PREF, MOTION_PREF, MOTION_CUSTOM_PREF, EFFECTS_PREF,
+  ANIMATIONS_PREF, ...SWITCHES, USER_PALETTES_PREF, SETTINGS_PREF, KEY_SETTINGS_PREF, BACKGROUNDS_PREF, ICONS_PREF, THEMES_PREF,
+  // Written by the Studio's own code when a stylesheet or profile is added.
+  SHEETS_PREF, PROFILE_LIST_PREF,
+  // Only when the user ticks "Allow this pack's custom CSS": a file can't ask for it.
+  CSS_ENABLED_PREF,
+]);
+
+function write(name, value) {
+  if (!PACK_PREFS.has(name)) {
+    throw new Error(`An import may not change ${name}`);
+  }
+  if (typeof value == "boolean") {
+    Services.prefs.setBoolPref(name, value);
+  } else {
+    Services.prefs.setStringPref(name, value);
+  }
 }
 
 const PROFILE_ID = "user-import";
@@ -197,7 +258,7 @@ export function readProfile(raw, schema, skipped) {
  * [slots], customIcons: [buttons]}. `convert` re-makes media from untrusted bytes: {wallpaper(bytes), sound(bytes),
  * icon(text) -> {svg, dropped}}; each throws or returns null for a bad file.
  */
-export async function prepare({ files, skipped: unknown }, have, convert, version = null) {
+export async function prepare({ files, skipped: unknown }, have, convert, running = null, compare = compareVersions) {
   const manifest = parseManifest(files);
   const parts = KINDS[manifest.kind];
   const skipped = [...unknown];
@@ -213,11 +274,16 @@ export async function prepare({ files, skipped: unknown }, have, convert, versio
   const out = { manifest, skipped, changes: [], ready: {} };
   const change = (action, what, name = "") => out.changes.push({ action, what, name });
   out.newer = manifest.schema > SCHEMA;
-  if (manifest.veilrynMin && version) {
+  // Appearance only: outside its range a pack may look wrong, but it is still allowed.
+  const compared = (a, b) => {
     try {
-      out.newer ||= compareVersions(manifest.veilrynMin, version) > 0;
-    } catch (e) {}
-  }
+      return a && b ? compare(a, b) : 0;
+    } catch (e) {
+      return 0;
+    }
+  };
+  out.newer ||= compared(manifest.veilrynMin, running) > 0;
+  out.older = compared(running, manifest.info.veilrynMax) > 0;
   const media = async (name, make) => {
     try {
       return (await make(files.get(name))) || fail("part", name);
@@ -267,6 +333,12 @@ export async function prepare({ files, skipped: unknown }, have, convert, versio
         fail("part", file);
       }
       const name = sanitizeName(entry?.name) ?? "Imported";
+      // A pack applied again replaces its own stylesheets, edits and all.
+      if (have.ownSheets?.includes(name)) {
+        out.ready.css.push({ name, text });
+        change("replace", "css", name);
+        continue;
+      }
       if (have.sheetKeys?.includes(`${name}\0${text}`)) {
         skipped.push(`${name} (already there)`);
         continue;
@@ -323,6 +395,9 @@ export async function prepare({ files, skipped: unknown }, have, convert, versio
     }
     out.ready.wallpapers = { settings: parseBackgrounds(JSON.stringify(raw.settings ?? {})), images };
     change("replace", "wallpaper-settings");
+    if (have.ownImages) {
+      change("remove", "pack-images", String(have.ownImages));
+    }
   }
 
   if (files.has("icons.json")) {
@@ -344,6 +419,10 @@ export async function prepare({ files, skipped: unknown }, have, convert, versio
     }
   }
 
+  if (files.has("preview.webp")) {
+    out.ready.preview = await media("preview.webp", convert.preview);
+  }
+
   if (!out.changes.length) {
     fail("empty");
   }
@@ -351,10 +430,13 @@ export async function prepare({ files, skipped: unknown }, have, convert, versio
 }
 
 /** The entries of an export: manifest first, then one JSON and any files per part. `data` is as collect() gathers it. */
-export function buildEntries(kind, name, data, version, created) {
+export function buildEntries(kind, name, data, version, created, info = {}) {
   const encode = value => new TextEncoder().encode(typeof value == "string" ? value : JSON.stringify(value, null, 2));
-  const entries = [["manifest.json", encode({ format: FORMAT, schema: SCHEMA, kind, name: sanitizeName(name) ?? kind, veilrynMin: version, created })]];
-  const add = (file, value) => entries.push([file, value instanceof Uint8Array ? value : encode(value)]);
+  // Only what the user typed, cleaned the way a reader cleans it; nothing is filled in from this computer.
+  const about = kind == "theme" ? Object.fromEntries(Object.entries(packInfo(info)).filter(([key, value]) => value && key != "source")) : {};
+  const entries = [["manifest.json", encode({ format: FORMAT, schema: SCHEMA, kind, name: sanitizeName(name) ?? kind, ...about, veilrynMin: version, created })]];
+  // Bytes may come from a page (another realm), where instanceof Uint8Array is false.
+  const add = (file, value) => entries.push([file, ArrayBuffer.isView(value) ? new Uint8Array(value) : encode(value)]);
   const has = part => KINDS[kind].includes(part) && data[part];
   if (has("palette")) {
     add("palette.json", paletteFile(data.palette.name, data.palette.colors));
@@ -386,6 +468,9 @@ export function buildEntries(kind, name, data, version, created) {
     }
     add("wallpapers.json", { settings });
     data.wallpapers.images.forEach(([, bytes], i) => add(`wallpapers/${i}.webp`, bytes));
+  }
+  if (has("preview")) {
+    add("preview.webp", data.preview);
   }
   if (has("icons")) {
     add("icons.json", { style: data.icons.style });
@@ -569,47 +654,65 @@ async function collect(parts, choice) {
   return data;
 }
 
-/** What this profile holds now, for prepare(). */
-async function current() {
+/** What this profile holds now, for prepare(). A pack being applied again doesn't count its own stylesheets. */
+async function current(theme = null) {
   const { VeilrynStudioCSS } = load("VeilrynStudioCSS");
   const sounds = parseSoundSettings(pref(SETTINGS_PREF, "{}"));
   const keyboard = parseKeyboardSettings(pref(KEY_SETTINGS_PREF, "{}"));
+  const all = VeilrynStudioCSS.list();
+  const sheets = all.filter(({ id }) => !theme?.sheets.includes(id));
+  const images = await load("VeilrynStudioBackgrounds").VeilrynStudioBackgrounds.images();
   return {
+    ownSheets: all.filter(({ id }) => theme?.sheets.includes(id)).map(s => s.name),
+    ownImages: images.filter(id => theme?.images.includes(id)).length,
     palettes: parseUserPalettes(pref(USER_PALETTES_PREF, "[]")).map(p => p.name),
-    sheets: VeilrynStudioCSS.list().length,
-    sheetKeys: await Promise.all(VeilrynStudioCSS.list().map(async ({ id, name }) => `${name}\0${await VeilrynStudioCSS.read(id)}`)),
+    sheets: sheets.length,
+    sheetKeys: await Promise.all(sheets.map(async ({ id, name }) => `${name}\0${await VeilrynStudioCSS.read(id)}`)),
     profiles: load("VeilrynStudioProfiles").VeilrynStudioProfiles.list().user.length,
-    images: (await load("VeilrynStudioBackgrounds").VeilrynStudioBackgrounds.images()).length,
+    images: images.filter(id => !theme?.images.includes(id)).length,
     customSounds: [...Object.entries(sounds.events).filter(([, e]) => e.custom).map(([slot]) => slot), ...Object.entries(keyboard.keys).filter(([, k]) => k.custom).map(([k]) => `key-${k}`)],
     customIcons: Object.keys(load("VeilrynStudioIcons").VeilrynStudioIcons.config().custom),
   };
 }
 
-/** Writes what prepare() accepted. Files first, the settings that point at them after. */
-async function apply({ ready }) {
+/**
+ * Writes what prepare() accepted. Files first, the settings that point at them after. Returns the stylesheets and
+ * pictures it added. `allowCss` switches imported stylesheets on; `theme` is an installed pack applied again, whose
+ * earlier stylesheets and pictures are replaced rather than added to.
+ */
+async function apply({ ready }, { allowCss = false, theme = null } = {}) {
+  const made = { sheets: [], images: [] };
   if (ready.palette) {
     const list = parseUserPalettes(pref(USER_PALETTES_PREF, "[]")).filter(p => p.name != ready.palette.name);
-    Services.prefs.setStringPref(USER_PALETTES_PREF, JSON.stringify([...list, ready.palette].slice(0, MAX_USER_PALETTES)));
+    write(USER_PALETTES_PREF, JSON.stringify([...list, ready.palette].slice(0, MAX_USER_PALETTES)));
   }
   if (ready.profile) {
     await load("VeilrynStudioProfiles").VeilrynStudioProfiles.create(ready.profile.name, ready.profile.prefs);
   }
   if (ready.css) {
     const { VeilrynStudioCSS } = load("VeilrynStudioCSS");
+    for (const id of theme?.sheets ?? []) {
+      await VeilrynStudioCSS.remove(id);
+    }
     for (const { name, text } of ready.css) {
       const id = VeilrynStudioCSS.create(name);
       if (id) {
-        // Someone else's CSS can restyle the address bar or hide indicators: it arrives switched off.
-        VeilrynStudioCSS.setEnabled(id, false);
+        // Someone else's CSS can restyle the address bar or hide indicators: off unless the user chose otherwise.
+        VeilrynStudioCSS.setEnabled(id, allowCss === true);
         await VeilrynStudioCSS.save(id, text);
+        made.sheets.push(id);
       }
+    }
+    if (allowCss === true && made.sheets.length) {
+      // The user's choice: otherwise the stylesheets would be on but Custom CSS as a whole still off.
+      write(CSS_ENABLED_PREF, true);
     }
   }
   if (ready.sounds) {
     const { VeilrynStudioSounds } = load("VeilrynStudioSounds");
     // The on/off switches stay as the user has them.
-    Services.prefs.setStringPref(SETTINGS_PREF, JSON.stringify(ready.sounds.interface));
-    Services.prefs.setStringPref(KEY_SETTINGS_PREF, JSON.stringify(ready.sounds.keyboard));
+    write(SETTINGS_PREF, JSON.stringify(ready.sounds.interface));
+    write(KEY_SETTINGS_PREF, JSON.stringify(ready.sounds.keyboard));
     await VeilrynStudioSounds.sweep();
     for (const [slot, wav] of Object.entries(ready.sounds.clips)) {
       await VeilrynStudioSounds.setCustom(slot, wav);
@@ -617,9 +720,15 @@ async function apply({ ready }) {
   }
   if (ready.wallpapers) {
     const { VeilrynStudioBackgrounds } = load("VeilrynStudioBackgrounds");
+    // Re-encoding changes the bytes, so the same pack's pictures would pile up: its earlier ones go first.
+    for (const id of theme?.images ?? []) {
+      await VeilrynStudioBackgrounds.removeImage(id);
+    }
     const ids = new Map();
     for (const [number, webp] of Object.entries(ready.wallpapers.images)) {
-      ids.set(`upload:${number}`, `upload:${await VeilrynStudioBackgrounds.addImage(webp)}`);
+      const id = await VeilrynStudioBackgrounds.addImage(webp);
+      made.images.push(id);
+      ids.set(`upload:${number}`, `upload:${id}`);
     }
     const { settings } = ready.wallpapers;
     for (const surface of [settings.all, ...SURFACES.map(s => settings[s])]) {
@@ -627,31 +736,79 @@ async function apply({ ready }) {
         surface.source = ids.get(surface.source) ?? "none";
       }
     }
-    Services.prefs.setStringPref(BACKGROUNDS_PREF, JSON.stringify(settings));
+    write(BACKGROUNDS_PREF, JSON.stringify(settings));
   }
   if (ready.icons) {
     const { VeilrynStudioIcons } = load("VeilrynStudioIcons");
-    Services.prefs.setStringPref(ICONS_PREF, JSON.stringify({ style: ready.icons.style, custom: {} }));
+    write(ICONS_PREF, JSON.stringify({ style: ready.icons.style, custom: {} }));
     await VeilrynStudioIcons.sweep();
     for (const [button, svg] of Object.entries(ready.icons.icons)) {
       await VeilrynStudioIcons.setCustom(button, svg);
     }
   }
   if (ready.look) {
-    for (const [name, value] of Object.entries(ready.look.strings)) {
-      Services.prefs.setStringPref(name, value);
-    }
-    for (const [name, value] of Object.entries(ready.look.bools)) {
-      Services.prefs.setBoolPref(name, value);
+    for (const [name, value] of [...Object.entries(ready.look.strings), ...Object.entries(ready.look.bools)]) {
+      write(name, value);
     }
   }
+  return made;
 }
 
+// ---- Installed theme packs. ----
+
+export const MAX_THEMES = 20;
+export const MAX_THEME_BYTES = 200 * 1024 * 1024;
+const THEME_ID = /^th-[a-z0-9-]{1,40}$/;
+const themesDir = () => inProfile("themes");
+const themeFile = (id, ext) => {
+  if (!THEME_ID.test(id)) {
+    throw new Error("Bad theme id");
+  }
+  return PathUtils.join(themesDir(), `${id}.${ext}`);
+};
+const IMAGE_ID = /^[a-z0-9-]{1,40}$/;
+const CSS_ID = /^[a-z0-9-]{1,60}$/;
+
+/** The installed packs, [{id, name, kind, info, veilrynMin, sheets, images, preview}], cleaned again on every read. */
+export function parseThemes(json) {
+  let list = null;
+  try {
+    list = typeof json == "string" && json.length <= 256 * 1024 ? JSON.parse(json) : null;
+  } catch (e) {}
+  const seen = new Set();
+  const out = [];
+  for (const raw of Array.isArray(list) ? list : []) {
+    if (typeof raw?.id != "string" || !THEME_ID.test(raw.id) || seen.has(raw.id) || out.length >= MAX_THEMES) {
+      continue;
+    }
+    seen.add(raw.id);
+    const ids = (value, pattern) => (Array.isArray(value) ? value.filter(v => typeof v == "string" && pattern.test(v)).slice(0, 50) : []);
+    out.push({
+      id: raw.id,
+      name: sanitizeName(raw.name) ?? "Theme",
+      info: packInfo(raw.info),
+      veilrynMin: version(raw.veilrynMin),
+      sheets: ids(raw.sheets, CSS_ID),
+      images: ids(raw.images, IMAGE_ID),
+      preview: raw.preview === true,
+    });
+  }
+  return out;
+}
+
+const readThemes = () => parseThemes(pref(THEMES_PREF, "[]"));
+
 export const VeilrynStudioArchive = {
-  /** Saves a kind to a file. `parts` narrows a theme; returns the number of entries, or 0 when there is nothing to save. */
-  async export(path, kind, { parts = KINDS[kind], palette = null, profile = null, name = kind } = {}) {
+  /**
+   * Saves a kind to a file. `parts` narrows a theme; `info` and `preview` (WebP bytes already re-made) describe a
+   * theme pack. Returns the number of entries, or 0 when there is nothing to save.
+   */
+  async export(path, kind, { parts = KINDS[kind], palette = null, profile = null, name = kind, info = {}, preview = null } = {}) {
     const data = await collect(KINDS[kind].filter(p => parts.includes(p)), { palette, profile });
-    const entries = buildEntries(kind, name, data, load("VeilrynUpdates").VeilrynUpdates.version, new Date().toISOString().slice(0, 10));
+    if (preview && kind == "theme") {
+      data.preview = new Uint8Array(preview);
+    }
+    const entries = buildEntries(kind, name, data, load("VeilrynUpdates").VeilrynUpdates.version, new Date().toISOString().slice(0, 10), info);
     if (entries.length < 2) {
       return 0;
     }
@@ -659,11 +816,103 @@ export const VeilrynStudioArchive = {
     return entries.length;
   },
 
-  /** Reads and checks a file; nothing changes. Returns what apply() needs and the list of changes. */
-  async inspect(path, convert) {
+  /** Reads and checks a file; nothing changes. Returns what install() needs and the list of changes. */
+  async inspect(path, convert, themeId = null) {
     const { cleanSvgText } = load("VeilrynStudioIcons");
-    return prepare(await readArchive(path), await current(), { ...convert, icon: text => cleanSvgText(text) }, load("VeilrynUpdates").VeilrynUpdates.version);
+    const theme = themeId ? readThemes().find(t => t.id == themeId) : null;
+    const found = await prepare(await readArchive(path), await current(theme), { ...convert, icon: text => cleanSvgText(text) }, load("VeilrynUpdates").VeilrynUpdates.version);
+    return { ...found, path, themeId: theme?.id ?? null };
   },
 
-  apply,
+  /** Writes an inspected file. A theme pack is kept, so it can be applied again from the list of themes. */
+  async install(found, { allowCss = false } = {}) {
+    const themes = readThemes();
+    const theme = found.themeId ? themes.find(t => t.id == found.themeId) : null;
+    const isPack = found.manifest.kind == "theme";
+    let size = 0;
+    if (isPack && !theme) {
+      if (themes.length >= MAX_THEMES) {
+        fail("full", "themes");
+      }
+      for (const { id } of themes) {
+        size += (await IOUtils.stat(themeFile(id, "veilryn")).catch(() => ({ size: 0 }))).size;
+      }
+      if (size + (await IOUtils.stat(found.path)).size > MAX_THEME_BYTES) {
+        fail("full", "themes");
+      }
+    }
+    const made = await apply(found, { allowCss, theme });
+    if (!isPack) {
+      return made;
+    }
+    const id = theme?.id ?? `th-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+    await IOUtils.makeDirectory(themesDir(), { createAncestors: true, ignoreExisting: true });
+    if (!theme) {
+      await IOUtils.copy(found.path, themeFile(id, "veilryn"));
+    }
+    if (found.ready.preview) {
+      await IOUtils.write(themeFile(id, "webp"), found.ready.preview);
+    }
+    const record = {
+      id,
+      name: found.manifest.name,
+      info: found.manifest.info,
+      veilrynMin: found.manifest.veilrynMin,
+      // Applying again keeps what it didn't replace.
+      sheets: found.ready.css ? made.sheets : (theme?.sheets ?? []),
+      images: found.ready.wallpapers ? made.images : (theme?.images ?? []),
+      preview: !!found.ready.preview || !!theme?.preview,
+    };
+    write(THEMES_PREF, JSON.stringify([...themes.filter(t => t.id != id), record]));
+    return made;
+  },
+
+  themes: readThemes,
+
+  /** Where an installed pack's own copy is, to inspect it again. */
+  themePath(id) {
+    return readThemes().some(t => t.id == id) ? themeFile(id, "veilryn") : null;
+  },
+
+  /** An installed pack's preview, as an image address, or null. Checked again: it is only ever shown if it is WebP. */
+  async preview(id) {
+    try {
+      const bytes = await IOUtils.read(themeFile(id, "webp"), { maxBytes: 4 * 1024 * 1024 });
+      const { sniffImage } = load("VeilrynStudioBackgrounds");
+      if (sniffImage(bytes) != "webp") {
+        return null;
+      }
+      let text = "";
+      for (let i = 0; i < bytes.length; i += 32768) {
+        text += String.fromCharCode(...bytes.subarray(i, i + 32768));
+      }
+      return `data:image/webp;base64,${btoa(text)}`;
+    } catch (e) {
+      return null;
+    }
+  },
+
+  /** Deletes a pack's copy, preview, stylesheets and the pictures nothing shows. The look it set stays as it is. */
+  async remove(id) {
+    const theme = readThemes().find(t => t.id == id);
+    if (!theme) {
+      return;
+    }
+    const { VeilrynStudioCSS } = load("VeilrynStudioCSS");
+    for (const sheet of theme.sheets) {
+      await VeilrynStudioCSS.remove(sheet);
+    }
+    // Its pictures go too, unless a wallpaper setting still shows one.
+    const settings = parseBackgrounds(pref(BACKGROUNDS_PREF, "{}"));
+    const shown = new Set([settings.all, ...SURFACES.map(s => settings[s])].map(s => s.source));
+    const { VeilrynStudioBackgrounds } = load("VeilrynStudioBackgrounds");
+    for (const image of theme.images) {
+      if (!shown.has(`upload:${image}`)) {
+        await VeilrynStudioBackgrounds.removeImage(image);
+      }
+    }
+    write(THEMES_PREF, JSON.stringify(readThemes().filter(t => t.id != id)));
+    await IOUtils.remove(themeFile(id, "veilryn"), { ignoreAbsent: true });
+    await IOUtils.remove(themeFile(id, "webp"), { ignoreAbsent: true });
+  },
 };

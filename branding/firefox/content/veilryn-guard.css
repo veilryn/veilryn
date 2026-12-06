@@ -22,7 +22,7 @@
   :root:not([inDOMFullscreen], [customizing]) :is(
     body, #navigator-toolbox, #nav-bar, #nav-bar-customization-target, #urlbar-container, #urlbar,
     .urlbar-input-container, .urlbar-input-box, #urlbar-input,
-    #identity-box, #identity-icon-box, #identity-icon, #trust-icon-container, #tracking-protection-icon-container,
+    #identity-box, #identity-icon-box, #identity-icon, #identity-permission-box, #trust-icon-container, #tracking-protection-icon-container,
     #notification-popup-box, #veilryn-tor-button, #PanelUI-button, #PanelUI-menu-button,
     #notification-popup, #permission-popup, #identity-popup, #trustpanel-popup, notification-message
   ) {
@@ -49,6 +49,21 @@
     #urlbar:not([hidden])
   ) {
     display: flex !important;
+  }
+  /* The security indicators: displayed exactly when Firefox 161 itself displays them (identity-block.css, with the
+     trust panel and search mode switcher on, as in Veilryn), so a stylesheet cannot take them out of the layout.
+     Found by a theme pack test: `#identity-box { display: none !important }` hid the site identity. */
+  :root:not([inDOMFullscreen], [customizing]) :is(
+    #urlbar:not([persistsearchterms]) #identity-box[pageproxystate="valid"],
+    #urlbar[persistsearchterms] #identity-box,
+    #identity-box[pageproxystate="valid"]:is(.chromeUI, .extensionPage) > #identity-icon-box,
+    #identity-permission-box:is([open="true"], [hasPermissions], [hasSharingIcon]),
+    #notification-popup-box:not([hidden])
+  ) {
+    display: flex !important;
+  }
+  :root:not([inDOMFullscreen], [customizing]) .urlbar-input-container[pageproxystate="valid"] > #trust-icon-container:not(.chickletShown) {
+    display: inline-flex !important;
   }
   :root:not([inDOMFullscreen], [customizing]) #urlbar-input {
     display: block !important;
