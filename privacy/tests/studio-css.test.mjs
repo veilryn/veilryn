@@ -83,6 +83,13 @@ test("errors carry line numbers and string ids, and size and count are limited",
   assert.equal(validateCss(null).length, 1);
 });
 
+test("blocks must be balanced, because stylesheets are joined", () => {
+  assert.deepEqual(validateCss("a { color: red;\n\nb { }").map(e => [e.id, e.line]), [["brace-open", 1]]);
+  assert.deepEqual(validateCss("a { }\n}").map(e => [e.id, e.line]), [["brace-close", 2]]);
+  ok("a { content: '}' } /* { */ b { background: url(data:image/png;base64,{) }");
+  ok("@media (min-width: 1px) { a { b: c } }");
+});
+
 test("the stylesheet list is parsed as untrusted", () => {
   const list = parseProfiles(JSON.stringify([
     { id: "custom", name: " My\n sheet ", enabled: true },

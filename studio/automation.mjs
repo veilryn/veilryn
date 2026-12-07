@@ -14,6 +14,7 @@ const { VeilrynStudioBackgrounds: store } = ChromeUtils.importESModule("resource
 const SAMPLE = 48;
 const $ = selector => document.querySelector(selector);
 let suggestion = null;
+let latest = 0;
 
 function option(value, l10nId, args, text) {
   const node = document.createElement("option");
@@ -81,6 +82,8 @@ export async function renderAuto() {
 
 // Reads the chosen upload, shrinks it to a small sample and suggests an accent. Nothing is applied here.
 async function suggest() {
+  // Only the newest choice may show its result: an earlier, slower one is dropped.
+  const turn = ++latest;
   suggestion = null;
   $("#accent-wp-use").disabled = true;
   $("#accent-wp-swatch").hidden = true;
@@ -100,6 +103,9 @@ async function suggest() {
     } finally {
       bitmap.close();
     }
+    if (turn != latest) {
+      return;
+    }
     const tokens = resolveTokens(Services.prefs.getStringPref(PALETTE_PREF, "veilryn"), parseColors(Services.prefs.getStringPref(COLORS_PREF, "{}")));
     suggestion = accentFromPixels(data, tokens["bg-primary"] ?? "#0A0A0B");
     if (!suggestion) {
@@ -112,7 +118,9 @@ async function suggest() {
     say("veilryn-studio-accent-wp-found", { color: suggestion.accent });
   } catch (e) {
     console.error(e);
-    say("veilryn-studio-accent-wp-failed");
+    if (turn == latest) {
+      say("veilryn-studio-accent-wp-failed");
+    }
   }
 }
 

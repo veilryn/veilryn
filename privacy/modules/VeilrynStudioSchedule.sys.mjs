@@ -69,10 +69,16 @@ export const VeilrynStudioSchedule = {
   /** Called from VeilrynStudio.init, so not in Troubleshoot Mode. */
   init() {
     const { setInterval } = ChromeUtils.importESModule("resource://gre/modules/Timer.sys.mjs");
-    // A new schedule applies at once; otherwise a profile is switched only when the wanted one changes,
-    // so a profile the user picked by hand is not undone every minute.
+    // A profile is switched only when the wanted one changes, so a profile picked by hand is not undone every
+    // minute. A new mode or profile choice applies at once; moving a time alone switches only if it changes
+    // the wanted profile, so colours not saved in a profile are kept.
+    let previous = parseSchedule(Services.prefs.getStringPref(SCHEDULE_PREF, "{}"));
     Services.prefs.addObserver(SCHEDULE_PREF, () => {
-      last = "";
+      const next = parseSchedule(Services.prefs.getStringPref(SCHEDULE_PREF, "{}"));
+      if (["mode", "light", "dark"].some(key => next[key] != previous[key])) {
+        last = "";
+      }
+      previous = next;
       this.check().catch(console.error);
     });
     Services.obs.addObserver(() => this.check().catch(console.error), "look-and-feel-changed");

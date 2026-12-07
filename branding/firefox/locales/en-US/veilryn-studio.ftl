@@ -224,6 +224,8 @@ veilryn-studio-css-error-at-rule = Line { $line }: { $name } is not allowed.
 veilryn-studio-css-error-url = Line { $line }: url() may only hold an inline image (data:image/…) or a chrome://branding/content/ file.
 veilryn-studio-css-error-function = Line { $line }: { $name } is not allowed.
 veilryn-studio-css-error-property = Line { $line }: { $name } is not allowed.
+veilryn-studio-css-error-brace-open = Line { $line }: this {"{"} is never closed.
+veilryn-studio-css-error-brace-close = Line { $line }: this {"}"} closes nothing.
 
 ## Style profiles (stage 5)
 

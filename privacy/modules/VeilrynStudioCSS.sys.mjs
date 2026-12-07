@@ -130,6 +130,18 @@ export function validateCss(text, limit = MAX_CSS) {
   for (const match of bare.matchAll(BANNED_PROPERTIES)) {
     report(match.index, "property", { name: match[1] });
   }
+  // Stylesheets are joined: a block left open would swallow the next one's rules.
+  const open = [];
+  for (const match of bare.matchAll(/[{}]/g)) {
+    if (match[0] == "{") {
+      open.push(match.index);
+    } else if (open.pop() === undefined) {
+      report(match.index, "brace-close");
+    }
+  }
+  if (open.length) {
+    report(open[0], "brace-open");
+  }
   return errors.sort((a, b) => a.line - b.line);
 }
 

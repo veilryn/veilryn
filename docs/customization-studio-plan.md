@@ -318,7 +318,8 @@ Not built, and why:
 - Hiding the tab strip or address bar until hover: the tab strip holds the window buttons and drag area, and hiding the address bar would hide the site identity (stage 4's rule).
 - Custom scrollbar width, extra styling of context menus, downloads, bookmarks, notifications, the privacy dashboard and update bar (colours for menus, notifications and scrollbars are already in Colours), notification position, start-up first-paint colour (Firefox's rules for it were not checked).
 
-### Final verification (Opus)
+### Final verification (Opus) — DONE
+Results in `docs/customization-studio-verification.md`: nothing reaches websites (identical page styles and fingerprint with every feature on), protections unchanged, typing sounds silent on sites. Three fixes were made during it: CSS brace balance, schedule edits keeping colours, newest wallpaper accent only.
 - Build; `node --test privacy/tests/`; Marionette checks of each stage's acceptance list; persistence across restart; import/export round trips; malformed CSS and invalid packs rejected with clear errors; custom CSS and tokens absent from web pages (`getComputedStyle(document.documentElement).getPropertyValue("--veil-accent")` is empty on a website); keyboard sounds silent in web and password fields; uBlock Origin, NoScript, tracking protection, RFP, letterboxing and Tor mode unchanged (run the existing checks from earlier releases).
 
 ---
