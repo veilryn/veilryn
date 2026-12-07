@@ -155,7 +155,10 @@ $assets = @($setup, "$out\Veilryn-$Version-portable.zip",
     "$out\Veilryn-$Version-linux-x86_64.tar.xz", "$out\Veilryn-$Version-x86_64.AppImage",
     "$out\Veilryn-$Version-macos-arm64.dmg") | Where-Object { Test-Path $_ }
 Confirm-Step "Upload these to a DRAFT release $tag on $slug`n  $($assets -join "`n  ")"
-$flags = @('--draft', '--title', "Veilryn $Version", '--notes', "Veilryn $Version")
+# Release notes: docs\release-notes\<version>.md when there is one.
+$notesFile = "$repo\docs\release-notes\$Version.md"
+$notes = if (Test-Path $notesFile) { @('--notes-file', $notesFile) } else { @('--notes', "Veilryn $Version") }
+$flags = @('--draft', '--title', "Veilryn $Version") + $notes
 if ($PreRelease) { $flags += '--prerelease' }
 gh release create $tag @assets --repo $slug @flags
 if ($LASTEXITCODE) { throw 'gh release create failed' }
