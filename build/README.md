@@ -44,7 +44,7 @@ front-end (UI, branding) locally. A rebuild takes about 2 minutes.
 
 ## Updating to a new Firefox release
 
-Done this way for 160.0.1 to 161.0 (the GitHub "Firefox release watch" issue tells you when one is out). `X` is the
+Done this way for 160.0.1 to 161.0 and 161.0 to 161.0.1 (the GitHub "Firefox release watch" issue tells you when one is out). `X` is the
 new version, `OLD` the current tree.
 
 1. Download `firefox-X.source.tar.xz` from `https://archive.mozilla.org/pub/firefox/releases/X/source/` and check it
