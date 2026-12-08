@@ -314,6 +314,12 @@ veilryn-addon-disable = Disable
 veilryn-addon-options = Options
 veilryn-addon-remove = Remove
 veilryn-addon-remove-confirm = Remove { $name }? This cannot be undone.
+veilryn-addon-private =
+    .label = Run in private windows
+veilryn-addon-search =
+    .placeholder = Find extensions on addons.mozilla.org
+    .aria-label = Find extensions on addons.mozilla.org
+veilryn-addon-search-button = Search
 
 ## Accessibility and languages (Settings > Veilryn)
 

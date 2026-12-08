@@ -442,97 +442,178 @@ Preferences.addSetting({ id: "veilrynWebGPU", pref: "dom.webgpu.enabled" });
 Preferences.addSetting({ id: "veilrynWebMIDI", pref: "dom.webmidi.enabled" });
 
 // --- Extensions and plugins (Settings > Extensions, Settings > Plugins) --------------
-// One list per type, built from the add-on manager. Extensions: enable, disable, options, remove. Plugins (the
+// One list per type, built from the add-on manager. Veilryn has no about:addons: this is the only place to manage
+// them. Extensions: search addons.mozilla.org, enable, disable, private windows, options, remove. Plugins (the
 // media components Firefox installs): enable and disable only.
 const { AddonManager } = ChromeUtils.importESModule("resource://gre/modules/AddonManager.sys.mjs");
+const { ExtensionPermissions } = ChromeUtils.importESModule("resource://gre/modules/ExtensionPermissions.sys.mjs");
+const PRIVATE_BROWSING_PERMS = { permissions: ["internal:privateBrowsingAllowed"], origins: [] };
+// Built here, not from extensions.getAddons.search.browseURL: that one sends the real OS and version.
+const AMO_SEARCH = "https://addons.mozilla.org/firefox/search/?q=";
 
 class VeilrynAddonList extends HTMLElement {
   connectedCallback() {
     this.type = this.getAttribute("type") || "extension";
+    this.turn = 0;
+    this.list = document.createElement("div");
+    this.replaceChildren();
+    if (this.type == "extension") {
+      this.append(this.searchForm());
+    }
+    this.append(this.list);
+    // Installs from addons.mozilla.org and changes made elsewhere show up without reopening Settings.
+    this.listener = {};
+    for (let event of ["onInstalled", "onUninstalled", "onEnabled", "onDisabled"]) {
+      this.listener[event] = () => this.refresh();
+    }
+    AddonManager.addAddonListener(this.listener);
     this.refresh();
   }
 
+  disconnectedCallback() {
+    AddonManager.removeAddonListener(this.listener);
+  }
+
+  // Nothing is sent while typing: the store opens in a new tab only when the search is submitted.
+  searchForm() {
+    let form = document.createElement("form");
+    form.className = "veilryn-addon-search";
+    let input = document.createElement("input");
+    input.type = "search";
+    input.required = true;
+    input.maxLength = 200;
+    input.setAttribute("data-l10n-id", "veilryn-addon-search");
+    let submit = document.createElement("moz-button");
+    submit.setAttribute("type", "primary");
+    submit.setAttribute("data-l10n-id", "veilryn-addon-search-button");
+    submit.addEventListener("click", () => form.requestSubmit());
+    form.addEventListener("submit", event => {
+      event.preventDefault();
+      let terms = input.value.trim();
+      if (terms) {
+        window.browsingContext.topChromeWindow.openWebLinkIn(AMO_SEARCH + encodeURIComponent(terms), "tab");
+      }
+    });
+    form.append(input, submit);
+    return form;
+  }
+
   async refresh() {
+    // Only the newest refresh draws: events can arrive while an older one is still reading.
+    let turn = ++this.turn;
     let addons = await AddonManager.getAddonsByTypes([this.type]);
     if (this.type == "extension") {
       addons = addons.filter(a => !a.isSystem);
     }
     addons.sort((a, b) => a.name.localeCompare(b.name));
-    this.replaceChildren();
-    if (!addons.length) {
-      let empty = document.createElement("span");
-      empty.setAttribute("data-l10n-id", this.type == "plugin" ? "veilryn-plugins-empty" : "veilryn-extensions-empty");
-      this.append(empty);
+    let rows = await Promise.all(addons.map(addon => this.row(addon)));
+    if (turn != this.turn) {
       return;
     }
-    for (let addon of addons) {
-      let row = document.createElement("div");
-      row.className = "veilryn-addon";
-      row.dataset.active = addon.isActive ? "true" : "false";
-      // The icon, or a plain placeholder frame when the add-on has none (only then is the frame visible).
-      let icon;
-      if (addon.iconURL) {
-        icon = document.createElement("img");
-        icon.src = addon.iconURL;
-        icon.alt = "";
-      } else {
-        icon = document.createElement("span");
-        icon.className = "veilryn-addon-placeholder";
-      }
-      icon.classList.add("veilryn-addon-icon");
-
-      let text = document.createElement("div");
-      text.className = "veilryn-addon-text";
-      let title = document.createElement("h3");
-      title.textContent = addon.name;
-      let version = document.createElement("span");
-      version.className = "veilryn-addon-version";
-      version.textContent = addon.version;
-      let state = document.createElement("span");
-      state.className = "veilryn-addon-state";
-      state.setAttribute("data-l10n-id", addon.isActive ? "veilryn-addon-state-active" : "veilryn-addon-state-off");
-      title.append(" ", version, " ", state);
-      text.append(title);
-      if (addon.description) {
-        let desc = document.createElement("p");
-        desc.textContent = addon.description;
-        text.append(desc);
-      }
-
-      let actions = document.createElement("div");
-      actions.className = "veilryn-addon-actions";
-      actions.append(this.button(addon.isActive ? "veilryn-addon-disable" : "veilryn-addon-enable", async () => {
-        if (addon.isActive) {
-          await addon.disable();
-        } else {
-          await addon.enable();
-        }
-        this.refresh();
-      }));
-      if (addon.optionsURL) {
-        actions.append(this.button("veilryn-addon-options", () => {
-          Services.wm.getMostRecentWindow("navigator:browser")?.openTrustedLinkIn(addon.optionsURL, "tab");
-        }));
-      }
-      if (this.type == "extension" && addon.permissions & AddonManager.PERM_CAN_UNINSTALL) {
-        actions.append(this.button("veilryn-addon-remove", async () => {
-          let text = await document.l10n.formatValue("veilryn-addon-remove-confirm", { name: addon.name });
-          let title = await document.l10n.formatValue("veilryn-addon-remove");
-          if (Services.prompt.confirm(window, title, text)) {
-            await addon.uninstall();
-            this.refresh();
-          }
-        }));
-      }
-      row.append(icon, text, actions);
-      this.append(row);
+    if (!rows.length) {
+      let empty = document.createElement("span");
+      empty.setAttribute("data-l10n-id", this.type == "plugin" ? "veilryn-plugins-empty" : "veilryn-extensions-empty");
+      rows.push(empty);
     }
+    this.list.replaceChildren(...rows);
+  }
+
+  async row(addon) {
+    let row = document.createElement("div");
+    row.className = "veilryn-addon";
+    row.dataset.active = addon.isActive ? "true" : "false";
+    // The icon, or a plain placeholder frame when the add-on has none (only then is the frame visible).
+    let icon;
+    if (addon.iconURL) {
+      icon = document.createElement("img");
+      icon.src = addon.iconURL;
+      icon.alt = "";
+    } else {
+      icon = document.createElement("span");
+      icon.className = "veilryn-addon-placeholder";
+    }
+    icon.classList.add("veilryn-addon-icon");
+
+    let text = document.createElement("div");
+    text.className = "veilryn-addon-text";
+    let title = document.createElement("h3");
+    title.textContent = addon.name;
+    let version = document.createElement("span");
+    version.className = "veilryn-addon-version";
+    version.textContent = addon.version;
+    let state = document.createElement("span");
+    state.className = "veilryn-addon-state";
+    state.setAttribute("data-l10n-id", addon.isActive ? "veilryn-addon-state-active" : "veilryn-addon-state-off");
+    title.append(" ", version, " ", state);
+    text.append(title);
+    if (addon.description) {
+      let desc = document.createElement("p");
+      desc.textContent = addon.description;
+      text.append(desc);
+    }
+    if (this.type == "extension" && addon.permissions & AddonManager.PERM_CAN_CHANGE_PRIVATEBROWSING_ACCESS) {
+      text.append(await this.privateToggle(addon));
+    }
+
+    let actions = document.createElement("div");
+    actions.className = "veilryn-addon-actions";
+    actions.append(this.button(addon.isActive ? "veilryn-addon-disable" : "veilryn-addon-enable", async () => {
+      if (addon.isActive) {
+        await addon.disable();
+      } else {
+        await addon.enable();
+      }
+    }));
+    if (addon.optionsURL) {
+      actions.append(this.button("veilryn-addon-options", () => {
+        window.browsingContext.topChromeWindow.switchToTabHavingURI(addon.optionsURL, true, {
+          triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal(),
+        });
+      }));
+    }
+    if (this.type == "extension" && addon.permissions & AddonManager.PERM_CAN_UNINSTALL) {
+      actions.append(this.button("veilryn-addon-remove", async () => {
+        let text = await document.l10n.formatValue("veilryn-addon-remove-confirm", { name: addon.name });
+        let title = await document.l10n.formatValue("veilryn-addon-remove");
+        if (Services.prompt.confirm(window, title, text)) {
+          await addon.uninstall();
+        }
+      }));
+    }
+    row.append(icon, text, actions);
+    return row;
+  }
+
+  // The same permission the install prompt's "Allow in private windows" sets. An active extension is reloaded so
+  // the change takes effect, as Firefox's own add-ons page does.
+  async privateToggle(addon) {
+    let box = document.createElement("moz-checkbox");
+    box.setAttribute("data-l10n-id", "veilryn-addon-private");
+    let perms = await ExtensionPermissions.get(addon.id);
+    box.checked = perms.permissions.includes(PRIVATE_BROWSING_PERMS.permissions[0]);
+    box.addEventListener("change", async () => {
+      try {
+        let extension = WebExtensionPolicy.getByID(addon.id)?.extension;
+        if (box.checked) {
+          await ExtensionPermissions.add(addon.id, PRIVATE_BROWSING_PERMS, extension);
+        } else {
+          await ExtensionPermissions.remove(addon.id, PRIVATE_BROWSING_PERMS, extension);
+        }
+        if (addon.isActive) {
+          await addon.reload();
+        }
+      } catch (e) {
+        console.error(e);
+      }
+      this.refresh();
+    });
+    return box;
   }
 
   button(l10nId, onClick) {
     let b = document.createElement("moz-button");
     b.setAttribute("data-l10n-id", l10nId);
-    b.addEventListener("click", () => onClick().catch(console.error));
+    b.addEventListener("click", () => Promise.resolve().then(onClick).catch(console.error));
     return b;
   }
 }

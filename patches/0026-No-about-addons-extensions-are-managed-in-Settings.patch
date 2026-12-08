@@ -1,0 +1,284 @@
+From cc6b1bd13eff4d36b0b98bbc753cef9641716ce7 Mon Sep 17 00:00:00 2001
+From: Veilryn <veilryn@users.noreply.github.com>
+Date: Tue, 8 Dec 2026 02:16:56 +0000
+Subject: [PATCH 26/26] No about:addons: extensions are managed in Settings
+
+about:addons is no longer registered or packaged. Every way into it (the
+extensions button, the panel's Manage extensions, Ctrl+Shift+A, the menus,
+Manage Extension, install and migration links) now opens Settings >
+Extensions, plugins open Settings > Plugins and themes the Customization
+Studio. Options pages that Firefox embedded in about:addons open in a tab,
+and the permission prompt for sideloaded or updated extensions is anchored to
+the Settings tab.
+---
+ browser/base/content/browser-addons.js        | 92 ++++---------------
+ .../extensions/parent/ext-browser.js          | 27 ++----
+ .../migration/MigrationWizardParent.sys.mjs   |  3 +-
+ .../migration/content/migration-wizard.mjs    |  2 +-
+ .../preferences/config/appearance.mjs         |  2 +-
+ .../components/sidebar/sidebar-customize.mjs  |  2 +-
+ browser/modules/ExtensionsUI.sys.mjs          |  5 +-
+ docshell/base/nsAboutRedirector.cpp           |  5 +-
+ docshell/build/components.conf                |  3 +-
+ toolkit/mozapps/extensions/jar.mn             |  1 -
+ 10 files changed, 39 insertions(+), 103 deletions(-)
+
+diff --git a/browser/base/content/browser-addons.js b/browser/base/content/browser-addons.js
+index d380089ca5..4c59b9e916 100644
+--- a/browser/base/content/browser-addons.js
++++ b/browser/base/content/browser-addons.js
+@@ -1937,82 +1937,28 @@ var BrowserAddonUI = {
+   },
+ 
+   /**
+-   * Open about:addons page by given view id.
++   * Veilryn: there is no about:addons. Extensions and plugins are managed in Settings, themes in the
++   * Customization Studio. Every way into the old add-ons manager (the extensions button, menus,
++   * Ctrl+Shift+A, "Manage Extension") comes through here.
+    *
+    * @param {string} aView
+-   *                 View id of page that will open.
+-   *                 e.g. "addons://discover/"
+-   * @param {object} options
+-   *        {
+-   *          selectTabByViewId: If true, if there is the tab opening page having
+-   *                             same view id, select the tab. Else if the current
+-   *                             page is blank, load on it. Otherwise, open a new
+-   *                             tab, then load on it.
+-   *                             If false, if there is the tab opening
+-   *                             about:addoons page, select the tab and load page
+-   *                             for view id on it. Otherwise, leave the loading
+-   *                             behavior to switchToTabHavingURI().
+-   *                             If no options, handles as false.
+-   *        }
+-   * @returns {Promise} When the Promise resolves, returns window object loaded the
+-   *                    view id.
++   *                 An old about:addons view id, e.g. "addons://list/plugin".
++   * @returns {Promise<Window>} This browser window, once the page is open.
+    */
+-  openAddonsMgr(aView, { selectTabByViewId = false } = {}) {
+-    return new Promise(resolve => {
+-      let emWindow;
+-      let browserWindow;
+-
+-      const receivePong = function (aSubject) {
+-        const browserWin = aSubject.browsingContext.topChromeWindow;
+-        if (!emWindow || browserWin == window /* favor the current window */) {
+-          if (
+-            selectTabByViewId &&
+-            aSubject.gViewController.currentViewId !== aView
+-          ) {
+-            return;
+-          }
+-
+-          emWindow = aSubject;
+-          browserWindow = browserWin;
+-        }
+-      };
+-      Services.obs.addObserver(receivePong, "EM-pong");
+-      Services.obs.notifyObservers(null, "EM-ping");
+-      Services.obs.removeObserver(receivePong, "EM-pong");
+-
+-      if (emWindow) {
+-        if (aView && !selectTabByViewId) {
+-          emWindow.loadView(aView);
+-        }
+-        let tab = browserWindow.gBrowser.getTabForBrowser(
+-          emWindow.docShell.chromeEventHandler
+-        );
+-        browserWindow.gBrowser.selectedTab = tab;
+-        emWindow.focus();
+-        resolve(emWindow);
+-        return;
+-      }
+-
+-      if (selectTabByViewId) {
+-        const target = isBlankPageURL(gBrowser.currentURI.spec)
+-          ? "current"
+-          : "tab";
+-        openTrustedLinkIn("about:addons", target);
+-      } else {
+-        // This must be a new load, else the ping/pong would have
+-        // found the window above.
+-        switchToTabHavingURI("about:addons", true);
+-      }
+-
+-      Services.obs.addObserver(function observer(aSubject, aTopic) {
+-        Services.obs.removeObserver(observer, aTopic);
+-        if (aView) {
+-          aSubject.loadView(aView);
+-        }
+-        aSubject.focus();
+-        resolve(aSubject);
+-      }, "EM-loaded");
+-    });
++  async openAddonsMgr(aView) {
++    const view = String(aView ?? "");
++    if (view.startsWith("addons://list/theme")) {
++      switchToTabHavingURI("about:studio", true, {
++        triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal(),
++      });
++    } else {
++      await openPreferences(
++        view.startsWith("addons://list/plugin")
++          ? "paneVeilrynPlugins"
++          : "paneVeilrynExtensions"
++      );
++    }
++    return window;
+   },
+ };
+ 
+diff --git a/browser/components/extensions/parent/ext-browser.js b/browser/components/extensions/parent/ext-browser.js
+index 6dec79782f..7f8e655e46 100644
+--- a/browser/components/extensions/parent/ext-browser.js
++++ b/browser/components/extensions/parent/ext-browser.js
+@@ -76,23 +76,16 @@ global.openOptionsPage = extension => {
+   if (!optionsPageProperties) {
+     return Promise.reject({ message: "No options page" });
+   }
+-  if (optionsPageProperties.open_in_tab) {
+-    window.switchToTabHavingURI(
+-      optionsPageProperties.page,
+-      true,
+-      {
+-        triggeringPrincipal: extension.principal,
+-      },
+-      0
+-    );
+-    return Promise.resolve();
+-  }
+-
+-  let viewId = `addons://detail/${encodeURIComponent(
+-    extension.id
+-  )}/preferences`;
+-
+-  return window.BrowserAddonUI.openAddonsMgr(viewId);
++  // Veilryn: there is no about:addons to embed options pages in, so every options page opens in a tab.
++  window.switchToTabHavingURI(
++    optionsPageProperties.page,
++    true,
++    {
++      triggeringPrincipal: extension.principal,
++    },
++    0
++  );
++  return Promise.resolve();
+ };
+ 
+ global.makeWidgetId = id => {
+diff --git a/browser/components/migration/MigrationWizardParent.sys.mjs b/browser/components/migration/MigrationWizardParent.sys.mjs
+index 3525735e7b..a01f855649 100644
+--- a/browser/components/migration/MigrationWizardParent.sys.mjs
++++ b/browser/components/migration/MigrationWizardParent.sys.mjs
+@@ -932,7 +932,8 @@ export class MigrationWizardParent extends JSWindowActorParent {
+    *   The window requesting that about:addons opens.
+    */
+   #openAboutAddons(window) {
+-    window.openTrustedLinkIn("about:addons", "tab", { inBackground: true });
++    // Veilryn: there is no about:addons; extensions are in Settings.
++    window.BrowserAddonUI.openAddonsMgr("addons://list/extension");
+   }
+ 
+   /**
+diff --git a/browser/components/migration/content/migration-wizard.mjs b/browser/components/migration/content/migration-wizard.mjs
+index be1f220d5e..61751b9598 100644
+--- a/browser/components/migration/content/migration-wizard.mjs
++++ b/browser/components/migration/content/migration-wizard.mjs
+@@ -151,7 +151,7 @@ export class MigrationWizard extends HTMLElement {
+               <div data-resource-type="EXTENSIONS" class="resource-progress-group">
+                 <span class="progress-icon-parent"><span class="progress-icon" role="img"></span></span>
+                 <span data-l10n-id="migration-extensions-option-label"></span>
+-                <a id="extensions-success-link" href="about:addons" class="message-text text-deemphasized"></a>
++                <a id="extensions-success-link" href="about:preferences#veilrynExtensions" class="message-text text-deemphasized"></a>
+                 <span class="message-text text-deemphasized"></span>
+                 <a class="support-text text-deemphasized"></a>
+               </div>
+diff --git a/browser/components/preferences/config/appearance.mjs b/browser/components/preferences/config/appearance.mjs
+index 7675fab225..9441712521 100644
+--- a/browser/components/preferences/config/appearance.mjs
++++ b/browser/components/preferences/config/appearance.mjs
+@@ -364,7 +364,7 @@ SettingGroupManager.registerGroups({
+         l10nId: "browser-theme-manage-link",
+         control: "moz-box-link",
+         controlAttrs: {
+-          href: "about:addons",
++          href: "about:studio",
+         },
+       },
+     ],
+diff --git a/browser/components/sidebar/sidebar-customize.mjs b/browser/components/sidebar/sidebar-customize.mjs
+index 23a6207aec..afdf736453 100644
+--- a/browser/components/sidebar/sidebar-customize.mjs
++++ b/browser/components/sidebar/sidebar-customize.mjs
+@@ -339,7 +339,7 @@ export class SidebarCustomize extends SidebarPage {
+                       role="presentation"
+                     />
+                     <a
+-                      href="about:addons"
++                      href="about:preferences#veilrynExtensions"
+                       @click=${this.manageAddons}
+                       @keydown=${this.manageAddons}
+                       data-l10n-id="sidebar-manage-extensions2"
+diff --git a/browser/modules/ExtensionsUI.sys.mjs b/browser/modules/ExtensionsUI.sys.mjs
+index cde0763991..0a31751f8b 100644
+--- a/browser/modules/ExtensionsUI.sys.mjs
++++ b/browser/modules/ExtensionsUI.sys.mjs
+@@ -145,9 +145,10 @@ export var ExtensionsUI = {
+     } = {}
+   ) {
+     let global = tabbrowser.selectedBrowser.documentGlobal;
++    // Veilryn: no about:addons; the prompt is anchored to the Settings tab that opened.
+     return global.BrowserAddonUI.openAddonsMgr("addons://list/extension").then(
+-      aomWin => {
+-        let aomBrowser = aomWin.docShell.chromeEventHandler;
++      win => {
++        let aomBrowser = win.gBrowser.selectedBrowser;
+         return this.showPermissionsPrompt(aomBrowser, strings, icon, {
+           addon,
+           shouldShowIncognitoCheckbox,
+diff --git a/docshell/base/nsAboutRedirector.cpp b/docshell/base/nsAboutRedirector.cpp
+index dddede32d5..d7688be5d3 100644
+--- a/docshell/base/nsAboutRedirector.cpp
++++ b/docshell/base/nsAboutRedirector.cpp
+@@ -93,10 +93,7 @@ class CrashChannel final : public nsBaseChannel {
+  */
+ static const RedirEntry kRedirMap[] = {
+     {"about", "chrome://global/content/aboutAbout.html", 0},
+-#ifndef MOZ_WIDGET_ANDROID
+-    {"addons", "chrome://mozapps/content/extensions/aboutaddons.html",
+-     nsIAboutModule::ALLOW_SCRIPT | nsIAboutModule::IS_SECURE_CHROME_UI},
+-#endif
++    // Veilryn: no about:addons (extensions are managed in Settings).
+     {"buildconfig", "chrome://global/content/buildconfig.html",
+      nsIAboutModule::URI_SAFE_FOR_UNTRUSTED_CONTENT |
+          nsIAboutModule::IS_SECURE_CHROME_UI},
+diff --git a/docshell/build/components.conf b/docshell/build/components.conf
+index 25e46c283d..9604950fc2 100644
+--- a/docshell/build/components.conf
++++ b/docshell/build/components.conf
+@@ -34,8 +34,7 @@ about_pages = [
+     'webrtc',
+ ]
+ 
+-if buildconfig.substs['MOZ_WIDGET_TOOLKIT'] != 'android':
+-    about_pages.append('addons')
++# Veilryn: no about:addons (extensions are managed in Settings).
+ if defined('MOZ_CRASHREPORTER'):
+     about_pages.append('crashes')
+ if buildconfig.substs['MOZ_WIDGET_TOOLKIT'] != 'android':
+diff --git a/toolkit/mozapps/extensions/jar.mn b/toolkit/mozapps/extensions/jar.mn
+index d2bec0bed4..74fd8de200 100644
+--- a/toolkit/mozapps/extensions/jar.mn
++++ b/toolkit/mozapps/extensions/jar.mn
+@@ -6,7 +6,6 @@ toolkit.jar:
+ % content mozapps %content/mozapps/
+ #ifndef MOZ_GECKOVIEW
+   content/mozapps/extensions/OpenH264-license.txt               (content/OpenH264-license.txt)
+-  content/mozapps/extensions/aboutaddons.html                   (content/aboutaddons.html)
+   content/mozapps/extensions/aboutaddons.mjs                    (content/aboutaddons.mjs)
+   content/mozapps/extensions/aboutaddons-utils.mjs              (content/aboutaddons-utils.mjs)
+   content/mozapps/extensions/aboutaddons.css                    (content/aboutaddons.css)
+-- 
+2.56.1.windows.1
+

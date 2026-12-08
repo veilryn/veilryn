@@ -25,7 +25,7 @@ fn is_valid_key(k: &str) -> bool {
 }
 
 /// The shortcut string for a key press, built exactly like Firefox's
-/// about:addons (addon-shortcuts.mjs getShortcutForEvent/getStringForEvent).
+/// extension shortcut code (addon-shortcuts.mjs getShortcutForEvent/getStringForEvent).
 /// `ev`: { key, code, which, ctrl, alt, shift, meta, mac }.
 pub fn from_event(ev: &Value) -> String {
     let s = |k: &str| ev.get(k).and_then(Value::as_str).unwrap_or("");

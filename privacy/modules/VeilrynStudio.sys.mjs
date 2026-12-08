@@ -112,7 +112,7 @@ export const PALETTES = {
 // websites never see these tokens.
 const CONTENT_SCOPE = [
   'url("about:newtab")', 'url("about:home")', 'url-prefix("about:preferences")', 'url-prefix("about:settings")',
-  'url-prefix("about:addons")', 'url-prefix("about:config")', 'url-prefix("about:downloads")',
+  'url-prefix("about:config")', 'url-prefix("about:downloads")',
   'url-prefix("about:neterror")', 'url-prefix("about:certerror")', 'url-prefix("about:privatebrowsing")',
   'url-prefix("about:support")', 'url-prefix("about:profiles")', 'url-prefix("about:logins")',
   'url-prefix("about:protections")', 'url-prefix("about:studio")',

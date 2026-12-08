@@ -14,7 +14,6 @@
    --------------------------------------------------------------------- */
 @-moz-document url("about:newtab"), url("about:home"),
                url-prefix("about:studio"), url-prefix("about:preferences"), url-prefix("about:settings"),
-               url-prefix("about:addons"),
                url-prefix("chrome://browser/content/preferences/"),
                url-prefix("about:config"), url-prefix("about:downloads"),
                url-prefix("about:neterror"), url-prefix("about:certerror"),
@@ -166,15 +165,14 @@
 
 
 /* =====================================================================
-   SETTINGS (about:preferences) AND ADD-ONS (about:addons)
-   Both pages are built from Firefox's design-system components
+   SETTINGS (about:preferences), INCLUDING EXTENSIONS AND PLUGINS
+   The page is built from Firefox's design-system components
    (moz-page-nav, moz-toggle, moz-card, moz-select, ...). Each component
    re-declares its tokens on itself, so the overrides are applied to the
    component elements as well as :root. This also covers the small
    dialogs that open inside Settings (chrome://browser/content/preferences/).
    ===================================================================== */
 @-moz-document url-prefix("about:preferences"), url-prefix("about:settings"),
-               url-prefix("about:addons"),
                url-prefix("chrome://browser/content/preferences/"),
                /* Other built-in pages that use the same design tokens */
                url-prefix("about:config"), url-prefix("about:downloads"),
@@ -379,7 +377,6 @@
    --------------------------------------------------------------------- */
 @-moz-document url("about:newtab"), url("about:home"),
                url-prefix("about:preferences"), url-prefix("about:settings"),
-               url-prefix("about:addons"),
                url-prefix("chrome://browser/content/preferences/"),
                url-prefix("about:config"), url-prefix("about:downloads"),
                url-prefix("about:neterror"), url-prefix("about:certerror"),
@@ -501,6 +498,10 @@
     border: 1px dashed var(--veil-graphite);
   }
   .veilryn-addon-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  .veilryn-addon moz-checkbox { margin-top: 6px; }
+  /* Search addons.mozilla.org (opens a tab only when submitted) */
+  .veilryn-addon-search { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; }
+  .veilryn-addon-search input { flex: 1; min-width: 0; }
 }
 
 
@@ -844,7 +845,6 @@
    ===================================================================== */
 @-moz-document url("about:newtab"), url("about:home"),
                url-prefix("about:studio"), url-prefix("about:preferences"), url-prefix("about:settings"),
-               url-prefix("about:addons"),
                url-prefix("chrome://browser/content/preferences/"),
                url-prefix("about:config"), url-prefix("about:downloads"),
                url-prefix("about:neterror"), url-prefix("about:certerror"),
