@@ -1,9 +1,9 @@
-From 6eb3f53e99c0d0cda3571667a335ce924b924ae7 Mon Sep 17 00:00:00 2001
+From ce3cb2fa952fc8f261d235f00f374b151d2e769c Mon Sep 17 00:00:00 2001
 From: Veilryn <veilryn@users.noreply.github.com>
 Date: Mon, 30 Nov 2026 20:36:39 -0500
-Subject: [PATCH 18/19] Package Tor mode's files
+Subject: [PATCH 18/26] Package Tor mode's files
 
-Veilryn patch 0018, applied to Firefox 161.0.
+Veilryn patch 0018, applied to Firefox 162.0.
 ---
  browser/installer/package-manifest.in | 9 +++++++++
  1 file changed, 9 insertions(+)
@@ -28,3 +28,6 @@ index 5ac007dc17..43cfbdd5ee 100644
  #ifdef MOZ_GTK
  @RESPATH@/browser/chrome/icons/default/default16.png
  @RESPATH@/browser/chrome/icons/default/default32.png
+-- 
+2.56.1.windows.1
+

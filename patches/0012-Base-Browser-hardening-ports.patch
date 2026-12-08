@@ -1,22 +1,22 @@
-From 07a86d5d640fe258c8cbe39153c4712107c16333 Mon Sep 17 00:00:00 2001
+From 498f88a6214e0a4d22aad1e4b75b3a9e9596fbd3 Mon Sep 17 00:00:00 2001
 From: Veilryn <veilryn@users.noreply.github.com>
 Date: Mon, 30 Nov 2026 20:36:02 -0500
-Subject: [PATCH 12/19] Base Browser hardening ports: no app probing, no chrome locale/branding probing, optional NTLM/Negotiate block
+Subject: [PATCH 12/26] Base Browser hardening ports: no app probing, no chrome
  locale/branding probing, optional NTLM/Negotiate block
 
-Veilryn patch 0012, applied to Firefox 161.0.
+Veilryn patch 0012, applied to Firefox 162.0.
 ---
- caps/nsScriptSecurityManager.cpp              | 48 +++++++++++++++++++
+ caps/nsScriptSecurityManager.cpp              | 49 +++++++++++++++++++
  extensions/auth/nsHttpNegotiateAuth.cpp       |  9 ++++
  netwerk/protocol/http/nsHttpNTLMAuth.cpp      |  7 +++
  .../exthandler/nsExternalHelperAppService.cpp | 31 ++++++++++--
- 4 files changed, 90 insertions(+), 5 deletions(-)
+ 4 files changed, 91 insertions(+), 5 deletions(-)
 
 diff --git a/caps/nsScriptSecurityManager.cpp b/caps/nsScriptSecurityManager.cpp
-index ddeb7ec7d1..409fe98db7 100644
+index 313aa4eb6a..1eef4efacc 100644
 --- a/caps/nsScriptSecurityManager.cpp
 +++ b/caps/nsScriptSecurityManager.cpp
-@@ -1031,6 +1031,48 @@ nsresult nsScriptSecurityManager::CheckLoadURIFlags(
+@@ -1053,6 +1053,48 @@ nsresult nsScriptSecurityManager::CheckLoadURIFlags(
          }
        }
  
@@ -63,19 +63,20 @@ index ddeb7ec7d1..409fe98db7 100644
 +      }
 +
        if (targetScheme.EqualsLiteral("resource")) {
-         if (StaticPrefs::security_all_resource_uri_content_accessible()) {
+         if (IsTrustedUISource(aSourceURI, aSourceBaseURI)) {
            return NS_OK;
-@@ -1054,6 +1096,12 @@ nsresult nsScriptSecurityManager::CheckLoadURIFlags(
+@@ -1079,6 +1121,13 @@ nsresult nsScriptSecurityManager::CheckLoadURIFlags(
+         if (IsTrustedUISource(aSourceURI, aSourceBaseURI)) {
            return NS_OK;
          }
-       } else if (targetScheme.EqualsLiteral("chrome")) {
++        // Web content may not probe chrome locale files (it would reveal the UI language).
 +        nsAutoCString path;
 +        if (NS_SUCCEEDED(aTargetURI->GetPathQueryRef(path)) &&
 +            StringBeginsWith(path, "/locale/"_ns)) {
 +          return NS_ERROR_DOM_BAD_URI;
 +        }
 +
-         // Allow the load only if the chrome package is allowlisted.
+         // Otherwise allow the load only if the chrome package is allowlisted.
          nsCOMPtr<nsIXULChromeRegistry> reg(
              do_GetService(NS_CHROMEREGISTRY_CONTRACTID));
 diff --git a/extensions/auth/nsHttpNegotiateAuth.cpp b/extensions/auth/nsHttpNegotiateAuth.cpp
@@ -181,3 +182,6 @@ index bef8847298..614c49084b 100644
  // static
  bool nsExternalHelperAppService::SchemeRequiresUserActivationToLaunch(
      nsIPrincipal* aTriggeringPrincipal, const nsACString& aScheme) {
+-- 
+2.56.1.windows.1
+

@@ -1,17 +1,17 @@
-From 4ea8af405af5f14244e98f98965a69747bcdaf39 Mon Sep 17 00:00:00 2001
+From f5e9773797f9c8ac4b76a265b93a2ceeb6e7e660 Mon Sep 17 00:00:00 2001
 From: Veilryn <veilryn@users.noreply.github.com>
 Date: Wed, 25 Nov 2026 23:50:54 -0500
-Subject: [PATCH 8/19] Add the Privacy profile group to Settings > Veilryn
+Subject: [PATCH 08/26] Add the Privacy profile group to Settings > Veilryn
 
 ---
  browser/components/preferences/preferences.js | 1 +
  1 file changed, 1 insertion(+)
 
 diff --git a/browser/components/preferences/preferences.js b/browser/components/preferences/preferences.js
-index 085f2ca132..abb0a00037 100644
+index ea073f0f72..9e42093682 100644
 --- a/browser/components/preferences/preferences.js
 +++ b/browser/components/preferences/preferences.js
-@@ -261,6 +261,7 @@ const CONFIG_PANES = Object.freeze({
+@@ -255,6 +255,7 @@ const CONFIG_PANES = Object.freeze({
      groupIds: [
        "veilrynLook",
        "veilrynFingerprintingGroup",
@@ -19,3 +19,6 @@ index 085f2ca132..abb0a00037 100644
        "veilrynNetworkGroup",
        "veilrynCleanupGroup",
        "veilrynConsentGroup",
+-- 
+2.56.1.windows.1
+

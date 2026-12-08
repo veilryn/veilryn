@@ -1,6 +1,6 @@
 pkgbase = veilryn-bin
 	pkgdesc = Private web browser based on Firefox, with privacy defaults, uBlock Origin and an optional Tor mode (prebuilt)
-	pkgver = 161.0.1_1
+	pkgver = 162.0_1
 	pkgrel = 1
 	url = https://github.com/veilryn/veilryn
 	arch = x86_64
@@ -41,7 +41,7 @@ pkgbase = veilryn-bin
 	options = !emptydirs
 	options = !strip
 	options = !debug
-	source = https://github.com/veilryn/veilryn/releases/download/v161.0.1-1/Veilryn-161.0.1-1-linux-x86_64.tar.xz
+	source = https://github.com/veilryn/veilryn/releases/download/v162.0-1/Veilryn-162.0-1-linux-x86_64.tar.xz
 	source = veilryn.desktop
 	sha256sums = NEW-VERSION-run-updpkgsums
 	sha256sums = c92934e0021549c20a6647f0145b9381ca60ae64a284f1444353908b32616ed0

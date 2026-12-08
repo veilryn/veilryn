@@ -44,7 +44,7 @@ front-end (UI, branding) locally. A rebuild takes about 2 minutes.
 
 ## Updating to a new Firefox release
 
-Done this way for 160.0.1 to 161.0 and 161.0 to 161.0.1 (the GitHub "Firefox release watch" issue tells you when one is out). `X` is the
+Done this way for 160.0.1 to 161.0, 161.0 to 161.0.1 and 161.0.1 to 162.0 (the GitHub "Firefox release watch" issue tells you when one is out). `X` is the
 new version, `OLD` the current tree.
 
 1. Download `firefox-X.source.tar.xz` from `https://archive.mozilla.org/pub/firefox/releases/X/source/` and check it
@@ -89,6 +89,7 @@ git -C C:\mozilla-source\firefox-160.0.1 format-patch main..veilryn -o C:\Projec
 | `0011-Register-Veilryn-s-Tor-mode-in-the-build` | Registers Tor mode in the build: Tor Browser's tor launcher, its strings, TorSettings/TorConnect/Moat/BridgeDB/DomainFrontedRequests, `pt_config.json`, `moat_countries.json`, and Veilryn's `browser/components/veilryn-tor`. The files are copied in by `tor\build.ps1` (see `tor/README.md`). Also run `build\tor-bundle.ps1` once to fetch and verify the tor client. |
 | `0024-Settings-Vector-look-and-Permissions-in-Veilryn-pass` | Settings loads the Vector look (`veilryn-vector.mjs` in the branding folder), gets the feedback button, and shows Permissions & data, accessibility and languages in Settings > Veilryn. Passwords are never saved: the login manager refuses new logins, import skips passwords, payment cards and form data, password file import is off, and backups skip saved logins and autofill. Needs the branding files from the same commit of this repository. |
 | `0025-Register-about-studio-the-Customization-Studio` | Registers `about:studio`, the Customization Studio, with the same flags as `about:preferences`. The page lives in `studio/` of this repository and is packaged by the Veilryn component. **C++: needs a full `mach build`.** |
+| `0026-No-about-addons-extensions-are-managed-in-Settings` | Removes `about:addons` (not registered, not packaged). Everything that opened it (extensions button, Manage extensions, Ctrl+Shift+A, menus, Manage Extension, install and migration links) opens Settings > Extensions; plugins open Settings > Plugins, themes `about:studio`. Embedded options pages open in a tab. The Extensions pane (`veilryn-settings.mjs`) has the addons.mozilla.org search and the private-windows switch. **C++: needs a full `mach build`.** |
 
 ## Full compiled build
 
@@ -126,8 +127,9 @@ and the engine replaces each colour by role (background, text, border),
 including gradients, shadows, CSS variables and the colour patterns of
 Bootstrap, Tailwind and shadcn/ui; photos are never touched. Dark Reader's
 per-site fixes (`extension/dynamic-theme-fixes.config`) are parsed once by
-the background page. Text drawn directly on a large light photo keeps the
-page's own dark colour (a Veilryn addition). It needs Rust's wasm target once:
+the background page. Where tracking protection refuses the add-on a
+stylesheet the page itself may load (x.com's own CDN), it asks as the page
+does, so the protection still applies. It needs Rust's wasm target once:
 
 ```powershell
 rustup target add wasm32-unknown-unknown

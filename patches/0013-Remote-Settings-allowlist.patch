@@ -1,15 +1,15 @@
-From 35812ac335e764c338c9916a657c800cb5342755 Mon Sep 17 00:00:00 2001
+From ad802f60edb27e5a5e4e21c73d981a742d045621 Mon Sep 17 00:00:00 2001
 From: Veilryn <veilryn@users.noreply.github.com>
 Date: Mon, 30 Nov 2026 20:36:05 -0500
-Subject: [PATCH 13/19] Remote Settings: sync only an allowlist of collections
+Subject: [PATCH 13/26] Remote Settings: sync only an allowlist of collections
 
-Veilryn patch 0013, applied to Firefox 161.0.
+Veilryn patch 0013, applied to Firefox 162.0.
 ---
  services/settings/remote-settings.sys.mjs | 26 +++++++++++++++++++++++
  1 file changed, 26 insertions(+)
 
 diff --git a/services/settings/remote-settings.sys.mjs b/services/settings/remote-settings.sys.mjs
-index 959b907250..3063c86861 100644
+index 685b9c1c1a..11a219ee33 100644
 --- a/services/settings/remote-settings.sys.mjs
 +++ b/services/settings/remote-settings.sys.mjs
 @@ -529,9 +529,35 @@ function remoteSettingsFunction() {
@@ -48,3 +48,6 @@ index 959b907250..3063c86861 100644
        const client = await _client(bucket, collection);
        if (!client) {
          // This collection has no associated client (eg. preview, other platform...)
+-- 
+2.56.1.windows.1
+

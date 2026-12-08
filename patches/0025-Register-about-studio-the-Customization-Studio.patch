@@ -1,7 +1,7 @@
-From c4de0c60984f6f898e8899a8c57e8a4269e04efd Mon Sep 17 00:00:00 2001
+From d5d8760dfa028f5049841fe5b0931170caab4d55 Mon Sep 17 00:00:00 2001
 From: Veilryn <veilryn@users.noreply.github.com>
 Date: Sat, 5 Dec 2026 00:21:54 +0000
-Subject: [PATCH] Register about:studio, the Customization Studio
+Subject: [PATCH 25/26] Register about:studio, the Customization Studio
 
 Same flags as about:preferences. The page is packaged by browser/components/veilryn.
 ---
@@ -10,7 +10,7 @@ Same flags as about:preferences. The page is packaged by browser/components/veil
  2 files changed, 5 insertions(+)
 
 diff --git a/browser/components/about/AboutRedirector.cpp b/browser/components/about/AboutRedirector.cpp
-index 2f6517d7a8..c67a53cef9 100644
+index 6802003e8c..619d181a9e 100644
 --- a/browser/components/about/AboutRedirector.cpp
 +++ b/browser/components/about/AboutRedirector.cpp
 @@ -106,6 +106,10 @@ static const RedirEntry kRedirMap[] = {

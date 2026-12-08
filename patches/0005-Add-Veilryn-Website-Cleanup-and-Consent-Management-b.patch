@@ -1,7 +1,7 @@
-From 91647ce54bd95e7e8f8a76182848518fcd359061 Mon Sep 17 00:00:00 2001
+From 24fe6d64beffaf5ba44e2e58aed6f25862e2f4aa Mon Sep 17 00:00:00 2001
 From: Veilryn <veilryn@users.noreply.github.com>
 Date: Wed, 25 Nov 2026 14:16:46 -0500
-Subject: [PATCH 5/19] Add Veilryn Website Cleanup and Consent Management (browser/extensions/veilryn-consent, copied in by consent/build.ps1; Settings > Veilryn groups)
+Subject: [PATCH 05/26] Add Veilryn Website Cleanup and Consent Management
  (browser/extensions/veilryn-consent, copied in by consent/build.ps1; Settings
  > Veilryn groups)
 
@@ -11,10 +11,10 @@ Subject: [PATCH 5/19] Add Veilryn Website Cleanup and Consent Management (browse
  2 files changed, 3 insertions(+)
 
 diff --git a/browser/components/preferences/preferences.js b/browser/components/preferences/preferences.js
-index 53f29efc87..3c689009d4 100644
+index ce3e02729b..4cc1d7ed44 100644
 --- a/browser/components/preferences/preferences.js
 +++ b/browser/components/preferences/preferences.js
-@@ -261,6 +261,8 @@ const CONFIG_PANES = Object.freeze({
+@@ -255,6 +255,8 @@ const CONFIG_PANES = Object.freeze({
      groupIds: [
        "veilrynLook",
        "veilrynFingerprintingGroup",
@@ -35,3 +35,6 @@ index 01d5d660f0..1dd2deb0be 100644
  ]
  
  JAR_MANIFESTS += ["jar.mn"]
+-- 
+2.56.1.windows.1
+

@@ -1,8 +1,8 @@
-From 25d5a16a878571356b279f3ea17a1fb09fa6fc0d Mon Sep 17 00:00:00 2001
+From a3b2097f133e81e1a77cd1fce96020c54240cf61 Mon Sep 17 00:00:00 2001
 From: Veilryn <veilryn@users.noreply.github.com>
 Date: Tue, 24 Nov 2026 16:53:36 -0500
-Subject: [PATCH 2/19] Add Settings > Veilryn pane (config and strings live in the branding folder)
- folder)
+Subject: [PATCH 02/26] Add Settings > Veilryn pane (config and strings live in
+ the branding folder)
 
 ---
  browser/components/preferences/preferences.js    | 12 ++++++++++++
@@ -10,10 +10,10 @@ Subject: [PATCH 2/19] Add Settings > Veilryn pane (config and strings live in th
  2 files changed, 19 insertions(+)
 
 diff --git a/browser/components/preferences/preferences.js b/browser/components/preferences/preferences.js
-index df1663c5a7..53f29efc87 100644
+index 3d1fb3e7de..ce3e02729b 100644
 --- a/browser/components/preferences/preferences.js
 +++ b/browser/components/preferences/preferences.js
-@@ -254,6 +254,18 @@ var gCurrentHistoryEntryId = null;
+@@ -248,6 +248,18 @@ var gCurrentHistoryEntryId = null;
   * @type {Record<string, SettingPaneConfig>}
   */
  const CONFIG_PANES = Object.freeze({
@@ -33,10 +33,10 @@ index df1663c5a7..53f29efc87 100644
      l10nId: "about-firefox-header",
      iconSrc: "chrome://browser/skin/sidebar/firefox.svg",
 diff --git a/browser/components/preferences/preferences.xhtml b/browser/components/preferences/preferences.xhtml
-index a91a2b0efd..d34b467495 100644
+index 981ba10757..78152c4f41 100644
 --- a/browser/components/preferences/preferences.xhtml
 +++ b/browser/components/preferences/preferences.xhtml
-@@ -41,6 +41,7 @@
+@@ -31,6 +31,7 @@
    <link rel="stylesheet" href="chrome://browser/content/ipprotection/vpn-site-rules-list.css" />
  
    <link rel="localization" href="branding/brand.ftl"/>
@@ -44,7 +44,7 @@ index a91a2b0efd..d34b467495 100644
    <link rel="localization" href="browser/browser.ftl"/>
      <!-- Used by fontbuilder.js -->
    <link rel="localization" href="browser/preferences/fonts.ftl"/>
-@@ -142,6 +143,12 @@
+@@ -131,6 +132,12 @@
          iconsrc="chrome://browser/skin/preferences/category-privacy-security.svg"
          data-l10n-id="pane-privacy-title3">
        </html:moz-page-nav-button>
@@ -57,3 +57,6 @@ index a91a2b0efd..d34b467495 100644
        <html:moz-page-nav-button id="category-passwords-autofill"
          view="panePasswordsAutofill"
          iconsrc="chrome://browser/skin/login.svg"
+-- 
+2.56.1.windows.1
+

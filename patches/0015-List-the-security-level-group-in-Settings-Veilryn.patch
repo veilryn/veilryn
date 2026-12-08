@@ -1,18 +1,18 @@
-From e8512213e3dbf84e023adee739daf0753138bca7 Mon Sep 17 00:00:00 2001
+From cd25a1e2d4db52357f8409df15d36c3e4cd171ab Mon Sep 17 00:00:00 2001
 From: Veilryn <veilryn@users.noreply.github.com>
 Date: Mon, 30 Nov 2026 20:36:26 -0500
-Subject: [PATCH 15/19] List the Security level group in Settings > Veilryn
+Subject: [PATCH 15/26] List the Security level group in Settings > Veilryn
 
-Veilryn patch 0015, applied to Firefox 161.0.
+Veilryn patch 0015, applied to Firefox 162.0.
 ---
  browser/components/preferences/preferences.js | 1 +
  1 file changed, 1 insertion(+)
 
 diff --git a/browser/components/preferences/preferences.js b/browser/components/preferences/preferences.js
-index 91427b719c..2b269a58eb 100644
+index 62b16e4ceb..bd6ba1f0d6 100644
 --- a/browser/components/preferences/preferences.js
 +++ b/browser/components/preferences/preferences.js
-@@ -260,6 +260,7 @@ const CONFIG_PANES = Object.freeze({
+@@ -254,6 +254,7 @@ const CONFIG_PANES = Object.freeze({
      iconSrc: "chrome://branding/content/veilryn-settings-icon.svg",
      groupIds: [
        "veilrynLook",
@@ -20,3 +20,6 @@ index 91427b719c..2b269a58eb 100644
        "veilrynFingerprintingGroup",
        "veilrynProfileGroup",
        "veilrynNetworkGroup",
+-- 
+2.56.1.windows.1
+

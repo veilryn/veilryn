@@ -50,7 +50,7 @@ const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
   AddonManager: "resource://gre/modules/AddonManager.sys.mjs",
   ContentBlockingAllowList:
-    "resource://gre/modules/ContentBlockingAllowList.sys.mjs",
+    "moz-src:///toolkit/components/antitracking/ContentBlockingAllowList.sys.mjs",
   CustomizableUI:
     "moz-src:///browser/components/customizableui/CustomizableUI.sys.mjs",
   ExtensionParent: "resource://gre/modules/ExtensionParent.sys.mjs",
@@ -104,7 +104,7 @@ const UBLOCK_COMMANDS = new Set([
 ]);
 
 // Actions the shortcut editor manages. uBO actions are uBO's own commands
-// (saved with Firefox's ExtensionShortcuts, like about:addons); the panel
+// (saved with Firefox's ExtensionShortcuts); the panel
 // shortcut is Veilryn's own key. uBO has no command for its per-site switch,
 // so that shortcut opens uBO's popup (its "_execute_browser_action").
 const SHORTCUT_ACTIONS = [
@@ -756,7 +756,7 @@ export const VeilrynPrivacy = {
 
   // --- Keyboard shortcuts --------------------------------------------------------
 
-  /** Display text for a stored shortcut, as about:addons shows it. */
+  /** Display text for a stored shortcut, as Firefox's shortcut code writes it. */
   _shortcutLabel(shortcut) {
     if (!shortcut) {
       return "";

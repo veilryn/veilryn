@@ -1,9 +1,10 @@
-From a131181c0a2ac6f5c747985128eeec1e83129c0a Mon Sep 17 00:00:00 2001
+From 3f7d013e05f93d360e64ba8128ff5d7aea0692aa Mon Sep 17 00:00:00 2001
 From: Veilryn <veilryn@users.noreply.github.com>
 Date: Mon, 30 Nov 2026 20:36:37 -0500
-Subject: [PATCH 17/19] Let the language-pack step skip resource and category lines
+Subject: [PATCH 17/26] Let the language-pack step skip resource and category
+ lines
 
-Veilryn patch 0017, applied to Firefox 161.0.
+Veilryn patch 0017, applied to Firefox 162.0.
 ---
  python/mozbuild/mozbuild/action/langpack_manifest.py | 4 ++++
  1 file changed, 4 insertions(+)
@@ -23,3 +24,6 @@ index 8012f4f1aa..5c6ec4021a 100644
          else:
              raise Exception(f"Unknown type {entry.name}")
  
+-- 
+2.56.1.windows.1
+

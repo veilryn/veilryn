@@ -1,9 +1,9 @@
-From 751cb32aabb00e89ea6f70364d75bdf13707dc65 Mon Sep 17 00:00:00 2001
+From 1d387df704b8b8bf224dfa701330d2fb662a04e3 Mon Sep 17 00:00:00 2001
 From: Veilryn <veilryn@users.noreply.github.com>
 Date: Mon, 30 Nov 2026 20:36:42 -0500
-Subject: [PATCH 19/19] Dark installer and uninstaller pages
+Subject: [PATCH 19/26] Dark installer and uninstaller pages
 
-Veilryn patch 0019, applied to Firefox 161.0.
+Veilryn patch 0019, applied to Firefox 162.0.
 ---
  browser/installer/windows/nsis/installer.nsi  | 18 +++++++++--------
  .../installer/windows/nsis/uninstaller.nsi    | 20 ++++++++++---------
@@ -142,3 +142,6 @@ index 7a39e2f813..9fffc600d5 100644
    ${EndIf}
  FunctionEnd
  
+-- 
+2.56.1.windows.1
+

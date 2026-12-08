@@ -5,7 +5,7 @@
 
 pkgname=veilryn-bin
 _pkgname=veilryn
-pkgver=161.0.1_1
+pkgver=162.0_1
 _vrver=${pkgver/_/-}
 pkgrel=1
 pkgdesc="Private web browser based on Firefox, with privacy defaults, uBlock Origin and an optional Tor mode (prebuilt)"

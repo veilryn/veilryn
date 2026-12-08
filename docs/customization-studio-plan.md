@@ -47,10 +47,10 @@ Status: **stages 1–7 are done** (theme engine, palettes, the Studio page, cust
 8. **Accessibility**: every control has a Fluent label, is keyboard-reachable, and works with a screen reader; colour pairs keep WCAG AA contrast where the Studio picks them; motion respects `prefers-reduced-motion`.
 9. **Every control works.** A feature that can't be finished is left out of the UI and listed in section 4 of this document, not shown as a disabled placeholder.
 10. **Tests**: pure logic (validators, parsers, pack manifests) gets `node --test` tests in `privacy/tests/` (see `studio.test.mjs`). UI is checked in a real build with Marionette (see "Testing" below).
-11. **Commits**: only when the owner asks, as `Veilryn <veilryn@users.noreply.github.com>` with UTC dates. Gecko changes go into the Windows tree `C:\mozilla-source\firefox-161.0.1` (branch `veilryn-161.0.1`) as a commit, exported with `git format-patch -1 --start-number <n> -o C:\Projects\Veilryn\patches`; afterwards check that the patch series reproduces the tree (apply all patches to `e467a71838` in a temporary index and compare `git write-tree` with `HEAD^{tree}`).
+11. **Commits**: only when the owner asks, as `Veilryn <veilryn@users.noreply.github.com>` with UTC dates. Gecko changes go into the Windows tree `C:\mozilla-source\firefox-162.0` (branch `veilryn-162.0`) as a commit, exported with `git format-patch -1 --start-number <n> -o C:\Projects\Veilryn\patches`; afterwards check that the patch series reproduces the tree (apply all patches to `e467a71838` in a temporary index and compare `git write-tree` with `HEAD^{tree}`).
 
 ### Building and testing (Windows)
-- Build: `C:\mozilla-source\mach-full.cmd build` from `C:\mozilla-source\firefox-161.0.1` (it runs `privacy/build.ps1` and the other component scripts). CSS-only changes: `mach-full.cmd build faster`.
+- Build: `C:\mozilla-source\mach-full.cmd build` from `C:\mozilla-source\firefox-162.0` (it runs `privacy/build.ps1` and the other component scripts). CSS-only changes: `mach-full.cmd build faster`.
 - Unit tests: `node --test privacy/tests/`.
 - Live check: start `obj-full/dist/bin/firefox.exe --marionette --new-instance --profile <temp>` with the environment variable `MOZ_REMOTE_ALLOW_SYSTEM_ACCESS=1`, then run chrome-context scripts (a minimal client: a length-prefixed JSON protocol on port 2828, or `marionette.port` in user.js). Read computed styles with `getComputedStyle`, take screenshots with `ctx.drawWindow`.
 

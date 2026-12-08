@@ -1,8 +1,8 @@
-From eb7492d315b832669f6a5fa5a682cfab3cb9770f Mon Sep 17 00:00:00 2001
+From 2e41907217ceee81cee637e29dceb0b47c2bf2d7 Mon Sep 17 00:00:00 2001
 From: Veilryn <veilryn@users.noreply.github.com>
 Date: Fri, 4 Dec 2026 04:52:59 +0000
-Subject: [PATCH] Settings: Customization Studio, Extensions and Plugins panes;
- no add-ons footer
+Subject: [PATCH 23/26] Settings: Customization Studio, Extensions and Plugins
+ panes; no add-ons footer
 
 Veilryn adds a Customization Studio pane (the Look settings: palette, accent,
 compact mode, square tabs, font) and Extensions and Plugins panes, which list
@@ -15,10 +15,10 @@ keeps the labels visible in narrow windows.
  2 files changed, 39 insertions(+), 18 deletions(-)
 
 diff --git a/browser/components/preferences/preferences.js b/browser/components/preferences/preferences.js
-index f712503c97..57e7f3a8cf 100644
+index 24c7b79f94..0f58bb0daf 100644
 --- a/browser/components/preferences/preferences.js
 +++ b/browser/components/preferences/preferences.js
-@@ -259,7 +259,6 @@ const CONFIG_PANES = Object.freeze({
+@@ -253,7 +253,6 @@ const CONFIG_PANES = Object.freeze({
      l10nId: "veilryn-pane-header",
      iconSrc: "chrome://branding/content/veilryn-settings-icon.svg",
      groupIds: [
@@ -26,7 +26,7 @@ index f712503c97..57e7f3a8cf 100644
        "veilrynSecurityGroup",
        "veilrynFingerprintingGroup",
        "veilrynProfileGroup",
-@@ -272,6 +271,26 @@ const CONFIG_PANES = Object.freeze({
+@@ -266,6 +265,26 @@ const CONFIG_PANES = Object.freeze({
      ],
      module: "chrome://branding/content/veilryn-settings.mjs",
    },
@@ -53,7 +53,7 @@ index f712503c97..57e7f3a8cf 100644
    about: {
      l10nId: "about-firefox-header",
      iconSrc: "chrome://browser/skin/sidebar/firefox.svg",
-@@ -701,15 +720,6 @@ function init_all() {
+@@ -670,15 +689,6 @@ function init_all() {
    });
  
    gotoPref().then(() => {
@@ -70,10 +70,10 @@ index f712503c97..57e7f3a8cf 100644
      document.dispatchEvent(
        new CustomEvent("Initialized", {
 diff --git a/browser/components/preferences/preferences.xhtml b/browser/components/preferences/preferences.xhtml
-index d34b467495..89225d0721 100644
+index 78152c4f41..46f06acc30 100644
 --- a/browser/components/preferences/preferences.xhtml
 +++ b/browser/components/preferences/preferences.xhtml
-@@ -115,7 +115,8 @@
+@@ -105,7 +105,8 @@
    <stack id="preferences-stack" flex="1">
    <hbox flex="1">
  
@@ -83,7 +83,7 @@ index d34b467495..89225d0721 100644
        <html:moz-page-nav-button id="category-general"
          hidden="true"
          view="paneGeneral"
-@@ -149,6 +150,23 @@
+@@ -138,6 +139,23 @@
          iconsrc="chrome://branding/content/veilryn-settings-icon.svg"
          data-l10n-id="pane-veilryn-title">
        </html:moz-page-nav-button>
@@ -107,7 +107,7 @@ index d34b467495..89225d0721 100644
        <html:moz-page-nav-button id="category-passwords-autofill"
          view="panePasswordsAutofill"
          iconsrc="chrome://browser/skin/login.svg"
-@@ -215,13 +233,6 @@
+@@ -204,13 +222,6 @@
        <html:moz-page-nav-button class="hidden-category" view="paneTranslations"/>
  
        <!-- Footer links -->
@@ -122,5 +122,5 @@ index d34b467495..89225d0721 100644
          slot="secondary-nav"
          support-page="preferences"
 -- 
-2.56.0.windows.3
+2.56.1.windows.1
 

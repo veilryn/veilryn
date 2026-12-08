@@ -1,7 +1,7 @@
-From a0fb4b57c3a4180be7982769446d2883ca1a8efe Mon Sep 17 00:00:00 2001
+From dbca54280e02265a388035759442b326dca62932 Mon Sep 17 00:00:00 2001
 From: Veilryn <veilryn@users.noreply.github.com>
 Date: Wed, 2 Dec 2026 02:49:13 +0000
-Subject: [PATCH 21/21] Installer and uninstaller use the branding's icon
+Subject: [PATCH 21/26] Installer and uninstaller use the branding's icon
 
 NSIS took Firefox's setup.ico (toolkit/mozapps/installer/windows/nsis) for the
 installer and uninstaller windows. Use the branding's firefox64.ico, which the
@@ -42,5 +42,5 @@ index 9fffc600d5..3cafb63f7b 100644
  !define MUI_HEADERIMAGE
  !define MUI_HEADERIMAGE_RIGHT
 -- 
-2.56.0.windows.3
+2.56.1.windows.1
 

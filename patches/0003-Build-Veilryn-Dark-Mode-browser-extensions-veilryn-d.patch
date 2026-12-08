@@ -1,8 +1,8 @@
-From a1a29a99c21a695442ceb8c7b429ddabaceaf98e Mon Sep 17 00:00:00 2001
+From bf1619a6c5e3cc3225dfc2e9bd7a7f4b70867f49 Mon Sep 17 00:00:00 2001
 From: Veilryn <veilryn@users.noreply.github.com>
 Date: Tue, 24 Nov 2026 20:16:49 -0500
-Subject: [PATCH 3/19] Build Veilryn Dark Mode (browser/extensions/veilryn-dark-mode, copied in by darkmode/build.ps1)
- in by darkmode/build.ps1)
+Subject: [PATCH 03/26] Build Veilryn Dark Mode
+ (browser/extensions/veilryn-dark-mode, copied in by darkmode/build.ps1)
 
 ---
  browser/extensions/moz.build | 2 ++
@@ -21,3 +21,6 @@ index 780cf23b9c..01d5d660f0 100644
  ]
  
  JAR_MANIFESTS += ["jar.mn"]
+-- 
+2.56.1.windows.1
+

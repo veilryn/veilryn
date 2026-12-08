@@ -1,8 +1,8 @@
-From 5ff29b4df36a45f184196c7b6a791bb1cef055a6 Mon Sep 17 00:00:00 2001
+From da21fe6744b7a5b0afb65856aeff37316128c190 Mon Sep 17 00:00:00 2001
 From: Veilryn <veilryn@users.noreply.github.com>
 Date: Fri, 4 Dec 2026 20:58:54 +0000
-Subject: [PATCH] Settings: Vector look and Permissions in Veilryn; passwords
- are never saved
+Subject: [PATCH 24/26] Settings: Vector look and Permissions in Veilryn;
+ passwords are never saved
 
 Settings: load the Vector look module, add the feedback and help button, move
 Permissions & data into Settings > Veilryn and list the accessibility and
@@ -101,7 +101,7 @@ index 52134b206e..6cc83a9d0b 100644
  
    get displayedResourceTypes() {
 diff --git a/browser/components/migration/MigrationWizardParent.sys.mjs b/browser/components/migration/MigrationWizardParent.sys.mjs
-index 947b8a9936..767b77c8ba 100644
+index 18b5129936..3525735e7b 100644
 --- a/browser/components/migration/MigrationWizardParent.sys.mjs
 +++ b/browser/components/migration/MigrationWizardParent.sys.mjs
 @@ -795,12 +795,8 @@ export class MigrationWizardParent extends JSWindowActorParent {
@@ -120,10 +120,10 @@ index 947b8a9936..767b77c8ba 100644
          }
        }
 diff --git a/browser/components/migration/MigratorBase.sys.mjs b/browser/components/migration/MigratorBase.sys.mjs
-index 32c38f458d..8083ea9f83 100644
+index 13df84f4cd..52ac417311 100644
 --- a/browser/components/migration/MigratorBase.sys.mjs
 +++ b/browser/components/migration/MigratorBase.sys.mjs
-@@ -578,7 +578,14 @@ export class MigratorBase {
+@@ -579,7 +579,14 @@ export class MigratorBase {
      } else {
        this._resourcesByProfile = {};
      }
@@ -140,10 +140,10 @@ index 32c38f458d..8083ea9f83 100644
    }
  }
 diff --git a/browser/components/preferences/preferences.js b/browser/components/preferences/preferences.js
-index 57e7f3a8cf..ac1d42507e 100644
+index 0f58bb0daf..c606331ed1 100644
 --- a/browser/components/preferences/preferences.js
 +++ b/browser/components/preferences/preferences.js
-@@ -268,6 +268,12 @@ const CONFIG_PANES = Object.freeze({
+@@ -262,6 +262,12 @@ const CONFIG_PANES = Object.freeze({
        "veilrynUpdatesGroup",
        "veilrynDeveloper",
        "veilrynLinksGroup",
@@ -156,7 +156,7 @@ index 57e7f3a8cf..ac1d42507e 100644
      ],
      module: "chrome://branding/content/veilryn-settings.mjs",
    },
-@@ -443,15 +449,12 @@ const CONFIG_PANES = Object.freeze({
+@@ -435,15 +441,12 @@ const CONFIG_PANES = Object.freeze({
      l10nId: "preferences-profiles-group-header",
      groupIds: ["profilePane"],
    },
@@ -175,7 +175,7 @@ index 57e7f3a8cf..ac1d42507e 100644
      l10nId: "notifications-section-header",
      // The gate has to be the group list rather than `visible`, which
      // SettingPane.handleVisibility only honors for top-level panes. With no
-@@ -614,6 +617,10 @@ function register_module(categoryName, categoryObject) {
+@@ -609,6 +612,10 @@ function register_module(categoryName, categoryObject) {
  document.addEventListener("DOMContentLoaded", init_all, { once: true });
  
  function init_all() {
@@ -186,7 +186,7 @@ index 57e7f3a8cf..ac1d42507e 100644
    Preferences.forceEnableInstantApply();
  
    // Asks Preferences to queue an update of the attribute values of
-@@ -708,7 +715,6 @@ function init_all() {
+@@ -677,7 +684,6 @@ function init_all() {
    categories.addEventListener("change-view", event => {
      gotoPref(event.target.view);
    });
@@ -195,10 +195,10 @@ index 57e7f3a8cf..ac1d42507e 100644
    maybeDisplayTLSKeyLoggingNotice();
  
 diff --git a/browser/components/preferences/preferences.xhtml b/browser/components/preferences/preferences.xhtml
-index 89225d0721..a43517b8bf 100644
+index 46f06acc30..e8782183ae 100644
 --- a/browser/components/preferences/preferences.xhtml
 +++ b/browser/components/preferences/preferences.xhtml
-@@ -84,6 +84,8 @@
+@@ -75,6 +75,8 @@
    <script src="chrome://browser/content/utilityOverlay.js"/>
    <script src="chrome://global/content/preferencesBindings.js"/>
    <script src="chrome://browser/content/preferences/preferences.js"/>
@@ -207,7 +207,7 @@ index 89225d0721..a43517b8bf 100644
    <script src="chrome://browser/content/preferences/extensionControlled.js"/>
    <script src="chrome://browser/content/preferences/findInPage.js"/>
    <script src="chrome://browser/content/migration/migration-wizard.mjs" type="module"></script>
-@@ -240,6 +242,8 @@
+@@ -229,6 +231,8 @@
          data-l10n-id="help-button-label2">
        </html:moz-page-nav-button>
      </html:moz-page-nav>
@@ -217,10 +217,10 @@ index 89225d0721..a43517b8bf 100644
      <keyset>
        <key data-l10n-id="focus-search" key="" modifiers="accel" id="focusSearch1"/>
 diff --git a/browser/locales/en-US/browser/preferences/preferences.ftl b/browser/locales/en-US/browser/preferences/preferences.ftl
-index c89736e40d..aadbb83532 100644
+index 7556518dda..f79da1d1ff 100644
 --- a/browser/locales/en-US/browser/preferences/preferences.ftl
 +++ b/browser/locales/en-US/browser/preferences/preferences.ftl
-@@ -210,7 +210,7 @@ disable-extension =
+@@ -199,7 +199,7 @@ disable-extension =
  
  preferences-data-migration-group =
      .label = Import browser data
@@ -278,5 +278,5 @@ index b0a88a8fdf..c72d777e0e 100644
  
    /**
 -- 
-2.56.0.windows.3
+2.56.1.windows.1
 

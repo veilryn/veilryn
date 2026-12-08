@@ -1,8 +1,8 @@
-From a61eacd079c113f27ae34b075f07759c756793f1 Mon Sep 17 00:00:00 2001
+From dec38992f2401a0a0e55e9fb8853a372e75d84ad Mon Sep 17 00:00:00 2001
 From: Veilryn <veilryn@users.noreply.github.com>
 Date: Wed, 25 Nov 2026 23:30:47 -0500
-Subject: [PATCH 6/19] Resist fingerprinting: canvas image blocking as its own switch; dark mode and pixel noise follow Veilryn's overrides
- mode and pixel noise follow Veilryn's overrides
+Subject: [PATCH 06/26] Resist fingerprinting: canvas image blocking as its own
+ switch; dark mode and pixel noise follow Veilryn's overrides
 
 ---
  modules/libpref/init/StaticPrefList.yaml      |  9 +++++++
@@ -10,10 +10,10 @@ Subject: [PATCH 6/19] Resist fingerprinting: canvas image blocking as its own sw
  2 files changed, 36 insertions(+)
 
 diff --git a/modules/libpref/init/StaticPrefList.yaml b/modules/libpref/init/StaticPrefList.yaml
-index 233832b2af..85cb5a18cc 100644
+index 8a27d6eecb..84233ec556 100644
 --- a/modules/libpref/init/StaticPrefList.yaml
 +++ b/modules/libpref/init/StaticPrefList.yaml
-@@ -18592,6 +18592,15 @@
+@@ -18719,6 +18719,15 @@
    mirror: always
    do_not_use_directly: true
  
@@ -30,10 +30,10 @@ index 233832b2af..85cb5a18cc 100644
  - name: privacy.donottrackheader.enabled
    type: bool
 diff --git a/toolkit/components/resistfingerprinting/nsRFPService.cpp b/toolkit/components/resistfingerprinting/nsRFPService.cpp
-index 6ce393b112..891c2b1bea 100644
+index 3eee741a03..f0eb95b9b3 100644
 --- a/toolkit/components/resistfingerprinting/nsRFPService.cpp
 +++ b/toolkit/components/resistfingerprinting/nsRFPService.cpp
-@@ -312,6 +312,33 @@ Maybe<bool> nsRFPService::HandleExceptionalRFPTargets(
+@@ -306,6 +306,33 @@ Maybe<bool> nsRFPService::HandleExceptionalRFPTargets(
                  StaticPrefs::privacy_spoof_english_DoNotUseDirectly() == 2);
    }
  
@@ -67,3 +67,6 @@ index 6ce393b112..891c2b1bea 100644
    return Nothing();
  }
  
+-- 
+2.56.1.windows.1
+

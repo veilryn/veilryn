@@ -1,8 +1,8 @@
-From 0d569e694b971eb7a73086572256365ca8e56e56 Mon Sep 17 00:00:00 2001
+From 5ed708a064a68ec1965479c4078129514fe08d80 Mon Sep 17 00:00:00 2001
 From: Veilryn <veilryn@users.noreply.github.com>
 Date: Thu, 26 Nov 2026 00:11:20 -0500
-Subject: [PATCH 9/19] Per-site canvas modes under resistFingerprinting; Allow with noise on the canvas prompt
- the canvas prompt
+Subject: [PATCH 09/26] Per-site canvas modes under resistFingerprinting; Allow
+ with noise on the canvas prompt
 
 A site's entry in privacy.fingerprintingProtection.granularOverrides now decides the three canvas-blocking rules under RFP too (Veilryn writes these from the privacy panel). The canvas prompt's main answer becomes Allow with noise; real data and Block stay as secondary answers. Private windows keep Firefox's two answers.
 
@@ -56,10 +56,10 @@ index 0bbbb3d25b..c7875c8db5 100644
          label: gNavigatorBundle.getString("canvas.block"),
          accessKey: gNavigatorBundle.getString("canvas.block.accesskey"),
 diff --git a/toolkit/components/resistfingerprinting/nsRFPService.cpp b/toolkit/components/resistfingerprinting/nsRFPService.cpp
-index 891c2b1bea..7c3fe20418 100644
+index f0eb95b9b3..a02114d634 100644
 --- a/toolkit/components/resistfingerprinting/nsRFPService.cpp
 +++ b/toolkit/components/resistfingerprinting/nsRFPService.cpp
-@@ -370,6 +370,19 @@ bool nsRFPService::IsRFPEnabledFor(
+@@ -364,6 +364,19 @@ bool nsRFPService::IsRFPEnabledFor(
      return false;
    }
  
@@ -79,3 +79,6 @@ index 891c2b1bea..7c3fe20418 100644
    if (Maybe<bool> result =
            HandleExceptionalRFPTargets(aTarget, aIsPrivateMode, mode)) {
      return *result;
+-- 
+2.56.1.windows.1
+

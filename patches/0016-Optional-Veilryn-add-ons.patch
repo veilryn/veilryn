@@ -1,9 +1,9 @@
-From 85b11585170ae0103b8580d405184a08b1fe2fcd Mon Sep 17 00:00:00 2001
+From ca6bdbf067c2ae3ceb76a71f93b8088f1e7ee7b0 Mon Sep 17 00:00:00 2001
 From: Veilryn <veilryn@users.noreply.github.com>
 Date: Mon, 30 Nov 2026 20:36:34 -0500
-Subject: [PATCH 16/19] Optional Veilryn add ons
+Subject: [PATCH 16/26] Optional Veilryn add ons
 
-Veilryn patch 0016, applied to Firefox 161.0.
+Veilryn patch 0016, applied to Firefox 162.0.
 ---
  toolkit/mozapps/extensions/gen_built_in_addons.py | 6 ++++++
  1 file changed, 6 insertions(+)
@@ -32,3 +32,6 @@ index 830cb6b26e..312ee8fd51 100644
              builtins.append(builtins_entry)
  
          def sort_by_dirname(entry):
+-- 
+2.56.1.windows.1
+

@@ -1,15 +1,16 @@
-From 1356d162d44fc681fedd71c044dc630cd0a4a2c0 Mon Sep 17 00:00:00 2001
+From b55c1201b2666a3f841ab95cdd995104e6dd6515 Mon Sep 17 00:00:00 2001
 From: Veilryn <veilryn@users.noreply.github.com>
 Date: Mon, 30 Nov 2026 20:36:07 -0500
-Subject: [PATCH 14/19] Helpers for message passing with extensions (from Base Browser 40069)
+Subject: [PATCH 14/26] Helpers for message passing with extensions (from Base
+ Browser 40069)
 
-Veilryn patch 0014, applied to Firefox 161.0.
+Veilryn patch 0014, applied to Firefox 162.0.
 ---
- .../extensions/ExtensionParent.sys.mjs        | 47 +++++++++++++++++++
- 1 file changed, 47 insertions(+)
+ .../extensions/ExtensionParent.sys.mjs        | 49 +++++++++++++++++++
+ 1 file changed, 49 insertions(+)
 
 diff --git a/toolkit/components/extensions/ExtensionParent.sys.mjs b/toolkit/components/extensions/ExtensionParent.sys.mjs
-index d91efbb52c..c093e9d82c 100644
+index bf7eccbfa7..4d56517f23 100644
 --- a/toolkit/components/extensions/ExtensionParent.sys.mjs
 +++ b/toolkit/components/extensions/ExtensionParent.sys.mjs
 @@ -240,6 +240,8 @@ const ProxyMessenger = {
@@ -21,7 +22,7 @@ index d91efbb52c..c093e9d82c 100644
    init() {
      this.conduit = new lazy.BroadcastConduit(ProxyMessenger, {
        id: "ProxyMessenger",
-@@ -377,6 +379,10 @@ const ProxyMessenger = {
+@@ -381,6 +383,10 @@ const ProxyMessenger = {
    },
  
    async recvRuntimeMessage(arg, { sender }) {
@@ -32,7 +33,7 @@ index d91efbb52c..c093e9d82c 100644
      let kind = await this.normalizeArgs(arg, sender);
      arg.query = true;
      let { promises } = this.conduit.castRuntimeMessage(kind, arg);
-@@ -2569,6 +2575,47 @@ export var StartupCache = {
+@@ -2587,6 +2593,47 @@ export var StartupCache = {
  
  Services.obs.addObserver(StartupCache, "startupcache-invalidate");
  
@@ -80,7 +81,7 @@ index d91efbb52c..c093e9d82c 100644
  export var ExtensionParent = {
    GlobalManager,
    HiddenExtensionPage,
-@@ -2581,6 +2628,8 @@ export var ExtensionParent = {
+@@ -2599,6 +2646,8 @@ export var ExtensionParent = {
    watchExtensionProxyContextLoad,
    watchExtensionWorkerContextLoaded,
    DebugUtils,
@@ -90,3 +91,5 @@ index d91efbb52c..c093e9d82c 100644
  
  // browserPaintedPromise and browserStartupPromise are promises that
 -- 
+2.56.1.windows.1
+
