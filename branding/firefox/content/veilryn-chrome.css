@@ -553,6 +553,9 @@ moz-message-bar {
    ===================================================================== */
 .letterboxing {
   --letterboxing-bgcolor: var(--veil-bg-toolbar) !important;
+  /* Rounded like Tor Browser and Mullvad Browser, whatever the Studio's corner setting. RFPHelper sets this
+     to 0 on a tab whose margin is thinner than the rounding, so a page that nearly fills the window stays square. */
+  --letterboxing-border-radius: 8px;
 }
 
 :root:not([inDOMFullscreen]) .letterboxing.letterboxing-ready .browserContainer:not(.responsive-mode) > .browserStack:not(.exclude-letterboxing) {
@@ -560,7 +563,7 @@ moz-message-bar {
 }
 
 :root:not([inDOMFullscreen]) .letterboxing.letterboxing-ready .browserContainer:not(.responsive-mode) > .browserStack:not(.exclude-letterboxing) > browser {
-  border-radius: var(--veil-radius-md) !important;
+  border-radius: var(--letterboxing-border-radius) !important;
 }
 
 
