@@ -633,8 +633,10 @@ fn image_declaration(p: &Painter, prop: &str, v: &str, rule: &RuleCtx, ctx: &mut
 }
 
 fn declaration_in(p: &Painter, prop: &str, value: &str, rule: &RuleCtx, ctx: &mut Ctx) -> Vec<(String, String)> {
-    let has_mask = rule.mask;
     let v = value.trim();
+    // Dark Reader treats only literal colours of a mask icon as text (getColorModifier); a var()
+    // takes its background copy, which its site fixes count on (Wikipedia's icons).
+    let has_mask = rule.mask && !v.contains("var(");
     if IMAGE_PROPS.contains(&prop) && v.to_ascii_lowercase().contains("url(") {
         return image_declaration(p, prop, v, rule, ctx);
     }
@@ -747,7 +749,7 @@ fn variable(p: &Painter, name: &str, v: &str) -> Vec<(String, String)> {
 //   "@\t<at-rule prelude>"        opens a group (@media, @supports, @layer, @container)
 //   "R\t<selector>\t<flags>"      opens a style rule; flags: m = has mask-image,
 //                                  i = make every declaration !important (inline styles),
-//                                  k = keep the values as they are, u = its background tiles or
+//                                  u = its background tiles or
 //                                  stretches (no filters on its elements for its images)
 //   "I\t<url>\t<measurements>"    a measured image (image::parse_line)
 //   "D\t<property>\t<value>\t<1 if !important>"
@@ -759,8 +761,6 @@ struct Block {
     body: Vec<String>,
     mask: bool,
     force_important: bool,
-    /// Values are the page's own, already right: write them unchanged (flag k).
-    keep: bool,
     /// Its background tiles or stretches (flag u).
     unsafe_to_invert: bool,
 }
@@ -814,7 +814,6 @@ fn sheet_with<'a>(p: &Painter, lines: impl Iterator<Item = &'a str>, ctx: &mut C
         body: Vec::new(),
         mask: flags.contains('m'),
         force_important: flags.contains('i'),
-        keep: flags.contains('k'),
         unsafe_to_invert: flags.contains('u'),
     };
     let mut stack: Vec<Block> = vec![block("", "")];
@@ -836,18 +835,14 @@ fn sheet_with<'a>(p: &Painter, lines: impl Iterator<Item = &'a str>, ctx: &mut C
                     .join(" and ");
                 let top = stack.last_mut().expect("root block");
                 let important = top.force_important || f.get(3) == Some(&"1");
-                let decls = if top.keep {
-                    vec![(f[1].to_string(), f[2].to_string())]
-                } else {
-                    let rule = RuleCtx {
-                        selector: &top.head,
-                        media,
-                        mask: top.mask,
-                        unsafe_to_invert: top.unsafe_to_invert,
-                        inline: top.force_important,
-                    };
-                    declaration_in(p, f[1], f[2], &rule, ctx)
+                let rule = RuleCtx {
+                    selector: &top.head,
+                    media,
+                    mask: top.mask,
+                    unsafe_to_invert: top.unsafe_to_invert,
+                    inline: top.force_important,
                 };
+                let decls = declaration_in(p, f[1], f[2], &rule, ctx);
                 for (prop, value) in decls {
                     let imp = if important { " !important" } else { "" };
                     top.body.push(format!("  {prop}: {value}{imp};"));
@@ -896,10 +891,13 @@ pub fn base(request: &str) -> String {
         l.push(format!("html {{\n  background-color: {white_bg} !important;\n}}"));
     }
     l.push("html {\n  color-scheme: dark !important;\n}\niframe {\n  color-scheme: dark !important;\n}".into());
-    let bg_sel = if top { "html, body, input, textarea, select, button, dialog" } else { "input, textarea, select, button, dialog" };
-    l.push(format!("{bg_sel} {{\n  background-color: {white_bg};\n}}"));
+    // Form controls and scrollbars stay native (dark through color-scheme), as Dark Reader's
+    // Firefox defaults: styleSystemControls false, no scrollbarColor.
+    if top {
+        l.push(format!("html, body {{\n  background-color: {white_bg};\n}}"));
+    }
     l.push(format!(
-        "html, body, input, textarea, select, button {{\n  border-color: {};\n  color: {black_fg};\n}}",
+        "html, body {{\n  border-color: {};\n  color: {black_fg};\n}}",
         c(76.0, 76.0, 76.0, Role::Border)
     ));
     l.push(format!("a {{\n  color: {};\n}}", c(0.0, 64.0, 255.0, Role::Text)));
@@ -911,14 +909,8 @@ pub fn base(request: &str) -> String {
         c(250.0, 255.0, 189.0, Role::Bg)
     ));
     l.push(format!("::selection {{\n  background-color: {sel_bg} !important;\n  color: {sel_fg} !important;\n}}"));
-    if top {
-        l.push(format!(
-            "html {{\n  scrollbar-color: {} {};\n}}",
-            c(176.0, 176.0, 176.0, Role::Bg),
-            c(241.0, 241.0, 241.0, Role::Bg)
-        ));
-    }
-    l.join("\n")
+    // In a layer, so any rule of the page's own wins (Dark Reader's @layer darkreader).
+    format!("@layer veilryn-dark {{\n{}\n}}", l.join("\n"))
 }
 
 /// Shown until the page's own styles have been processed, so nothing flashes white.
@@ -1047,8 +1039,6 @@ mod tests {
             css,
             "@media (min-width: 600px) {\n.a {\n  background-color: #181a1b !important;\n}\n}\n.c {\n  color: #e8e6e3 !important;\n}"
         );
-        // k: the page's own colour, unchanged (text over a light photo).
-        assert_eq!(stylesheet("100 100 0 0\nR\t.t\tik\nD\tcolor\trgb(29, 29, 31)\t0\n}"), ".t {\n  color: rgb(29, 29, 31) !important;\n}");
     }
 
     #[test]
@@ -1127,6 +1117,16 @@ R\t[data-vr-inline=\"1\"]\ti\nD\tbackground-image\turl(\"https://cdn.test/i.png\
         let as_bg = declaration(&p, "background-color", "#000", false);
         let as_icon = declaration(&p, "background-color", "#000", true);
         assert!(l(&as_bg[0].1) < 0.2 && l(&as_icon[0].1) > 0.8);
+        let var = declaration(&p, "background-color", "var(--c, #000)", true);
+        assert_eq!(var[0].1, "var(--vr-bg--c, var(--c, #000000))");
+    }
+
+    #[test]
+    fn base_leaves_controls_native_and_yields_to_the_page() {
+        let css = base("100 100 0 0\n1");
+        assert!(css.starts_with("@layer veilryn-dark {") && css.ends_with('}'));
+        assert!(css.contains("html, body {\n  background-color: #181a1b;"));
+        assert!(!css.contains("button") && !css.contains("scrollbar"));
     }
 
     #[test]

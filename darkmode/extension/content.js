@@ -115,7 +115,7 @@ function emptyShorthands(rule, lines) {
 
 function hasMask(style) {
   const m = style.getPropertyValue("mask-image") || style.getPropertyValue("mask");
-  return !!m && !m.startsWith("none");
+  return !!m && !m.startsWith("none") && !m.startsWith("linear-gradient");
 }
 // m: mask icon; u: its background image tiles or stretches, so a filter on its elements would
 // change more than the image (Dark Reader: modify-css.ts, isSafeToInvert).
@@ -218,11 +218,23 @@ function corsAllowed(url, hosts = corsHosts, max = MAX_CORS_HOSTS) {
   return true;
 }
 
+// Firefox's tracking protection can refuse the add-on's request for a file the page itself may
+// load (a site's own CDN on a tracker list, e.g. x.com's abs.twimg.com: allowed to x.com, not to
+// us). Then ask as the page does (content.fetch): same protections, and CORS applies.
+async function pageFetch(href) {
+  const options = { cache: "force-cache", credentials: "same-origin" };
+  try {
+    return await fetch(href, options);
+  } catch {
+    return content.fetch(href, options);
+  }
+}
+
 async function fetchCSS(href) {
   const url = new URL(href);
   if (url.protocol === "data:") return (await fetch(href)).text();
   if (!corsAllowed(url)) throw new Error(`not fetched: ${url.origin}`);
-  const response = await fetch(href, { cache: "force-cache", credentials: "same-origin" });
+  const response = await pageFetch(href);
   if (!response.ok) throw new Error(`${response.status} ${href}`);
   const type = response.headers.get("Content-Type") || "";
   if (!/^text\/css(\s*;|$)/i.test(type)) throw new Error(`not CSS: ${href}`);
@@ -784,7 +796,7 @@ function inlineRequest(el) {
 
 function inlineFor(root) {
   let rec = inline.get(root);
-  if (!rec) inline.set(root, (rec = { style: ownStyle("inline"), elements: new Map(), kept: new Map(), dirty: false }));
+  if (!rec) inline.set(root, (rec = { style: ownStyle("inline"), elements: new Map(), dirty: false }));
   return rec;
 }
 function trackInline(el) {
@@ -817,11 +829,9 @@ function flushInline() {
     if (!rec.dirty) continue;
     rec.dirty = false;
     const lines = [themeLine()];
-    for (const map of [rec.elements, rec.kept]) {
-      for (const [el, req] of map) {
-        if (el.isConnected) lines.push(...req);
-        else map.delete(el);
-      }
+    for (const [el, req] of rec.elements) {
+      if (el.isConnected) lines.push(...req);
+      else rec.elements.delete(el);
     }
     rec.style.textContent = lines.length > 1 ? callDynamic(lines, root, redoInline) : "";
     const parent = root === document ? (document.head || document.documentElement) : root;
@@ -960,102 +970,8 @@ function onLoad(e) {
     if (rec) rec.key = null;
     schedule(e.target.getRootNode());
   }
-  else if (e.target?.localName === "img") queuePhoto(e.target);
 }
 
-// --- Text over light photos (Veilryn) -------------------------------------------
-// Dynamic mode leaves photos alone, so a light photo with the page's dark text
-// on it would get light text: unreadable. When text sits over a large opaque
-// photo and the page made that text dark, the photo is light: keep the page's
-// own colour there, and the photo reads as a light card on the dark page.
-const checkedPhotos = new WeakSet();
-const photoQueue = new Set();
-let photoTimer = 0;
-function queuePhoto(img) {
-  if (checkedPhotos.has(img)) return;
-  photoQueue.add(img);
-  clearTimeout(photoTimer);
-  photoTimer = setTimeout(checkPhotos, 150);
-}
-function isOpaquePhoto(img) {
-  // Pixels when the browser lets us read them; otherwise only JPEGs, which have no transparency.
-  try {
-    const c = document.createElement("canvas");
-    c.width = c.height = 8;
-    const g = c.getContext("2d");
-    g.drawImage(img, 0, 0, 8, 8);
-    const d = g.getImageData(0, 0, 8, 8).data;
-    for (let i = 3; i < d.length; i += 4) if (d[i] < 250) return false;
-    return true;
-  } catch {
-    return /\.jpe?g(\?|#|$)/i.test(img.currentSrc || img.src);
-  }
-}
-function textOver(img) {
-  const r = img.getBoundingClientRect();
-  const found = [];
-  let box = img.parentElement;
-  for (let up = 0; box && up < 5 && found.length === 0; up++, box = box.parentElement) {
-    for (const el of box.querySelectorAll("*")) {
-      if (el === img || el.contains(img) || found.length >= 40) continue;
-      if (![...el.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && n.textContent.trim())) continue;
-      const t = el.getBoundingClientRect();
-      const w = Math.min(t.right, r.right) - Math.max(t.left, r.left);
-      const h = Math.min(t.bottom, r.bottom) - Math.max(t.top, r.top);
-      if (w > 0 && h > 0 && w * h >= 0.5 * t.width * t.height) found.push(el);
-    }
-  }
-  return found;
-}
-// True when nothing between the text and the photo paints a background of its own
-// (a button or badge on the photo has its own colours, which our styles already adapt).
-function directlyOnPhoto(el, img) {
-  for (let n = el; n && !n.contains(img); n = n.parentElement) {
-    const s = getComputedStyle(n);
-    const a = s.backgroundColor.match(/[\d.]+/g)?.map(Number);
-    const opaque = a && (a.length < 4 ? true : a[3] > 0.1);
-    if (opaque || s.backgroundImage !== "none" || s.boxShadow !== "none" || parseFloat(s.borderTopWidth) > 0) return false;
-  }
-  return true;
-}
-function checkPhotos() {
-  if (!active) return;
-  const candidates = [];
-  for (const img of photoQueue) {
-    photoQueue.delete(img);
-    if (!img.isConnected || !img.complete || !img.naturalWidth) continue;
-    const r = img.getBoundingClientRect();
-    if (r.width < 200 || r.height < 120) continue;
-    checkedPhotos.add(img);
-    const texts = textOver(img).filter((el) => directlyOnPhoto(el, img));
-    if (texts.length && isOpaquePhoto(img)) candidates.push(...texts);
-  }
-  if (!candidates.length) return;
-  // The page's own colours: our styles off for one synchronous read (nothing is painted meanwhile).
-  setOwnDisabled(true);
-  const original = candidates.map((el) => getComputedStyle(el).color);
-  setOwnDisabled(false);
-  candidates.forEach((el, i) => {
-    const m = original[i].match(/[\d.]+/g)?.map(Number);
-    if (!m) return;
-    const lightness = (0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2]) / 255;
-    if (lightness > 0.45) return; // the page made it light: our colours already suit it
-    let id = el.getAttribute(INLINE);
-    if (!id) {
-      id = String(++inlineCounter);
-      el.setAttribute(INLINE, id);
-    }
-    const rec = inlineFor(el.getRootNode());
-    rec.kept.set(el, [`R\t[${INLINE}="${id}"]\tik`, `D\tcolor\t${original[i]}\t1`, "}"]);
-    rec.dirty = true;
-  });
-  flushInline();
-}
-function scanPhotos(root) {
-  for (const img of root.querySelectorAll("img")) {
-    if (img.complete) queuePhoto(img);
-  }
-}
 // CSS-in-JS libraries add rules with insertRule(), which no DOM event reports:
 // recheck rule counts while the page is visible.
 let pollTimer = 0;
@@ -1187,7 +1103,6 @@ async function activate() {
     if (!active) return;
     placeBase();
     placeFixes();
-    scanPhotos(document);
   };
   if (document.readyState !== "loading") place();
   else document.addEventListener("DOMContentLoaded", place, { once: true });
