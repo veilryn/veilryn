@@ -49,8 +49,8 @@ if (-not $SkipBuild) {
 $zip = Get-Item "$dist\firefox-$ff.en-US.win64.zip"
 $setup = Get-Item "$dist\install\sea\firefox-$ff.en-US.win64.installer.exe"
 $out = "$repo\release\$version"
-if (Test-Path $out) { Remove-Item -Recurse -Force $out }
-New-Item -ItemType Directory $out | Out-Null
+# Keep the folder: the Linux and macOS packages are copied into it too.
+New-Item -ItemType Directory $out -Force | Out-Null
 
 Copy-Item $setup.FullName "$out\Veilryn-$version-setup.exe"
 
