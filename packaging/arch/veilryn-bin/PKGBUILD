@@ -29,7 +29,7 @@ source=(
   "https://github.com/veilryn/veilryn/releases/download/v$_vrver/Veilryn-$_vrver-linux-x86_64.tar.xz"
   veilryn.desktop
 )
-sha256sums=('NEW-VERSION-run-updpkgsums'
+sha256sums=('dda203048571f13c03a7b21d8960e11982940037d33c07ce87802b95d5ca6f39'
             'c92934e0021549c20a6647f0145b9381ca60ae64a284f1444353908b32616ed0')
 
 package() {

@@ -45,7 +45,7 @@ validpgpkeys=(
 )
 sha256sums=('a153aa09209517df35a7adf2c74a2b91d10f0a7f39603387e6cd926c3074d635'
             'SKIP'
-            'NEW-VERSION-run-updpkgsums'
+            '86d5c6d462d2f5495b59bd196797caa0f35e3916edb6d6986474a73ab493c9c1'
             'a3fae0d3c263b81ba09e3446bd2af92bc9f8f6edf5bd8f16ab666c6140dc29f7'
             'SKIP'
             'c92934e0021549c20a6647f0145b9381ca60ae64a284f1444353908b32616ed0')
