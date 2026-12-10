@@ -1,19 +1,19 @@
 {
   "type": "veilryn-release",
-  "version": "161.0.1-1",
+  "version": "162.0-1",
   "os": "win",
   "arch": "x64",
   "channel": "release",
   "format": "nsis-setup",
-  "issued": 1796690286,
-  "expires": 1799282286,
-  "page": "https://github.com/veilryn/veilryn/releases/tag/v161.0.1-1",
+  "issued": 1796865024,
+  "expires": 1799457024,
+  "page": "https://github.com/veilryn/veilryn/releases/tag/v162.0-1",
   "files": [
     {
-      "name": "Veilryn-161.0.1-1-setup.exe",
-      "url": "https://github.com/veilryn/veilryn/releases/download/v161.0.1-1/Veilryn-161.0.1-1-setup.exe",
-      "sha256": "936cdafca4f985f69794e2dbd1bfe733e0c499d5e4dbf858049fd00db779f0b0",
-      "size": 104788563
+      "name": "Veilryn-162.0-1-setup.exe",
+      "url": "https://github.com/veilryn/veilryn/releases/download/v162.0-1/Veilryn-162.0-1-setup.exe",
+      "sha256": "807755775a835158a87897617cb46c96688db3575f3769ea12eff418b52e0fd5",
+      "size": 105605086
     }
   ]
 }
